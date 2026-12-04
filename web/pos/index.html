@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>كاشير ماركت الشهم</title>
 <meta name="description" content="كاشير ماركت الشهم: بيع كاش أو بالدين على حساب الزبون بدفتر الديون، وتقرير مبيعات يومي.">
-<meta name="theme-color" content="#0e5a3a">
+<meta name="theme-color" content="#0f2140">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -21,23 +21,26 @@
    Wide: catalog on the right, cart on the left. Narrow: catalog with a cart bar at the bottom that opens the cart as a sheet.
    Colors and fonts follow BRAND.md; the tokens below are the same as web/index.html. */
 :root{
-  --bg:#f4f2ec; --paper:#ffffff; --paper-2:#f8f6f1; --line:#e3ded3; --ink:#1c2421; --muted:#5e6660;
-  --accent:#0e5a3a; --accent-ink:#fff7e8; --accent-soft:#dceee3; --debt:#c2301e; --debt-soft:#fce9e5; --paid:#4a7f12; --paid-soft:#edf5e0; --warn:#a55f00; --warn-soft:#fdf0dc;
-  --shadow:0 1px 2px rgba(28,36,33,.06),0 8px 24px rgba(28,36,33,.07); --shadow-fab:0 6px 18px rgba(14,90,58,.35);
-  --brand-orange:#f39a1e; --brand-tomato:#e2412b; --brand-leaf:#7bc043; --brand-cream:#fff7e8; --brand-deep:#083b26;
+  --bg:#f3f5f9; --paper:#ffffff; --paper-2:#f6f8fb; --line:#e2e7ef; --ink:#0f1b2d; --muted:#5a6779;
+  --accent:#1d4ed8; --accent-ink:#ffffff; --accent-soft:#e8eefc; --debt:#c8261d; --debt-soft:#fdecea; --paid:#13803c; --paid-soft:#e5f5eb; --warn:#b45309; --warn-soft:#fdf1df;
+  --navy:#0f2140; --navy-2:#173262; --navy-ink:#ffffff; --navy-muted:#a9b8d3; --ring:rgba(29,78,216,.22);
+  --shadow:0 1px 2px rgba(15,27,45,.05),0 6px 20px rgba(15,27,45,.06); --shadow-sm:0 1px 2px rgba(15,27,45,.06); --shadow-fab:0 8px 22px rgba(29,78,216,.32);
+  --brand-orange:#f39a1e; --brand-tomato:#e2412b; --brand-leaf:#7bc043; --brand-cream:#fff7e8; --brand-deep:#0f2140;
   --f-brand:"Lalezar","Tajawal",sans-serif;
   --f-display:"Tajawal","IBM Plex Sans Arabic",Tahoma,sans-serif;
   --f-body:"IBM Plex Sans Arabic","Tajawal",Tahoma,"Segoe UI",sans-serif;
   --r:14px; --r-ctl:10px; --r-modal:18px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f1512; --paper:#172019; --paper-2:#1e2921; --line:#2c3830; --ink:#ecf1ec; --muted:#9aa59d;
-  --accent:#5fc48c; --accent-ink:#06200f; --accent-soft:#1b3527; --debt:#ff8a78; --debt-soft:#3a1f1b; --paid:#a6d86a; --paid-soft:#243319; --warn:#f5b654; --warn-soft:#3a2c14;
-  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.3); --shadow-fab:0 6px 18px rgba(0,0,0,.45); color-scheme:dark}}
+  --bg:#0a1120; --paper:#111b2e; --paper-2:#16223a; --line:#24324d; --ink:#e8eef8; --muted:#97a6bd;
+  --accent:#7ba3ff; --accent-ink:#071330; --accent-soft:#1a2a4e; --debt:#ff8d84; --debt-soft:#3b1c21; --paid:#5fd391; --paid-soft:#123020; --warn:#f6b75a; --warn-soft:#3a2b14;
+  --navy:#0c1830; --navy-2:#13254a; --navy-ink:#e8eef8; --navy-muted:#8ea0c0; --ring:rgba(123,163,255,.28);
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.28); --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow-fab:0 8px 22px rgba(0,0,0,.45); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0f1512; --paper:#172019; --paper-2:#1e2921; --line:#2c3830; --ink:#ecf1ec; --muted:#9aa59d;
-  --accent:#5fc48c; --accent-ink:#06200f; --accent-soft:#1b3527; --debt:#ff8a78; --debt-soft:#3a1f1b; --paid:#a6d86a; --paid-soft:#243319; --warn:#f5b654; --warn-soft:#3a2c14;
-  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.3); --shadow-fab:0 6px 18px rgba(0,0,0,.45); color-scheme:dark}
+  --bg:#0a1120; --paper:#111b2e; --paper-2:#16223a; --line:#24324d; --ink:#e8eef8; --muted:#97a6bd;
+  --accent:#7ba3ff; --accent-ink:#071330; --accent-soft:#1a2a4e; --debt:#ff8d84; --debt-soft:#3b1c21; --paid:#5fd391; --paid-soft:#123020; --warn:#f6b75a; --warn-soft:#3a2b14;
+  --navy:#0c1830; --navy-2:#13254a; --navy-ink:#e8eef8; --navy-muted:#8ea0c0; --ring:rgba(123,163,255,.28);
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.28); --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow-fab:0 8px 22px rgba(0,0,0,.45); color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
