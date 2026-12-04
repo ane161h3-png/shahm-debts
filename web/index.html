@@ -1102,6 +1102,23 @@ td{padding-block:13px}
   .toast{background:color-mix(in srgb,var(--navy) 86%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
 }}
 
+/* ---- Computer: the bell and the signed-in user sit at the top of the page (top left), not at the foot of the side bar;
+   the bell opens its list as a dropdown under it. The side bar keeps no blur here: a blur would pin these two inside it. ---- */
+@media (min-width:1100px){
+  header.top{grid-template-rows:auto auto 1fr;grid-template-areas:"brand brand" "tabs tabs" "gap gap";-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--navy) 96%,transparent)!important}
+  .app{padding-top:88px}
+  header.top .me,header.top .bell{position:fixed;top:22px;z-index:14}
+  header.top .me{inset-inline-end:calc(32px + 44px + 10px);width:auto;max-width:240px;height:44px;padding:4px 6px 4px 12px;background:var(--glass,var(--paper));-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border:1px solid var(--line);color:var(--ink);box-shadow:0 4px 14px color-mix(in srgb,var(--navy) 10%,transparent)}
+  header.top .me .avatar{background:var(--accent-soft);color:var(--accent)}
+  header.top .me .role{background:var(--accent-soft);color:var(--accent)}
+  header.top .bell{inset-inline-end:32px}
+  header.top .bell-btn{width:44px;height:44px;background:var(--glass,var(--paper));-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border:1px solid var(--line);color:var(--ink);box-shadow:0 4px 14px color-mix(in srgb,var(--navy) 10%,transparent)}
+  header.top .bell-btn:hover,header.top .bell-btn[aria-expanded="true"]{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+  header.top .bell-n{border-color:var(--paper)}
+  header.top .bell-panel{position:absolute;top:calc(100% + 10px);bottom:auto;inset-inline-start:auto;inset-inline-end:0;width:min(420px,calc(100vw - var(--side) - 64px));max-height:calc(100vh - 110px);transform-origin:top left}
+  @media (prefers-reduced-motion:no-preference){header.top .bell-panel{animation:bellDrop .18s cubic-bezier(.2,.8,.2,1)}@keyframes bellDrop{from{opacity:0;transform:translateY(-6px) scale(.98)}}}
+}
+
 /* ---------- launch splash: the ش tile pops in, the letter draws itself, the three fruit dots drop in, then it lifts away.
    Sits over the gate while the app loads underneath (never waits on data). Tap to skip. Once per app launch (sessionStorage). */
 .splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
