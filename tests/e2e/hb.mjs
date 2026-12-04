@@ -13,7 +13,7 @@ const cs=[["c4","سعد ناصر"],["c5","مهدي كاظم"],["c6","باسم ح
 const ts=[
   {id:"h1",customerId:"c4",type:"debt",amount:25000,date:ago(40),createdAt:now-40*864e5},
   {id:"h2",customerId:"c5",type:"debt",amount:12000,date:ago(50),createdAt:now-50*864e5},
-  {id:"h3",customerId:"c6",type:"debt",amount:30000,date:lastMonth,createdAt:now-35*864e5},
+  {id:"h3",customerId:"c6",type:"debt",amount:30000,date:ago(35),createdAt:now-35*864e5},
   {id:"h4",customerId:"c7",type:"debt",amount:10000,date:lastMonth,createdAt:now-35*864e5},
   {id:"h5",customerId:"c7",type:"pay",amount:10000,date:today,createdAt:now-6e5},
   {id:"h6",customerId:"c8",type:"debt",amount:10000,date:lastMonth,createdAt:now-35*864e5},
