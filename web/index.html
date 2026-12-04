@@ -976,6 +976,100 @@ td.run{color:var(--ink)}
   @media (prefers-reduced-motion:no-preference){.modal{animation:sheetUp .22s cubic-bezier(.2,.8,.2,1)}@keyframes sheetUp{from{transform:translateY(40px);opacity:.4}}}
 }
 
+/* ---- Design system, second pass (refined): one corporate typeface, flat cards with hairline borders, KPI row on home,
+   quieter tables with status dots, ghost row actions. Presentation only, like the section above. ---- */
+:root{--f-display:"IBM Plex Sans Arabic","Tajawal",Tahoma,sans-serif;--r:14px;--ctl-h:40px}
+body{font-size:14.5px;line-height:1.6}
+.pane,.stat,.tc,.wr,.plan,.inv-box,.tpl,.user-row,.rem-row,.bal-spark,.mr-chart,.hb.wide .hb-card{box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent)}
+.section-title h2,.rep-h,.set-body h2,.ledger h3{font-size:16px;font-weight:700}
+.btn{font-weight:600;font-size:14px;box-shadow:none}
+.btn:not(.primary):not(.debt):not(.paid):not(.wa):not(.zero):not(.ghost){background:var(--paper);border-color:var(--line);box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent)}
+.stat .v,.sum-mini .v,.hb-st .v,.tc-amt,.balance-card .amt,.sum-hero .v,.hb-ri .a,.rep-over b,.fp b{font-weight:700;font-feature-settings:"tnum" 1}
+.avatar{background:color-mix(in srgb,var(--navy) 9%,var(--paper));color:var(--navy);font-family:var(--f-display);font-weight:700}
+:root[data-theme="dark"] .avatar{background:var(--accent-soft);color:var(--accent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .avatar{background:var(--accent-soft);color:var(--accent)}}
+
+/* KPI row: the total, customers, collected and added this month as four cards; quick actions as a toolbar under them. */
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:none;border:0;box-shadow:none;overflow:visible}
+.summary .sum-hero{grid-column:1/-1;border-radius:var(--r);position:relative;overflow:hidden;background:var(--navy);padding:20px 22px}
+.summary .sum-hero::after{content:"";position:absolute;inset-inline-end:-60px;top:-80px;width:240px;height:240px;border-radius:50%;border:40px solid color-mix(in srgb,var(--navy-ink) 5%,transparent);pointer-events:none}
+.summary .sum-hero .v{font-size:40px}
+.summary .sum-mini{display:contents}
+.summary .sum-mini>div{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent)}
+.summary .sum-mini>div+div{border-inline-start:1px solid var(--line)}
+.summary .sum-mini .k{font-size:13px}
+.summary .sum-mini .k svg{display:block!important;width:34px;height:34px;padding:8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);box-sizing:border-box;margin-inline-end:4px}
+.summary .sum-mini>div:nth-child(2) .k svg{background:var(--paid-soft);color:var(--paid)}
+.summary .sum-mini>div:nth-child(3) .k svg{background:var(--debt-soft);color:var(--debt)}
+.summary .sum-mini .v{font-size:24px;line-height:1.2}
+.summary .sum-actions{grid-column:1/-1;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent)}
+@media (min-width:1000px){
+  .summary{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))}
+  .summary .sum-hero{grid-column:auto;display:flex;flex-direction:column;justify-content:center}
+}
+@media (max-width:760px){
+  .summary{gap:10px}
+  .summary .sum-hero .v{font-size:34px}
+  .summary .sum-mini>div{padding:12px 10px;gap:8px}
+  .summary .sum-mini .k{flex-direction:column;align-items:flex-start;gap:6px;font-size:11.5px}
+  .summary .sum-mini .k svg{width:30px;height:30px;padding:7px}
+  .summary .sum-mini .v{font-size:16px}
+  .summary .sum-actions{padding:10px}
+}
+
+/* Home board cards: neutral cards, the colour lives in the icon only. */
+.hb-card,.hb.wide .hb-card{border-top:0}
+.hb.wide .hb-card{border:1px solid var(--line)}
+.hb-t b{font-size:16px;font-weight:700}
+.hb-st{background:var(--paper);border-color:var(--line)}
+.hb-reel{background:color-mix(in srgb,var(--hb-soft) 70%,var(--paper));border:1px solid color-mix(in srgb,var(--hb-c) 18%,transparent)}
+
+/* Tables: quiet header, taller rows, status dots, ghost actions. */
+th,.ct-table th{background:var(--paper);color:var(--muted);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);padding-block:12px}
+.ct-table th{background:var(--paper-2)}
+td{padding-block:13px}
+.ct-st,.prio{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 10px;font-weight:600}
+.ct-st::before,.prio::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.ct-st.debt{background:var(--debt-soft);color:var(--debt);box-shadow:inset 0 0 0 1px var(--debt)}
+.chip{font-weight:700}
+.chip.debt,.chip.paid,.chip.zero,.chip.warn{box-shadow:none}
+.ct-b,.row-q button{border-color:transparent;background:var(--paper-2);box-shadow:none}
+.ct-b:hover,.row-q button:hover{border-color:var(--line)}
+.ct-head{padding:18px 20px 6px}
+.ct-head h2{font-size:16px}
+.ct-head svg{width:34px;height:34px;padding:8px;border-radius:10px;background:var(--accent-soft);box-sizing:border-box}
+
+/* Lists */
+.cust{padding:11px 12px}
+.cust[aria-current="true"]{box-shadow:inset -3px 0 0 var(--accent)}
+.act{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px}
+.act-list{gap:0}
+.act:last-child{border-bottom:0}
+.act .ic{border-radius:50%}
+
+/* Account page */
+.balance-card,.balance-card.owes,.balance-card.credit{background:var(--paper)}
+.balance-card.owes{box-shadow:inset -4px 0 0 var(--debt)}
+.balance-card.credit{box-shadow:inset -4px 0 0 var(--paid)}
+.balance-card .amt{font-size:34px}
+
+/* Side bar: a section label, softer active state with a blue marker. */
+@media (min-width:1100px){
+  header.top .tabs::before{content:"القائمة";display:block;padding:2px 14px 8px;font-size:11.5px;font-weight:600;color:var(--navy-muted);opacity:.8}
+  header.top .tabs button{font-weight:600;font-size:14.5px}
+  header.top .tabs button[aria-current="page"]{background:color-mix(in srgb,var(--navy-ink) 10%,transparent)}
+  header.top .tabs button[aria-current="page"]::before{background:var(--accent);inset-inline-start:-16px}
+  header.top .tabs button[aria-current="page"] svg{color:color-mix(in srgb,var(--accent) 60%,var(--navy-ink))}
+  header.top .brand h1{font-family:var(--f-display);font-weight:700;font-size:16px}
+  .app{padding-block:28px 56px}
+  .app>#view>div{gap:18px!important}
+}
+.brand h1{font-family:var(--f-display);font-weight:700}
+
+/* Modals: titled header, buttons at the end. */
+.modal h3{font-size:18px;font-weight:700}
+.scrim{background:color-mix(in srgb,var(--navy) 45%,transparent)}
+
 /* ---------- launch splash: the ش tile pops in, the letter draws itself, the three fruit dots drop in, then it lifts away.
    Sits over the gate while the app loads underneath (never waits on data). Tap to skip. Once per app launch (sessionStorage). */
 .splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
