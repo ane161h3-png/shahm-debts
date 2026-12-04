@@ -1119,10 +1119,7 @@ td{padding-block:13px}
   .bottom-nav .nav-pill{border-radius:14px}
   .bottom-nav button[aria-current="page"]{background:none!important}
   .bottom-nav button[aria-current="page"] svg{background:none!important;padding:0!important;width:22px!important;height:22px!important}
-  /* The add button sits in the exact middle of the bar: the two sections before it share one half, the rest the other half. */
-  .bottom-nav:has(>.plus){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 68px minmax(0,1fr) minmax(0,1fr);justify-content:stretch;column-gap:0}
-  .bottom-nav:has(>button:nth-of-type(6)){grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) 68px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
-  .bottom-nav:has(>.plus) .plus{justify-self:center;margin-inline:0}
+  .bottom-nav button{flex:1 1 0;min-width:0}
   /* Only the current section lifts a little; the others stay level. */
   .bottom-nav button:not(.plus){top:0}
   .bottom-nav button[aria-current="page"]:not(.plus){top:-6px}
@@ -2474,7 +2471,8 @@ function renderNow(){
   const pending=[...S.accounts.values()].filter(a=>a.status==="pending").length+shopsPending()+(S.supUnread||0);
   const NV=NAV.filter(n=>n[0]!=="reports"||can("totals"));if(S.view==="reports"&&!can("totals"))S.view="home";
   $("#tabs").innerHTML=NV.map(([k,l,ic])=>`<button type="button" data-go="${k}" aria-current="${S.view===k?"page":"false"}">${ic}${l}${k==="settings"&&isAdmin()&&pending?` <span class="chip debt" style="padding:0 7px">${pending}</span>`:""}</button>`).join("");
-  $("#bottomNav").innerHTML=NV.slice(0,2).map(navBtn).join("")+(canWrite()?`<button type="button" class="plus" data-act="quick" aria-label="إضافة دين">${I.plus}</button>`:"")+NV.slice(2).map(navBtn).join("");
+  // No add button in the phone bar (owner's choice 12-04: debts are added from the customer search / «دين جديد» on home).
+  $("#bottomNav").innerHTML=NV.map(navBtn).join("");
   navPills(render.vw!==undefined&&render.vw!==S.view);
   if(render.vw!==S.view){const first=render.vw===undefined;render.vw=S.view;if(!first)requestAnimationFrame(()=>{const v=$("#view");if(!v)return;v.classList.remove("view-in");void v.offsetWidth;v.classList.add("view-in")})}
   $("#meBox").innerHTML=`<span class="avatar" aria-hidden="true">${initial(S.me.name)}</span><span class="nm">${esc(S.me.name)}</span><span class="role">${ROLE_LABEL[S.me.role]}</span>`;
