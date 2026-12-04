@@ -1070,6 +1070,38 @@ td{padding-block:13px}
 .modal h3{font-size:18px;font-weight:700}
 .scrim{background:color-mix(in srgb,var(--navy) 45%,transparent)}
 
+/* ---- Glass (frosted) surfaces: a soft blue mesh behind the page, cards of translucent paper with a blur and a bright hairline.
+   Falls back to solid cards where the browser has no backdrop blur or the person asks for less transparency. ---- */
+:root{--glass:color-mix(in srgb,var(--paper) 52%,transparent);--glass-2:color-mix(in srgb,var(--paper) 38%,transparent);--glass-line:color-mix(in srgb,var(--paper) 75%,transparent);--glass-blur:saturate(1.6) blur(18px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:color-mix(in srgb,var(--paper) 55%,transparent);--glass-2:color-mix(in srgb,var(--paper-2) 45%,transparent);--glass-line:color-mix(in srgb,var(--ink) 12%,transparent)}}
+:root[data-theme="dark"]{--glass:color-mix(in srgb,var(--paper) 55%,transparent);--glass-2:color-mix(in srgb,var(--paper-2) 45%,transparent);--glass-line:color-mix(in srgb,var(--ink) 12%,transparent)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){@media (prefers-reduced-transparency:no-preference){
+  body{background:
+    radial-gradient(60vmax 50vmax at 100% 0%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 62%),
+    radial-gradient(50vmax 45vmax at 0% 30%,color-mix(in srgb,var(--navy-2) 32%,transparent),transparent 62%),
+    radial-gradient(45vmax 40vmax at 70% 100%,color-mix(in srgb,var(--paid) 20%,transparent),transparent 62%),
+    radial-gradient(35vmax 30vmax at 35% 55%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%),
+    var(--bg);background-attachment:fixed}
+  .pane,.summary .sum-mini>div,.summary .sum-actions,.hb.wide .hb-card,.tc,.gate-card,.bell-panel,.modal{background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-color:var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-line),0 8px 28px color-mix(in srgb,var(--navy) 10%,transparent)}
+  .summary,.hb.wide{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:0}
+  .modal{background:color-mix(in srgb,var(--paper) 80%,transparent)}
+  .bell-panel{background:color-mix(in srgb,var(--paper) 82%,transparent)}
+  /* inner surfaces: a lighter frost so they still read as boxes */
+  .hb-st,.hb-ok,.balance-card,.bal-spark,.act,.wa-mode,.vc-card,.calc,.sr,.user-row,.rem-row,.tpl,.plan,.inv-box,.wr,.mr-chart,.ledger-scroll,.ct-wrap,.seg,.chips button,.ct-b,.row-q button,.btn:not(.primary):not(.debt):not(.paid):not(.wa):not(.zero):not(.ghost){background:var(--glass-2);border-color:var(--glass-line)}
+  .field input,.field textarea,.field select,.search input,select.sort,.period select,.statement{background:color-mix(in srgb,var(--paper) 70%,transparent)}
+  th,.ct-table th{background:color-mix(in srgb,var(--paper) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  tbody tr:hover td,.ct-table tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+  .seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--paper) 90%,transparent)}
+  .balance-card.owes{background:color-mix(in srgb,var(--debt-soft) 45%,transparent)}
+  .balance-card.credit{background:color-mix(in srgb,var(--paid-soft) 45%,transparent)}
+  /* navy glass: total card, side bar, login strip */
+  .summary .sum-hero,.gate-hero{background:color-mix(in srgb,var(--navy) 86%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--navy-ink) 14%,transparent),0 12px 32px color-mix(in srgb,var(--navy) 28%,transparent)}
+  @media (min-width:1100px){header.top{background:color-mix(in srgb,var(--navy) 84%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:inset 1px 0 0 color-mix(in srgb,var(--navy-ink) 10%,transparent)}}
+  @media (max-width:820px){.bottom-nav{background:color-mix(in srgb,var(--paper) 62%,transparent);border-top-color:var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-line),0 -8px 24px color-mix(in srgb,var(--navy) 10%,transparent)}}
+  .scrim{background:color-mix(in srgb,var(--navy) 30%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .toast{background:color-mix(in srgb,var(--navy) 86%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+}}
+
 /* ---------- launch splash: the ش tile pops in, the letter draws itself, the three fruit dots drop in, then it lifts away.
    Sits over the gate while the app loads underneath (never waits on data). Tap to skip. Once per app launch (sessionStorage). */
 .splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
