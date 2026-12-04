@@ -6,8 +6,8 @@ const p=await ctx.newPage();p.on("pageerror",x=>{bad++;console.log("PAGEERR",x.m
 await p.goto(U);await p.waitForTimeout(2000);await p.fill("#lUser","admin");await p.fill("#lPw","123456");await p.click("#lGo");await p.waitForTimeout(5000);
 await p.locator('[data-go="customers"]:visible').first().click();await p.waitForTimeout(1000);
 await p.screenshot({path:"nav-390.png"});
-const r=await p.evaluate(()=>{const pl=document.querySelector(".bottom-nav .plus").getBoundingClientRect();const cur=document.querySelector('.bottom-nav [aria-current="page"]').getBoundingClientRect();return {gap:Math.min(Math.abs(pl.left-cur.right),Math.abs(cur.left-pl.right)),pl:[pl.left,pl.right],cur:[cur.left,cur.right]}});
-ok(r.gap>=3,"plus doesn't touch the active tab (gap "+Math.round(r.gap)+"px)");
+const r=await p.evaluate(()=>{const n=document.querySelector(".bottom-nav"),bs=[...n.querySelectorAll("button")],w=bs.map(b=>Math.round(b.getBoundingClientRect().width));return {plus:!!n.querySelector(".plus"),n:bs.length,spread:Math.max(...w)-Math.min(...w)}});
+ok(!r.plus&&r.n>=4&&r.spread<=2,"phone bar: no add button, sections share the width evenly ("+r.n+" buttons, spread "+r.spread+"px)");
 await p.locator('.bottom-nav [data-go="settings"]').click();await p.waitForTimeout(800);
 ok(await p.locator(".set-acc .acc-head").count()>8,"settings shows the list of titles");
 await p.screenshot({path:"acc-list.png"});
