@@ -461,6 +461,21 @@ s.was{color:var(--muted);font-weight:500;font-size:12px}
 .stat .k{font-size:12.5px;color:var(--muted)}
 .stat .v{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .tools-home{padding-bottom:6px}.tool-grp{padding:10px 14px 6px}.tool-grp h3{margin:0 0 8px;font:700 13px var(--f-display);color:var(--muted)}
+/* النواقص (shortages list) */
+.modal.sh-modal{max-width:min(860px,96vw)}
+.sh-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh-top .chips{flex:1 1 300px}.sh-btns{display:flex;gap:6px}
+.sh-add{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin:6px 0}
+.sh-add input,.sh-add select{min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font:inherit}
+.sh-add input:focus,.sh-add select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+.sh-list{list-style:none;margin:0;padding:2px;display:flex;flex-direction:column;gap:6px;max-height:min(52vh,520px);overflow:auto}
+.sh-row{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper)}
+.sh-row .m{flex:1;min-width:0;display:flex;flex-direction:column}.sh-row .m small{color:var(--muted)}.sh-row .m input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font:inherit}
+.sh-row select{max-width:130px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper-2);color:var(--ink);font:inherit;font-size:13px}
+.sh-keep{border:1px solid var(--paid);background:var(--paid-soft);color:var(--paid);border-radius:99px;padding:6px 11px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.sh-row.keep{border-color:var(--warn);background:var(--warn-soft)}.sh-row.keep .sh-keep{border-color:var(--debt);background:var(--debt-soft);color:var(--debt)}
+.sh-empty{padding:18px;text-align:center}
+.ib-bar .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--debt);color:#fff;font-size:11px;margin-inline-start:4px}
+@media (max-width:640px){.sh-add{grid-template-columns:1fr 1fr}.sh-add input:first-child{grid-column:1/-1}.sh-row{flex-wrap:wrap}.sh-row .m{flex-basis:100%}}
 /* أسعار اليوم (price board) */
 .bd-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn)}
 .bd-note .bd-sun{font-size:22px}.bd-note .bd-t{flex:1;min-width:180px;display:flex;flex-direction:column}.bd-note small{color:var(--muted)}
@@ -1124,7 +1139,7 @@ function readFail(e){console.warn(e);if(e&&e.code==="resource-exhausted"&&!quota
   toast(SHOP?"الكاشير مو جاهز لمحلك بعد. تواصل ويا صاحب البرنامج.":isAdmin()?"قاعدة البيانات رفضت القراءة. انشر قواعد firestore.rules الجديدة من Firebase console.":"ما عندك صلاحية لقراءة بيانات الكاشير. راجع المدير.",7000)}}
 function stopData(){
   unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];if(salesUnsub){salesUnsub();salesUnsub=null}dataOn=false;custOn=custReady=d1All=false;d1Cust.run=(d1Cust.run||0)+1;txnWatch.clear();txnLoaded.clear();
-  posInfo.got=false;pwReady=false;S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;costReset();S.prices=null;BD.msg=null;BD.staff=null;PW.clear();deniedShown=false;renderApprovals();
+  posInfo.got=false;pwReady=false;S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;costReset();S.prices=null;BD.msg=null;BD.staff=null;SH.list=[];SH.draw=null;PW.clear();deniedShown=false;renderApprovals();
   if(CH.on)chatStop();
 }
 /* ---------- purchase prices (سعر الشراء) ----------
@@ -1252,7 +1267,7 @@ function startData(){
   if(isStaff())posInfo();
   else unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
   // Cashier settings (the dollar rate) live next to the debt book's settings, in their own document.
-  watchPrices();watchBoard();
+  watchPrices();watchBoard();watchShort();
   unsubs.push(db.doc(P("settings/pos")).onSnapshot(s=>{S.pos=s.exists?{...s.data()}:{};
     // The manager turned off debt-book logins in the cashier: only the book's owner still gets in that way.
     if(S.me&&!isStaff()&&!S.isOwner&&S.pos.legacyLogin===false){stopData();S.me=null;showWaiting("الدخول للكاشير صار بحسابات الكاشير. اطلب اسم مستخدم ورمز من المدير، واطلع وادخل بيهم.","warn");return}
@@ -1680,7 +1695,7 @@ function renderInv(){
   $("#ibBar").innerHTML=`<button type="button" data-go="sales">${I.history}<span>سجل الفواتير</span></button>`
     +B("redolast",I.redo,"إعادة آخر عملية",!sell)+B("undoline",I.ban,"إلغاء",!has||!sell)+B("discount",I.percent,"خصم %",!has||!sell)
     +B("ibprice",I.tag,"سعر مختلف",!has||!sell)+B("whole",I.box,"جملة",!sell,` aria-pressed="${!!S.whole}"`)
-    +B("ibprint",I.print,"طباعة",!has)+B("newinv",I.pause,"فاتورة جديدة",!has||!sell)+B("clear",I.trash,"حذف الكل",!has||!sell);
+    +B("ibprint",I.print,"طباعة",!has)+(shCan()?`<button type="button" data-act="shortlist">${I.list}<span>النواقص <b class="cnt"${SH.list.length?"":" hidden"}>${SH.list.length||""}</b></span></button>`:"")+B("newinv",I.pause,"فاتورة جديدة",!has||!sell)+B("clear",I.trash,"حذف الكل",!has||!sell);
   const inCart=new Map();for(const l of S.cart)if(l.pid)inCart.set(l.pid,round3((inCart.get(l.pid)||0)+l.qty*(l.n||1)));
   root.innerHTML=has?`<ul class="ib-lines">${S.cart.map(l=>{const p=l.pid&&S.products.get(l.pid),left=p&&tracked(p)?round3(stockOf(p)-(inCart.get(l.pid)||0)):null,k=esc(l.key);
     return `<li class="ib-line" data-k="${k}"><div class="nm"><b>${esc(l.name)}</b>
@@ -2612,11 +2627,12 @@ let HW={...HW_DEF};
    three-note beep when a sale is saved, so payment sounds different; a low double buzz for a code that is not on any item.
    Per device, switched off from «الطابعة والدرج والميزان»; the item beep can go off alone when the scanner beeps by itself. */
 let AC=null;
-const SOUNDS={msg:[[880,0,.09],[1175,.11,.14]],add:[[1900,0,.07]],paid:[[1760,0,.08],[2217,.11,.08],[2637,.22,.2]],err:[[330,0,.12],[330,.17,.12]]};
+const SOUNDS={msg:[[880,0,.09],[1175,.11,.14]],add:[[1900,0,.07]],paid:[[1760,0,.08],[2217,.11,.08],[2637,.22,.2]],err:[[330,0,.12],[330,.17,.12]],
+  morning:[[523.25,0,.2],[659.25,.11,.22],[783.99,.22,.3],[1046.5,.34,.42]],ack:[[880,0,.13],[1174.66,.13,.24]]};
 function sound(k,force){
   if(!force&&(!HW.sound||k==="add"&&!HW.sadd))return;
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
-    const t0=AC.currentTime+.01,vol=k==="err"?.12:.16;
+    const t0=AC.currentTime+.01,vol=k==="err"?.12:k==="morning"||k==="ack"?.11:.16;
     for(const [f,at,d] of SOUNDS[k]||[]){const o=AC.createOscillator(),g=AC.createGain();o.type=k==="err"?"square":"triangle";o.frequency.value=f;
       g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(vol,t0+at+.005);g.gain.setValueAtTime(vol,t0+at+d-.015);g.gain.linearRampToValueAtTime(0,t0+at+d);
       o.connect(g).connect(AC.destination);o.start(t0+at);o.stop(t0+at+d+.02)}}catch(e){}
@@ -2962,6 +2978,7 @@ function toolsHome(){
   const grp=(h,tiles)=>`<div class="tool-grp"><h3>${h}</h3><div class="tool-grid">${tiles.join("")}</div></div>`;
   return `<section class="pane home tools-home"><div class="home-head"><h2>الأدوات</h2><span class="hint">المخزن، إضافة المواد، الباركود والطباعة</span></div>
     ${grp("الأسعار",[t('data-act="board"',"board","أسعار اليوم","الخضرة والفواكه، نشر واحد للعمال",bdToday()?` <span class="chip paid">انشرت</span>`:""),t('data-act="pctprice"',"pct","تغيير بالنسبة","ارفع أو نزّل الأسعار %")])}
+    ${grp("المسواك",[t('data-act="shortlist"',"count","النواقص","قائمة لكل مخزن، تنطبع",SH.list.length?` <span class="chip warn"><span class="num">${SH.list.length}</span></span>`:"")])}
     ${grp("المخزن",[t('data-go="recv"',"recv","استلام المواد","فاتورة المورد تزيد المخزون",rvOpen()?open:""),t('data-go="count"',"count","جرد المخزن","عدّ الرفوف وصحّح الكميات",S.count?open:""),t('data-act="weighlist"',"weigh","مواد الوزن","الفواكه والخضرة والمواد بالكيلو")])}
     ${grp("إضافة المواد",[t('data-act="excel"',"excel","Excel","استيراد وتصدير المواد"),t('data-act="plist" id="plBtn"',"photo","قائمة من صورة","صوّر القائمة وتنضاف المواد",plLeft()?` <span class="chip warn">باقي <span class="num">${plLeft()}</span></span>`:""),t('data-act="catalog"',"ready","قائمة مواد جاهزة","مواد السوق العراقي بأسعارها"),t('data-act="webpics"',"web","صور من الإنترنت","صور حقيقية للمواد")])}
     ${grp("الباركود والطباعة",[t('data-act="linkscan"',"link","ربط باركود","امسح المادة واربطها"),t('data-act="codes"',"labels","ملصقات باركود","توليد وطباعة ملصقات"),t('data-act="bgen"',"bgen","مولد الباركود","باركودات جديدة للطباعة"),t('data-act="ccard"',"card","بطاقة الكاونتر","ورقة المواد بدون باركود")])}
@@ -4519,16 +4536,124 @@ function iapDecide(x,ok,price){
 // Shortages (النواقص) and tasks.
 function shortageAdd(o){
   const id=uid(),x={id,name:String(o.name||"").slice(0,100),...(o.pid?{pid:o.pid}:{}),...(o.text?{text:String(o.text).slice(0,500)}:{}),
-    ...(Number(o.qty)>0?{qty:Number(o.qty)}:{}),byId:S.me.id,byName:S.me.name,at:Date.now(),status:"new",...(o.msgId?{msgId:o.msgId}:{})};
+    ...(Number(o.qty)>0?{qty:Number(o.qty)}:{}),byId:S.me.id,byName:S.me.name,at:Date.now(),status:"new",...(o.msgId?{msgId:o.msgId}:{}),...(o.sup?{sup:String(o.sup).slice(0,60)}:{})};
   return db.collection(P("shortages")).doc(id).set(x).then(()=>x);
 }
 const shortageSet=(id,status)=>db.collection(P("shortages")).doc(id).update({status,statusBy:S.me.name,statusAt:Date.now()});
+/* ---------- shortages list (قائمة النواقص للمسواك) ----------
+   Everyone who may report shortages writes them here, each under the supplier/store it is bought from (settings/pos.sups,
+   kept by the manager; none = «بدون مخزن»). At the store: mark what wasn't found («ما انجابت»), then «تم جلب المسواك» marks the
+   rest of that list bought (status stocked) and the unfound ones stay open for the next trip. Printable as an A4 PDF. */
+const SH={list:[],on:false};
+const shCan=()=>!!S.me&&(isStaff()?can("shortages"):canSell());
+const shBoss=()=>isAdmin();
+const shSups=()=>(Array.isArray(S.pos&&S.pos.sups)?S.pos.sups:[]).filter(x=>x&&x.k&&x.name);
+const shSupName=k=>{const s=shSups().find(x=>x.k===k);return s?s.name:""};
+function watchShort(){
+  SH.list=[];SH.on=true;
+  try{unsubs.push(db.collection(P("shortages")).where("status","in",["new","ordered"]).onSnapshot(s=>{
+    SH.list=s.docs.map(d=>d.data()).sort((a,b)=>a.at-b.at);shRefresh()},e=>{console.warn("shortages",e&&e.code)}))}catch(e){console.warn(e)}
+}
+function shRefresh(){const b=$('#ibBar [data-act="shortlist"] .cnt');if(b){const n=SH.list.length;b.textContent=n?String(n):"";b.hidden=!n}
+  if(SH.draw)SH.draw()}
+const shOld=x=>x.at<new Date(todayISO()+"T00:00:00").getTime();
+function shortList(){
+  if(!S.me)return;
+  const st={sup:SH.lastSup||"all",keep:new Set()},mine=x=>x.byId===S.me.id;
+  const inView=()=>SH.list.filter(x=>st.sup==="all"||(st.sup==="none"?!shSupName(x.sup):x.sup===st.sup));
+  openModal(`<div class="bd-head"><h3>النواقص</h3><span class="hint">${esc(dayName(todayISO()))}</span></div>
+    <div class="sh-top"><div class="chips" id="shF"></div>
+      <span class="sh-btns"><button class="btn sm" type="button" id="shPdf">${I.print}طباعة</button>${shBoss()?`<button class="btn sm" type="button" id="shSup">المخازن</button>`:""}</span></div>
+    ${shCan()?`<form class="sh-add" id="shAdd" autocomplete="off"><input id="shN" list="shDl" placeholder="اسم المادة الناقصة…" maxlength="100" aria-label="المادة">
+      <input id="shQ" placeholder="الكمية (مثلاً 2 كارتون)" maxlength="60" aria-label="الكمية أو ملاحظة"><select id="shS" aria-label="المخزن"></select>
+      <button class="btn primary" type="submit">${I.plus}إضافة</button><datalist id="shDl">${[...S.products.values()].filter(p=>p.active!==false).slice(0,1500).map(p=>`<option value="${esc(p.name)}">`).join("")}</datalist></form>`:""}
+    <ul class="sh-list" id="shL"></ul>
+    <div class="bd-bar" id="shBar"></div>`,m=>{
+    const F=m.querySelector("#shF"),L=m.querySelector("#shL"),bar=m.querySelector("#shBar"),sel=m.querySelector("#shS");
+    const supOpts=cur=>`<option value="">بدون مخزن</option>`+shSups().map(s=>`<option value="${esc(s.k)}"${s.k===cur?" selected":""}>${esc(s.name)}</option>`).join("");
+    const draw=()=>{
+      if(!m.isConnected){SH.draw=null;return}
+      const sups=shSups(),cnt=k=>SH.list.filter(x=>k==="none"?!shSupName(x.sup):x.sup===k).length;
+      if(st.sup!=="all"&&st.sup!=="none"&&!sups.some(s=>s.k===st.sup))st.sup="all";
+      F.innerHTML=[["all",`الكل (${SH.list.length})`],...sups.map(s=>[s.k,`${s.name} (${cnt(s.k)})`]),...(cnt("none")||!sups.length?[["none",`بدون مخزن (${cnt("none")})`]]:[])]
+        .map(([k,t])=>`<button type="button" data-shf="${esc(k)}" aria-pressed="${st.sup===k}">${esc(t)}</button>`).join("");
+      if(sel){const v=st.sup!=="all"&&st.sup!=="none"?st.sup:sel.value;sel.innerHTML=supOpts(v)}
+      const l=inView();
+      L.innerHTML=l.length?l.map(x=>{const k=st.keep.has(x.id),sn=shSupName(x.sup);
+        return `<li class="sh-row${k?" keep":""}" data-sh="${esc(x.id)}"><div class="m"><b>${esc(x.name)}</b>
+          <small>${x.qty?`<span class="num">${esc(qtyText(x.qty))}</span> · `:""}${x.text?esc(x.text)+" · ":""}${esc(x.byName||"")}${shOld(x)?` · <span class="chip warn">من ${esc(whenText(x.at))}</span>`:""}</small></div>
+          ${shCan()?`<select data-shs aria-label="المخزن">${supOpts(x.sup)}</select>`:sn?`<span class="chip zero">${esc(sn)}</span>`:""}
+          ${shCan()?`<button class="sh-keep" type="button" data-shk aria-pressed="${k}">${k?"ما انجابت ✕":"انجابت ✓"}</button>`:""}
+          ${shBoss()||mine(x)&&x.status==="new"?`<button class="icon-btn" type="button" data-shd aria-label="حذف">${I.trash}</button>`:""}</li>`}).join("")
+        :`<li class="hint sh-empty">ما اكو نواقص${st.sup!=="all"?" بهذا المخزن":""}. ✓</li>`;
+      const got=l.filter(x=>!st.keep.has(x.id)).length,keep=l.length-got,name=st.sup==="all"?"":st.sup==="none"?"بدون مخزن":shSupName(st.sup);
+      bar.hidden=!shCan()||!l.length;
+      bar.innerHTML=`<span class="bd-bt"><b>${name?`مسواك ${esc(name)}`:"كل النواقص"}: <span class="num">${got}</span> انجابت${keep?` · <span class="num">${keep}</span> تبقى لباچر`:""}</b>
+        <small>أشّر «ما انجابت» على اللي ما لگيتها، والباقي ينشال من القائمة.</small></span><button class="btn primary" type="button" id="shGo"${got?"":" disabled"}>${I.check}تم جلب المسواك</button>`;
+      const g=bar.querySelector("#shGo");if(g)g.onclick=done;
+    };
+    SH.draw=draw;
+    function done(){
+      const l=inView().filter(x=>!st.keep.has(x.id));if(!l.length)return;
+      const now=Date.now(),b=db.batch();
+      for(const x of l)b.update(db.collection(P("shortages")).doc(x.id),{status:"stocked",statusBy:S.me.name,statusAt:now});
+      b.commit().catch(writeFail);
+      const ids=new Set(l.map(x=>x.id));SH.list=SH.list.filter(x=>!ids.has(x.id));st.keep.clear();
+      log("edit","shortages",{detail:`جاب المسواك: ${l.length} مادة${st.sup!=="all"&&shSupName(st.sup)?" من "+shSupName(st.sup):""}`});
+      toast(`انشالت ${l.length} مادة من النواقص${SH.list.length?`، وباقي ${SH.list.length}`:""} ✓`,4000);draw();shRefresh();
+    }
+    F.addEventListener("click",e=>{const b=e.target.closest("[data-shf]");if(b){st.sup=b.dataset.shf;SH.lastSup=st.sup;st.keep.clear();draw()}});
+    L.addEventListener("click",e=>{const r=e.target.closest("[data-sh]");if(!r)return;const id=r.dataset.sh;
+      if(e.target.closest("[data-shk]")){if(st.keep.has(id))st.keep.delete(id);else st.keep.add(id);draw();return}
+      if(e.target.closest("[data-shd]")){db.collection(P("shortages")).doc(id).delete().catch(writeFail);SH.list=SH.list.filter(x=>x.id!==id);draw();shRefresh()}});
+    L.addEventListener("change",e=>{const s=e.target.closest("[data-shs]");if(!s)return;const id=s.closest("[data-sh]").dataset.sh,x=SH.list.find(y=>y.id===id);if(!x)return;
+      x.sup=s.value;db.collection(P("shortages")).doc(id).update({sup:s.value,statusBy:S.me.name,statusAt:Date.now()}).catch(writeFail);draw()});
+    const f=m.querySelector("#shAdd");
+    if(f)f.addEventListener("submit",e=>{e.preventDefault();const n=m.querySelector("#shN"),q=m.querySelector("#shQ"),name=n.value.trim();if(!name){n.focus();return}
+      const p=[...S.products.values()].find(p=>foldAr(p.name)===foldAr(name)),qn=parseAmt(q.value),qt=q.value.trim();
+      const o={name,pid:p&&p.id,sup:sel.value,...(qt&&qn>0&&String(qn)===normDigits(qt)?{qty:qn}:qt?{text:qt}:{})};
+      shortageAdd(o).then(x=>{if(!SH.list.some(y=>y.id===x.id))SH.list.push(x);draw();shRefresh()}).catch(writeFail);
+      n.value="";q.value="";n.focus()});
+    m.querySelector("#shPdf").onclick=()=>shPdf(st.sup);
+    const sb=m.querySelector("#shSup");if(sb)sb.onclick=()=>shSupForm();
+    draw();
+  },"wide sh-modal");
+}
+function shSupForm(){
+  if(!shBoss())return;let list=shSups().map(x=>({...x}));
+  openModal(`<h3>المخازن والتجار</h3><p class="hint">المحلات اللي تجيب منها المسواك. كل نقص ينكتب تحت مخزنه، وتطبع قائمة كل مخزن وحده.</p>
+    <ul class="sh-list" id="ssL"></ul><form class="sh-add" id="ssAdd"><input id="ssN" placeholder="اسم المخزن (مثلاً مخزن حمودي)" maxlength="40"><button class="btn" type="submit">${I.plus}إضافة</button></form>
+    <div class="foot"><button class="btn primary" type="button" id="ssGo">حفظ</button><button class="btn" type="button" id="ssBack">رجوع</button></div>`,m=>{
+    const L=m.querySelector("#ssL");
+    const draw=()=>{L.innerHTML=list.length?list.map((s,i)=>`<li class="sh-row"><div class="m"><input value="${esc(s.name)}" data-ssn="${i}" maxlength="40" aria-label="اسم المخزن"></div><button class="icon-btn" type="button" data-ssd="${i}" aria-label="حذف">${I.trash}</button></li>`).join(""):`<li class="hint">ما اكو مخازن بعد.</li>`};
+    L.addEventListener("input",e=>{const i=e.target.dataset.ssn;if(i!==undefined)list[i].name=e.target.value});
+    L.addEventListener("click",e=>{const b=e.target.closest("[data-ssd]");if(b){list.splice(Number(b.dataset.ssd),1);draw()}});
+    m.querySelector("#ssAdd").addEventListener("submit",e=>{e.preventDefault();const n=m.querySelector("#ssN"),v=n.value.trim();if(!v)return;
+      if(list.length>=20){toast("أكثر شي 20 مخزن");return}list.push({k:uid().slice(0,8),name:v});n.value="";draw();n.focus()});
+    m.querySelector("#ssGo").onclick=()=>{const sups=list.map(s=>({k:s.k,name:s.name.trim().slice(0,40)})).filter(s=>s.name);
+      S.pos={...S.pos,sups};try{db.doc(P("settings/pos")).set({sups},{merge:true}).catch(writeFail)}catch(x){writeFail(x)}shortList()};
+    m.querySelector("#ssBack").onclick=()=>shortList();
+    draw();
+  });
+}
+async function shPdf(sup){
+  const l=SH.list.filter(x=>sup==="all"||!sup||(sup==="none"?!shSupName(x.sup):x.sup===sup));
+  if(!l.length){toast("ما اكو نواقص للطباعة");return}
+  toast("جارِ تجهيز القائمة…");if(!await pdfReady())return;
+  const groups=new Map();for(const x of l){const k=shSupName(x.sup)||"بدون مخزن";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}
+  const day=todayISO(),one=sup&&sup!=="all"?(sup==="none"?"بدون مخزن":shSupName(sup)):"";
+  await a4Pdf(`قائمة النواقص${one?" · "+one:""} · ${dayName(day)}`,day,({kv,table})=>{
+    kv("عدد المواد",String(l.length));
+    for(const [g,xs] of groups)table(g,[{label:"✓",w:.08},{label:"المادة",w:.5},{label:"الكمية / ملاحظة",w:.27},{label:"من",w:.15}],
+      xs.map(x=>({cells:["☐",x.name,[x.qty?qtyText(x.qty):"",x.text||""].filter(Boolean).join(" · ")||"—",x.byName||""]})));
+  },`نواقص-${one||"الكل"}-${day}.pdf`);
+}
 /* ---------- today's fruit & veg prices (أسعار اليوم) ----------
    The item manager sets every fruit and vegetable price in one table (±250 steps, yesterday's price beside it, available today
    or not) and publishes once: the items are saved in one batch and a single «price_board» message goes to chat/alerts instead
    of one alert per item. Every worker sees a banner on the selling screen until they tap «تم الاطلاع» (acks.{uid}), and the
    manager sees who did. Nothing new in the rules: price_board and acks are the alerts room's own. */
-const BD={msg:null,mute:0,staff:null};
+const BD={msg:null,mute:0,staff:null,shown:null};
 const BD_STEP=250;
 function bdSec(p){const c=foldAr(p.category||""),n=foldAr(p.name);
   if(/فواك|فاكه/.test(c))return "fruit";if(/خضر|خضار/.test(c))return FRUIT_RE.test(n)?"fruit":"veg";
@@ -4543,6 +4668,8 @@ function watchBoard(){
     const fresh=d&&(!BD.msg||BD.msg.id!==d.id)&&d.by!==(S.me&&S.me.id)&&Date.now()-d.at<6e5&&!(d.acks&&S.me&&d.acks[S.me.id]);
     BD.msg=d;bdRefresh();
     if(fresh){if(navigator.vibrate)navigator.vibrate([80,60,80]);toast(`☀️ أسعار الخضرة والفواكه لليوم جاهزة (${d.byName||""})`,6000)}
+    // The board's card opens by itself once (on opening the app, or when it is published), with the morning chime.
+    if(bdPending()&&BD.shown!==d.id&&!s.metadata.fromCache){BD.shown=d.id;sound("morning");if(!modalOpen())setTimeout(()=>{if(!modalOpen()&&bdPending())bdView()},400)}
   },e=>console.warn("board",e&&e.code)))}catch(e){console.warn(e)}
 }
 function bdRefresh(){const n=$("#bdNote");if(n)n.innerHTML=bdNoteHtml();const p=$("#prNote");if(p)p.innerHTML=prNoteHtml()}
@@ -4555,7 +4682,7 @@ function bdNoteHtml(){
 }
 function bdAck(){
   const m=bdToday();if(!m||!S.me)return;
-  m.acks={...(m.acks||{}),[S.me.id]:Date.now()};chatAck("alerts",m.id);bdRefresh();
+  m.acks={...(m.acks||{}),[S.me.id]:Date.now()};chatAck("alerts",m.id);bdRefresh();sound("ack");
   const k=$("#bdAck");if(k)k.outerHTML=`<div class="banner ok" id="bdAck">${I.check||""}سجّلنا اطلاعك على أسعار اليوم الساعة ${esc(hm12(Date.now()))}.</div>`;
   toast("سجّلنا اطلاعك على أسعار اليوم ✓");
 }
@@ -4634,7 +4761,7 @@ function bdEditor(){
       const alert={kind:"board",date:todayISO(),items:moved.slice(0,80),n:moved.length,off:off.slice(0,60),avail:items.length-off.length};
       const id=chatAlertPost("price_board",alert);
       if(id)BD.msg={id,by:S.me.id,byName:S.me.name,byRole:S.me.role,at:now,type:"price_board",text:"",alert,acks:{}};
-      closeModal();render();
+      closeModal();render();if(id)sound("morning");
       toast(id?`☀️ انشرت أسعار اليوم ووصل تنبيه للعمال${moved.length?` (${moved.length} سعر تغيّر)`:""}.`:"انحفظت الأسعار، بس التنبيه ما وصل. حاول مرة ثانية.",5000);
     }
     draw();
@@ -6072,6 +6199,7 @@ document.addEventListener("click",e=>{
     case "board":boardOpen();break;
     case "boardack":bdAck();break;
     case "pctprice":pctForm();break;
+    case "shortlist":shortList();break;
     case "delnocode":delNoCode();break;
     case "undonocode":undoNoCode();break;
     case "linkscan":scanBarcode(codeOnItems);break;

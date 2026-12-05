@@ -57,8 +57,10 @@ ok(bd&&JSON.stringify(bd.fields.alert).includes("موز"),"board message names t
 const {p:w}=await fresh(390,844);
 await login(w,"basim","556688");
 ok(await w.isVisible("#app"),"worker signed in");
-await w.waitForSelector(".bd-note",{timeout:8000}).catch(()=>{});
-ok(await w.isVisible(".bd-note"),"worker sees «أسعار اليوم جاهزة»");
+await w.waitForSelector(".bd-modal .bd-card",{timeout:8000}).catch(()=>{});
+ok(await w.isVisible(".bd-modal #bdOk"),"the board's card opens by itself when the worker opens the app");
+await w.evaluate(()=>document.querySelector("[data-close]").click());await w.waitForTimeout(500);
+ok(await w.isVisible(".bd-note"),"…and after closing it the banner stays until «تم الاطلاع»");
 await shot(w,"board-banner-phone");
 await w.locator('.bd-note [data-act="board"]').click();
 await w.waitForSelector(".bd-modal .bd-card",{timeout:8000});await w.waitForTimeout(1500);
@@ -93,5 +95,7 @@ await boss.locator("#pcGo").click();await boss.waitForTimeout(2000);
 const c1=await get("products/pc1"),c2=await get("products/pc2"),f1=await get("products/pb2");
 ok(c1.price.integerValue==="2500"&&c2.price.integerValue==="2000","+10% rounded to 250 (2,250→2,500, 1,750→2,000)");
 ok(f1.price.integerValue==="1250","fruit & veg left alone");
+// leave no open board for the tests after this one (it would open by itself on their workers' screens)
+for(const d of await alerts())if(d.fields.type.stringValue==="price_board")await fetch(`${DOCS}/${d.name.split("/documents/")[1]}`,{method:"DELETE",headers:{Authorization:"Bearer owner"}});
 await b.close();
 console.log(bad?`${bad} failed`:"all passed");process.exit(bad?1:0);

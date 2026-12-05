@@ -277,10 +277,15 @@ service cloud.firestore {
     // Shortages (النواقص): a worker reports an item that ran out or that customers asked for; the manager moves it along.
     function shNew(id, can) {
       return can && d().id == id && d().byId == request.auth.uid && d().status == 'new'
-        && d().keys().hasOnly(['id', 'pid', 'name', 'text', 'qty', 'byId', 'byName', 'at', 'status', 'msgId'])
-        && str(d().get('name', ''), 100) && str(d().get('text', ''), 500) && d().at is number;
+        && d().keys().hasOnly(['id', 'pid', 'name', 'text', 'qty', 'byId', 'byName', 'at', 'status', 'msgId', 'sup'])
+        && str(d().get('name', ''), 100) && str(d().get('text', ''), 500) && str(d().get('sup', ''), 60) && d().at is number;
     }
-    function shEdit(boss) { return boss && d().diff(resource.data).affectedKeys().hasOnly(['status', 'statusBy', 'statusAt']) && d().status in ['new', 'ordered', 'stocked']; }
+    // The manager moves a shortage along; whoever may report shortages also files it under a store (sup) and, back from the
+    // store, marks it bought (stocked). Nobody but its writer's own fields change: name, byId and the rest stay as reported.
+    function shEdit(boss, can) {
+      return (boss || can) && d().diff(resource.data).affectedKeys().hasOnly(['status', 'statusBy', 'statusAt', 'sup'])
+        && d().status in ['new', 'ordered', 'stocked'] && str(d().get('sup', ''), 60);
+    }
     // Tasks: a message turned into a task for someone; whoever it is for ticks it off.
     function tkNew(id, me) {
       return me && d().id == id && d().byId == request.auth.uid && d().done == false
@@ -325,7 +330,7 @@ service cloud.firestore {
     match /shortages/{id} {
       allow read: if rReader();
       allow create: if shNew(id, (posEmail() ? posCan('shortages') : rWriter()) || rBoss());
-      allow update: if shEdit(rBoss());
+      allow update: if shEdit(rBoss(), posEmail() ? posCan('shortages') : rWriter());
       allow delete: if rBoss() || (rReader() && resource.data.byId == request.auth.uid && resource.data.status == 'new');
     }
     match /tasks/{id} {
@@ -629,7 +634,7 @@ service cloud.firestore {
       match /shortages/{id} {
         allow read: if pReader(s);
         allow create: if shNew(id, (posEmail() ? sPosCan(s, 'shortages') : pWriter(s)) || pBoss(s));
-        allow update: if shEdit(pBoss(s));
+        allow update: if shEdit(pBoss(s), posEmail() ? sPosCan(s, 'shortages') : pWriter(s));
         allow delete: if pBoss(s) || (pReader(s) && resource.data.byId == request.auth.uid && resource.data.status == 'new');
       }
       match /tasks/{id} {

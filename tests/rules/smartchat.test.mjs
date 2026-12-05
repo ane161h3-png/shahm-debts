@@ -107,15 +107,32 @@ test("item discount is spent once, by the sale that uses it, at no less than the
   await assertFails(setDoc(doc(a, "sales/s6"), sale("s6", "ali", 850, { iaps: [{ id: "i2", i: 0 }] })));
 });
 
-test("shortages: a worker reports, only the manager moves it along", async () => {
+test("shortages: a worker reports, files it under a store and marks it bought; the rest stays as reported", async () => {
   const a = pos("ali"), sh = { id: "x1", name: "حليب نيدو", text: "سأل عنه زبون", byId: "ali", byName: "علي", at: NOW, status: "new" };
   await assertSucceeds(setDoc(doc(a, "shortages/x1"), sh));
+  await assertSucceeds(setDoc(doc(a, "shortages/x3"), { ...sh, id: "x3", sup: "hamoodi" }));
+  await assertFails(setDoc(doc(a, "shortages/x4"), { ...sh, id: "x4", sup: "x".repeat(61) }));
   await assertFails(setDoc(doc(a, "shortages/x2"), { ...sh, id: "x2", status: "ordered" }));
-  await assertFails(updateDoc(doc(a, "shortages/x1"), { status: "stocked", statusBy: "علي", statusAt: NOW }));
+  await assertSucceeds(updateDoc(doc(a, "shortages/x1"), { sup: "aed", statusBy: "علي", statusAt: NOW }));
+  await assertSucceeds(updateDoc(doc(pos("omar"), "shortages/x3"), { status: "stocked", statusBy: "عمر", statusAt: NOW }));
+  await assertFails(updateDoc(doc(a, "shortages/x1"), { name: "غيرتها" }));
+  await assertFails(updateDoc(doc(a, "shortages/x1"), { byId: "omar" }));
+  await assertFails(updateDoc(doc(a, "shortages/x1"), { status: "lost" }));
   await assertSucceeds(updateDoc(doc(pos("boss"), "shortages/x1"), { status: "ordered", statusBy: "المدير", statusAt: NOW }));
   await assertFails(updateDoc(doc(pos("boss"), "shortages/x1"), { status: "lost" }));
   await assertFails(deleteDoc(doc(a, "shortages/x1")));
   await assertSucceeds(getDocs(collection(pos("omar"), "shortages")));
+});
+
+test("shortages: without the perm, or frozen, a worker can't touch them", async () => {
+  await env.withSecurityRulesDisabled(async c => { const db = c.firestore();
+    await setDoc(doc(db, "posStaff/noper"), { id: "noper", name: "بدون", role: "staff", status: "active", perms: { sell: true } });
+    await setDoc(doc(db, "posStaff/froz"), { id: "froz", name: "موقوف", role: "staff", status: "disabled", perms: perms() });
+    await setDoc(doc(db, "shortages/y1"), { id: "y1", name: "شاي", byId: "ali", byName: "علي", at: NOW, status: "new" }); });
+  for (const u of ["noper", "froz"]) {
+    await assertFails(updateDoc(doc(pos(u), "shortages/y1"), { status: "stocked", statusBy: "x", statusAt: NOW }));
+    await assertFails(setDoc(doc(pos(u), "shortages/y2"), { id: "y2", name: "شاي", byId: u, byName: "x", at: NOW, status: "new" }));
+  }
 });
 
 test("tasks: for one person, who ticks it off", async () => {
@@ -134,7 +151,8 @@ test("a shop has its own rooms, approvals and shortages", async () => {
   await assertFails(setDoc(doc(s, "shops/shopA/chat/notice/msgs/n1"), msg("n1", "sali", "سالم", { type: "notice" })));
   await assertSucceeds(setDoc(doc(pos("sboss"), "shops/shopA/chat/notice/msgs/n2"), msg("n2", "sboss", "صاحب", { type: "notice" })));
   await assertSucceeds(setDoc(doc(s, "shops/shopA/itemApprovals/i1"), iap("i1", "sali")));
-  await assertSucceeds(setDoc(doc(s, "shops/shopA/shortages/x1"), { id: "x1", name: "شاي", byId: "sali", byName: "سالم", at: NOW, status: "new" }));
+  await assertSucceeds(setDoc(doc(s, "shops/shopA/shortages/x1"), { id: "x1", name: "شاي", byId: "sali", byName: "سالم", at: NOW, status: "new", sup: "m1" }));
+  await assertSucceeds(updateDoc(doc(s, "shops/shopA/shortages/x1"), { status: "stocked", statusBy: "سالم", statusAt: NOW }));
   await assertFails(getDocs(collection(pos("ali"), "shops/shopA/chat/notice/msgs")));
   await assertFails(getDocs(collection(s, "chat/notice/msgs")));
 });
