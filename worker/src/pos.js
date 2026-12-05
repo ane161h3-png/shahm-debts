@@ -7,13 +7,23 @@
 // session is apart from the debt book's. firestore.rules refuse every @pos. account on the debt book's collections, and
 // open the cashier's collections by the worker's profile posStaff/{uid} (status, role owner/staff, perms).
 //
+// A cashier needs no debt book: a shop signs up by itself (/pos/signup) and gets shops/{managerUid} with kind "pos" and a free
+// trial, and its manager can link a debt book later with a code the book's owner makes (/pos/link). The cashier's tenant (t,
+// where products and sales live) and the linked book's tenant (pos_sys.book) are then different; for shops set up from their
+// debt book (/pos/setup) they are the same.
+//
 // The debt book is reached only through the bridge below, under a dedicated account per book (pos_sys: an active editor
 // of that book made at setup, with no name so its activity lines can carry the worker's): search customer names, add a
 // customer or a supplier, send a sale's debt, cancel a cancelled sale's debt, open a locked account. Nothing of the debt
 // book's logins or keys ever reaches the worker's browser.
 //
 //   POST /pos/login             {username, pin}                       anyone (rate limited): the Firebase login to use
+//   POST /pos/signup            {shop, name, phone, username, pin, captcha}  anyone (limited): a new cashier-only shop + its manager
 //   POST /pos/setup             {tenant, name, username, pin}         the book's owner (debt-book login): bridge + manager login
+//   POST /pos/link/code         {tenant}                              a debt book's owner: a one-time code that links a cashier to it
+//   POST /pos/link              {code}                                the cashier's manager: link this cashier to that book
+//   GET  /pos/link                                                    any worker: {linked} (is a debt book linked)
+//   POST /pos/link/off                                                the cashier's manager: unlink the debt book
 //   POST /pos/staff             {name, username, pin, perms}          the cashier's manager: a new worker
 //   POST /pos/staff/update      {uid, name?, username?, pin?, perms?, status?}  the manager: edit, new PIN, freeze / unfreeze
 //   GET  /pos/info                                                    any worker: the shop's details the cashier shows
@@ -41,6 +51,7 @@ export function cleanPerms(p) {
   for (const k of PERMS) o[k] = p && typeof p[k] === "boolean" ? p[k] : DEFAULT_PERMS[k];
   return o;
 }
+export const shopOpen = (sh, now = Date.now()) => !!sh && sh.status === "active" && sh.pos === true && (sh.until == null || sh.until > now);
 export const can = (c, k) => !!c && (c.boss || (c.perms && c.perms[k] === true));
 const path = (t, p) => t === "main" ? p : `shops/${t}/${p}`;
 export const baghdadDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
@@ -139,7 +150,12 @@ async function posSchema(env) {
   await retry(() => env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_creds (username TEXT PRIMARY KEY, t TEXT NOT NULL, uid TEXT NOT NULL UNIQUE, email TEXT NOT NULL, fpw TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_sys (t TEXT PRIMARY KEY, email TEXT NOT NULL, pw TEXT NOT NULL, uid TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_signups (t TEXT PRIMARY KEY, ip TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS pos_signups_at ON pos_signups (at)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_links (code TEXT PRIMARY KEY, book TEXT NOT NULL, email TEXT NOT NULL, pw TEXT NOT NULL, uid TEXT NOT NULL, exp INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID"),
   ]));
+  // The linked book of a cashier (null = the cashier's own tenant, as /pos/setup makes it). Added once to older databases.
+  try { await env.DB.prepare("ALTER TABLE pos_sys ADD COLUMN book TEXT").run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
   posReady = true;
 }
 const credBy = (env, k, v) => retry(() => env.DB.prepare(`SELECT * FROM pos_creds WHERE ${k} = ?`).bind(v).first());
@@ -172,6 +188,11 @@ async function worker(env, request) {
   const s = await fsGet(env, token, path(row.t, `posStaff/${u.uid}`));
   if (!s) throw new PosError("هذا الحساب انحذف. راجع المدير.", 403);
   if (s.status !== "active") throw new PosError("تم إيقاف هذا الحساب. راجع المدير.", 403, { frozen: true });
+  // A shop's cashier works while the shop is active, its cashier on, and its trial or subscription not over (as posOn in the rules).
+  if (row.t !== "main") {
+    const sh = await fsGet(env, token, `shops/${row.t}`).catch(() => null);
+    if (!shopOpen(sh)) throw new PosError("اشتراك المحل منتهي أو موقوف. المدير يفعّله من شاشة الكاشير.", 403, { closed: true });
+  }
   const c = { uid: u.uid, t: row.t, name: s.name || row.username, username: row.username, role: s.role === "owner" ? "owner" : "staff", boss: s.role === "owner", perms: cleanPerms(s.perms) };
   keep(staffSeen, k, { at: Date.now(), c });
   return { ...c, token };
@@ -179,13 +200,14 @@ async function worker(env, request) {
 
 /* ---------- the bridge account of a book ---------- */
 const bridges = new Map();
+const linkOf = (env, t) => retry(() => env.DB.prepare("SELECT * FROM pos_sys WHERE t = ?").bind(t).first());
 async function bridge(env, t) {
   const hit = bridges.get(t);
   if (hit && Date.now() < hit.exp) return hit;
-  const row = await retry(() => env.DB.prepare("SELECT * FROM pos_sys WHERE t = ?").bind(t).first());
-  if (!row) throw new PosError("ربط الكاشير بدفتر الديون بعده ما متجهز. المدير يسوي «تجهيز حسابات الكاشير» أول.", 409);
+  const row = await linkOf(env, t);
+  if (!row) throw new PosError("الكاشير مو مربوط بدفتر ديون. المدير يربطه من «الإعدادات».", 409, { unlinked: true });
   const j = await signIn(env, row.email, row.pw).catch(e => { log("error", "pos.bridge.signin", { t, err: e }); throw new PosError("تعذّر الاتصال بدفتر الديون. حاول بعد شوية.", 503); });
-  const b = { token: j.idToken, uid: j.localId, exp: Date.now() + 45 * 60e3 };
+  const b = { token: j.idToken, uid: j.localId, exp: Date.now() + 45 * 60e3, book: row.book || row.t };
   bridges.set(t, b);
   return b;
 }
@@ -287,6 +309,32 @@ async function rotate(env, row) {
   await retry(() => env.DB.prepare("UPDATE pos_creds SET fpw = ? WHERE uid = ?").bind(fpw, row.uid).run());
 }
 
+
+/* ---------- a new cashier-only shop ---------- */
+export const TRIAL_DAYS = 14;
+const SIGNUP_PER_IP_HOUR = 3, SIGNUP_PER_DAY = 20;
+// Names a shop can't take as its manager's username (they read as this app's own accounts).
+const RESERVED = /^(admin|root|support|shahm|alshahm|sahm|alsahm|owner|manager|pos|cashier|test|system)([._0-9]|$)/;
+export const reservedUser = u => RESERVED.test(String(u || ""));
+export const cleanPhone = p => normDigits(p).replace(/[^\d+]/g, "").slice(0, 20);
+// Cloudflare Turnstile, when this server has its secret (TURNSTILE_SECRET, set with wrangler secret, never in the code).
+async function human(env, token, ip) {
+  if (!env.TURNSTILE_SECRET) return;
+  if (typeof token !== "string" || !token || token.length > 4096) throw new PosError("أكّد إنك مو روبوت.", 400);
+  const f = new FormData(); f.append("secret", env.TURNSTILE_SECRET); f.append("response", token); if (ip !== "x") f.append("remoteip", ip);
+  const r = await fetch(env.TURNSTILE_URL || "https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: f }).catch(() => null);
+  const j = r && r.ok ? await r.json().catch(() => ({})) : {};
+  if (!j.success) throw new PosError("التحقق ما نجح. حاول مرة ثانية.", 400);
+}
+// The shop's document and its manager's profile, written in one go with the manager's own login (firestore.rules: a cashier
+// account may create shops/{its uid} of kind "pos" with a trial of at most TRIAL_DAYS, and its own owner profile in it).
+export function shopDocs(env, uid, { shop, name, phone, username }, now) {
+  const doc = { id: uid, owner: uid, kind: "pos", name: shop, ownerName: name, phone, username, status: "active", trial: true, until: now + TRIAL_DAYS * 864e5, pos: true, book: false, createdAt: now };
+  const prof = { id: uid, name, username, role: "owner", status: "active", perms: cleanPerms({}), createdAt: now, by: "" };
+  return [setW(env, `shops/${uid}`, doc), setW(env, `shops/${uid}/posStaff/${uid}`, prof)];
+}
+const digits = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 10 ** n).padStart(n, "0"); };
+
 /* ---------- routes ---------- */
 export async function handlePos(request, env, json, cors, ctx) {
   const url = new URL(request.url), what = url.pathname.slice(5), M = request.method;
@@ -320,6 +368,66 @@ export async function handlePos(request, env, json, cors, ctx) {
       return json({ email: row.email, password: row.fpw, tenant: row.t, uid: row.uid }, 200, cors);
     }
 
+    if (what === "signup" && M === "POST") {
+      if (env.POS_SIGNUP === "off") throw new PosError("التسجيل متوقف حالياً. تواصل ويانا.", 403);
+      const ip = request.headers.get("CF-Connecting-IP") || "x";
+      if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "su:" + ip })).success) throw new PosError("محاولات كثيرة. انتظر دقيقة.", 429);
+      const shop = cleanName(body.shop), name = cleanName(body.name), phone = cleanPhone(body.phone);
+      const username = String(body.username || "").trim().toLowerCase(), pin = normDigits(body.pin);
+      if (shop.length < 2) throw new PosError("اكتب اسم المحل.");
+      if (!name) throw new PosError("اكتب اسمك.");
+      if (phone.replace(/\D/g, "").length < 10) throw new PosError("اكتب رقم هاتف صحيح.");
+      if (!validUser(username)) throw new PosError("اسم المستخدم: 3 إلى 30 حرف إنجليزي صغير أو رقم أو _ .");
+      if (reservedUser(username)) throw new PosError("اسم المستخدم هذا محجوز. اختار غيره.", 409);
+      if (!validPin(pin)) throw new PosError("الرمز لازم يكون 4 خانات على الأقل.");
+      const now = Date.now();
+      const perIp = await retry(() => env.DB.prepare("SELECT COUNT(*) AS n FROM pos_signups WHERE ip = ? AND at > ?").bind(ip, now - 3600e3).first("n"));
+      if (perIp >= SIGNUP_PER_IP_HOUR) throw new PosError("سجّلت محلات كثيرة من هذا الاتصال. حاول بعد ساعة.", 429);
+      const perDay = await retry(() => env.DB.prepare("SELECT COUNT(*) AS n FROM pos_signups WHERE at > ?").bind(now - 864e5).first("n"));
+      if (perDay >= (Number(env.POS_SIGNUP_DAY) || SIGNUP_PER_DAY)) { log("warn", "pos.signup.cap", { perDay }); throw new PosError("التسجيل مزدحم اليوم. حاول باچر أو تواصل ويانا.", 429); }
+      await human(env, body.captcha, ip);
+      if (await credBy(env, "username", username)) throw new PosError("اسم المستخدم هذا مأخوذ. اختار غيره.", 409);
+      const email = `${randomId(14)}@${POS_DOMAIN}`, fpw = randomKey(24);
+      const a = await signUp(env, email, fpw), uid = a.localId, salt = randomKey(12), hash = await pinHash(pin, salt);
+      const undo = async () => { await idt(env, "delete", { idToken: a.idToken }).catch(() => {}); };
+      // The username is claimed first (its key is unique), so two shops can't end up with it.
+      try { await retry(() => env.DB.prepare("INSERT INTO pos_creds (username, t, uid, email, fpw, salt, hash, fails, until, at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)").bind(username, uid, uid, email, fpw, salt, hash, now).run()); }
+      catch (e) { await undo(); if (/UNIQUE|constraint/i.test(String(e && e.message))) throw new PosError("اسم المستخدم هذا مأخوذ. اختار غيره.", 409); throw e; }
+      try { await fsCommit(env, a.idToken, shopDocs(env, uid, { shop, name, phone, username }, now)); }
+      catch (e) { await retry(() => env.DB.prepare("DELETE FROM pos_creds WHERE uid = ?").bind(uid).run()).catch(() => {}); await undo(); throw e; }
+      await retry(() => env.DB.prepare("INSERT INTO pos_signups (t, ip, name, phone, at) VALUES (?, ?, ?, ?, ?)").bind(uid, ip, shop, phone, now).run());
+      log("info", "pos.signup", { t: uid });
+      return json({ email, password: fpw, tenant: uid, uid }, 200, cors);
+    }
+
+    // A debt book's owner makes a code that links a cashier to their book (the cashier's manager enters it). The book's
+    // bridge account is made here, with the owner's login, if this book has none yet.
+    if (what === "link/code" && M === "POST") {
+      const book = String(body.tenant || "main");
+      if (!validTenant(book)) throw new PosError("طلب غير صحيح.");
+      const a = await access(request, env, book);
+      if (a.error) throw new PosError(a.error, a.status);
+      if (a.role !== "owner") throw new PosError("ربط الكاشير لصاحب الدفتر فقط.", 403);
+      const otok = tokenOf(request), u = await whoIs(env, otok);
+      if (isPosEmail(u.email)) throw new PosError("ادخل بحساب دفتر الديون.", 403);
+      if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "lc:" + u.uid })).success) throw new PosError("انتظر دقيقة.", 429);
+      let sys = await retry(() => env.DB.prepare("SELECT email, pw, uid FROM pos_sys WHERE COALESCE(book, t) = ? LIMIT 1").bind(book).first());
+      if (!sys) sys = await retry(() => env.DB.prepare("SELECT email, pw, uid FROM pos_links WHERE book = ? LIMIT 1").bind(book).first());
+      if (!sys) {
+        const email = `bridge-${randomId(12)}@shahm-debts.app`, pw = randomKey(24);
+        const j = await signUp(env, email, pw);
+        await fsCommit(env, otok, [setW(env, path(book, `users/${j.localId}`), { id: j.localId, name: "", username: "pos-bridge", role: "editor", status: "active", createdAt: Date.now(), bridge: true })]);
+        sys = { email, pw, uid: j.localId };
+        log("info", "pos.bridge.created", { t: book, uid: j.localId });
+      }
+      const now = Date.now(), code = digits(8);
+      await retry(() => env.DB.batch([
+        env.DB.prepare("DELETE FROM pos_links WHERE exp < ? OR book = ?").bind(now, book),
+        env.DB.prepare("INSERT INTO pos_links (code, book, email, pw, uid, exp) VALUES (?, ?, ?, ?, ?, ?)").bind(code, book, sys.email, sys.pw, sys.uid, now + 15 * 60e3),
+      ]));
+      return json({ code, exp: now + 15 * 60e3 }, 200, cors);
+    }
+
     if (what === "setup" && M === "POST") {
       const t = String(body.tenant || "main");
       if (!validTenant(t)) throw new PosError("طلب غير صحيح.");
@@ -349,7 +457,7 @@ export async function handlePos(request, env, json, cors, ctx) {
     // Everything below: a signed-in cashier worker.
     const c = await worker(env, request);
     if (env.DB_LIMIT && !(await env.DB_LIMIT.limit({ key: "pos:" + c.uid })).success) throw new PosError("انتظر شوية.", 429);
-    const t = c.t;
+    let t = c.t;
 
     if (what === "staff" && M === "POST") {
       if (!c.boss) throw new PosError("إدارة العمال للمدير فقط.", 403);
@@ -389,7 +497,41 @@ export async function handlePos(request, env, json, cors, ctx) {
       return json({ ok: true }, 200, cors);
     }
 
+    if (what === "link" && M === "GET") {
+      const row = await linkOf(env, t);
+      return json({ linked: !!row, same: !!row && (row.book || row.t) === t }, 200, cors);
+    }
+
+    if (what === "link" && M === "POST") {
+      if (!c.boss) throw new PosError("ربط الدفتر للمدير فقط.", 403);
+      if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "lk:" + c.uid })).success) throw new PosError("محاولات كثيرة. انتظر دقيقة.", 429);
+      const code = normDigits(body.code).replace(/\D/g, "");
+      const bad = new PosError("الرمز غلط أو منتهي. اطلب رمز جديد من صاحب الدفتر.", 400);
+      if (code.length !== 8) throw bad;
+      const l = await retry(() => env.DB.prepare("SELECT * FROM pos_links WHERE code = ?").bind(code).first());
+      if (!l || l.exp < Date.now()) throw bad;
+      await retry(() => env.DB.batch([
+        env.DB.prepare("INSERT INTO pos_sys (t, email, pw, uid, at, book) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(t) DO UPDATE SET email = excluded.email, pw = excluded.pw, uid = excluded.uid, at = excluded.at, book = excluded.book")
+          .bind(t, l.email, l.pw, l.uid, Date.now(), l.book === t ? null : l.book),
+        env.DB.prepare("DELETE FROM pos_links WHERE code = ?").bind(code),
+      ]));
+      bridges.delete(t); settingsSeen.delete(l.book);
+      await fsCommit(env, c.token, [setW(env, path(t, "settings/pos"), { linked: true, linkedAt: Date.now() }, { merge: true })]).catch(() => {});
+      log("info", "pos.linked", { t, book: l.book });
+      return json({ ok: true }, 200, cors);
+    }
+
+    if (what === "link/off" && M === "POST") {
+      if (!c.boss) throw new PosError("ربط الدفتر للمدير فقط.", 403);
+      await retry(() => env.DB.prepare("DELETE FROM pos_sys WHERE t = ?").bind(t).run());
+      bridges.delete(t);
+      await fsCommit(env, c.token, [setW(env, path(t, "settings/pos"), { linked: false }, { merge: true })]).catch(() => {});
+      log("info", "pos.unlinked", { t });
+      return json({ ok: true }, 200, cors);
+    }
+
     const b = await bridge(env, t);
+    t = b.book;
 
     if (what === "info" && M === "GET") {
       const s = await bookSettings(env, t, b.token);
