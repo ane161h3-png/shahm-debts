@@ -19,6 +19,8 @@ ok(await boss.isVisible("#app"),"manager signed in");
 const bossTok=await boss.evaluate(()=>window.firebase.app("pos").auth().currentUser.getIdToken());
 await api("staff",bossTok,{name:"كرار",username:"karrar",pin:"667788",perms:{sell:true,shortages:true}});
 
+const MINE=new Set(["سكر","زيت دار","شاي محمود","معجون"]);
+const base=(await all()).filter(x=>x.status.stringValue==="new").length;  // earlier tests (priceboard) may have left some
 // stores
 await boss.locator('#ibBar [data-act="shortlist"]').click();
 await boss.waitForSelector(".sh-modal");
@@ -31,7 +33,7 @@ await boss.locator("#shF [data-shf]").nth(1).click();
 for(const [n,q] of [["سكر","2 كيس"],["زيت دار","1 كارتون"],["شاي محمود",""]]){await boss.fill("#shN",n);await boss.fill("#shQ",q);await boss.press("#shN","Enter");await boss.waitForTimeout(300)}
 await boss.locator("#shF [data-shf]").nth(2).click();
 await boss.fill("#shN","معجون");await boss.press("#shN","Enter");await boss.waitForTimeout(1200);
-let d=await all();
+let d=(await all()).filter(x=>MINE.has(x.name.stringValue));
 ok(d.filter(x=>x.status.stringValue==="new").length===4,"4 shortages saved");
 ok(new Set(d.map(x=>x.sup&&x.sup.stringValue)).size===2,"under two stores");
 await boss.locator("#shF [data-shf]").first().click();
@@ -45,7 +47,7 @@ const {p:w}=await fresh(390,844);
 await login(w,"karrar","667788");
 ok(await w.isVisible("#app"),"worker signed in");
 await w.waitForTimeout(800);
-ok((await w.textContent('#ibBar [data-act="shortlist"]')).includes("4"),"badge shows 4 on the selling screen");
+ok((await w.textContent('#ibBar [data-act="shortlist"]')).includes(String(base+4)),"badge shows all open shortages on the selling screen");
 await w.locator('#ibBar [data-act="shortlist"]').click();await w.waitForSelector(".sh-modal");
 await w.locator("#shF [data-shf]").nth(1).click();await w.waitForTimeout(300);
 ok(await w.locator(".sh-row").count()===3,"three items for مخزن حمودي");
