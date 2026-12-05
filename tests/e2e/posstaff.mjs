@@ -106,7 +106,9 @@ ok((await api("info",aliTok)).s===401||(await api("info",aliTok)).s===403,"froze
 await c.close();
 
 // 7. Wrong PINs: five in a row hold the username.
-for(let i=0;i<5;i++)await api("login",null,{username:"boss",pin:"0000"});
-ok((await api("login",null,{username:"boss",pin:"4321"})).s===429,"five wrong PINs hold the username for a few minutes");
+// (on a worker made for it, so the manager stays usable for the chat test that follows)
+await api("staff",bossTok,{name:"مؤقت",username:"tmp1",pin:"2468"});
+for(let i=0;i<5;i++)await api("login",null,{username:"tmp1",pin:"0000"});
+ok((await api("login",null,{username:"tmp1",pin:"2468"})).s===429,"five wrong PINs hold the username for a few minutes");
 
 await b.close();console.log(bad?"FAIL "+bad:"ALL OK");process.exit(bad?1:0);
