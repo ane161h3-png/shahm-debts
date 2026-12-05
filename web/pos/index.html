@@ -1090,7 +1090,7 @@ function readFail(e){console.warn(e);if(e&&e.code==="resource-exhausted"&&!quota
   toast(SHOP?"الكاشير مو جاهز لمحلك بعد. تواصل ويا صاحب البرنامج.":isAdmin()?"قاعدة البيانات رفضت القراءة. انشر قواعد firestore.rules الجديدة من Firebase console.":"ما عندك صلاحية لقراءة بيانات الكاشير. راجع المدير.",7000)}}
 function stopData(){
   unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];if(salesUnsub){salesUnsub();salesUnsub=null}dataOn=false;custOn=custReady=d1All=false;d1Cust.run=(d1Cust.run||0)+1;txnWatch.clear();txnLoaded.clear();
-  posInfo.got=false;S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;costReset();S.prices=null;PW.clear();deniedShown=false;renderApprovals();
+  posInfo.got=false;pwReady=false;S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;costReset();S.prices=null;PW.clear();deniedShown=false;renderApprovals();
   if(CH.on)chatStop();
 }
 /* ---------- purchase prices (سعر الشراء) ----------
@@ -4429,15 +4429,68 @@ const PW=new Map();let prSince=0;
 function devId(){try{let d=localStorage.getItem(DEV_KEY);if(!d){d=uid();localStorage.setItem(DEV_KEY,d)}return d}catch(e){return "-"}}
 function prSeen(){try{const v=Number(localStorage.getItem(TK(PRSEEN_KEY)));if(v>0)return v;const now=Date.now();localStorage.setItem(TK(PRSEEN_KEY),String(now));return now}catch(e){return 0}}
 const prOf=d=>({price:Math.round(Number(d.price)||0),wprice:Math.round(Number(d.wprice)||0),est:!!d.est});
+let pwReady=false;
 function priceWatch(s){
+  const moved=[],added=[];
   for(const ch of s.docChanges()){
     const id=ch.doc.id;if(ch.type==="removed"){PW.delete(id);continue}
     const d=ch.doc.data(),o=PW.get(id),n=prOf(d);
     // A ready-made item's estimated price getting its real price is setting it up, not a change.
-    if(ch.type==="modified"&&o&&!o.est&&ch.doc.metadata.hasPendingWrites&&(n.price!==o.price||n.wprice!==o.wprice))logPrice(id,d,o,n);
+    if(ch.type==="modified"&&o&&!o.est&&ch.doc.metadata.hasPendingWrites&&(n.price!==o.price||n.wprice!==o.wprice)){logPrice(id,d,o,n);moved.push({pid:id,name:String(d.name||"").slice(0,80),from:o.price,to:n.price,...(n.wprice!==o.wprice?{wfrom:o.wprice,wto:n.wprice}:{})})}
+    // A new item saved from this device (not the first load, not a ready-made estimate).
+    else if(ch.type==="added"&&pwReady&&!o&&ch.doc.metadata.hasPendingWrites&&!d.est&&n.price>0)added.push({pid:id,name:String(d.name||"").slice(0,80),from:0,to:n.price,new:1});
     PW.set(id,n);
   }
+  pwReady=true;
+  if(moved.length)chatAlertPost("price_alert",{kind:"price",items:moved.slice(0,60),n:moved.length});
+  if(added.length)chatAlertPost("price_alert",{kind:"new",items:added.slice(0,60),n:added.length});
 }
+/* Price alerts (قناة تنبيهات الأسعار): the device that saved a price change, a new item or the dollar rate posts one message to
+   chat/alerts (a bulk change is one message with its items). Only whoever manages the items can (rules); every worker reads it
+   and marks it read (acks.{uid}), and the manager sees who did. Best effort: the price itself is already saved. */
+function chatAlertPost(type,alert){
+  if(!S.me||!canItems()||!db)return null;
+  const id=uid(),m={id,by:S.me.id,byName:S.me.name,byRole:S.me.role,at:Date.now(),type,text:"",alert};
+  try{db.collection(P("chat/alerts/msgs")).doc(id).set(m).catch(e=>console.warn("price alert",e&&e.code))}catch(e){console.warn(e)}
+  return id;
+}
+// «تم الاطلاع» on a circular or a price alert, once, under this person's own uid.
+function chatAck(room,id){
+  if(!S.me||!(room==="notice"||room==="alerts"))return;
+  try{db.collection(P("chat/"+room+"/msgs")).doc(id).update({["acks."+S.me.id]:Date.now()}).catch(e=>console.warn("ack",e&&e.code))}catch(e){console.warn(e)}
+}
+// A quick reaction (one per person; null takes it back).
+function chatReact(room,id,emoji){
+  if(!S.me)return;const FV=firebase.firestore.FieldValue;
+  try{db.collection(P("chat/"+room+"/msgs")).doc(id).update({["reacts."+S.me.id]:emoji?String(emoji).slice(0,16):FV.delete()}).catch(e=>console.warn("react",e&&e.code))}catch(e){console.warn(e)}
+}
+/* Item discount (طلب خصم على مادة): itemApprovals/{id}. The worker asks for a price on one item; the manager approves a price
+   until expiresAt (default 2 hours); the sale that puts that item at no less than that price marks it used in the same batch. */
+const IAP_TTL=2*3600e3;
+function iapAsk(p,askPrice,qty,note,room,msgId){
+  const id=uid(),x={id,pid:p.id,name:String(p.name||"").slice(0,80),unit:baseUnit(p),n:1,qty:Number(qty)>0?Number(qty):1,
+    origPrice:Number(p.price)||0,askPrice:Math.max(0,Math.round(Number(askPrice)||0)),note:String(note||"").slice(0,300),
+    byId:S.me.id,byName:S.me.name,status:"pending",at:Date.now(),...(room?{room}:{}),...(msgId?{msgId}:{})};
+  return db.collection(P("itemApprovals")).doc(id).set(x).then(()=>x);
+}
+function iapDecide(x,ok,price){
+  const now=Date.now();
+  return db.collection(P("itemApprovals")).doc(x.id).update(ok?{status:"approved",approvedPrice:Math.max(0,Math.round(Number(price)||x.askPrice)),
+    decidedBy:S.me.name,decidedById:S.me.id,decidedAt:now,expiresAt:now+IAP_TTL}:{status:"rejected",decidedBy:S.me.name,decidedById:S.me.id,decidedAt:now});
+}
+// Shortages (النواقص) and tasks.
+function shortageAdd(o){
+  const id=uid(),x={id,name:String(o.name||"").slice(0,100),...(o.pid?{pid:o.pid}:{}),...(o.text?{text:String(o.text).slice(0,500)}:{}),
+    ...(Number(o.qty)>0?{qty:Number(o.qty)}:{}),byId:S.me.id,byName:S.me.name,at:Date.now(),status:"new",...(o.msgId?{msgId:o.msgId}:{})};
+  return db.collection(P("shortages")).doc(id).set(x).then(()=>x);
+}
+const shortageSet=(id,status)=>db.collection(P("shortages")).doc(id).update({status,statusBy:S.me.name,statusAt:Date.now()});
+function taskAdd(o){
+  const id=uid(),x={id,text:String(o.text||"").slice(0,500),to:o.to,toName:String(o.toName||"").slice(0,60),byId:S.me.id,byName:S.me.name,
+    at:Date.now(),done:false,...(o.room?{room:o.room}:{}),...(o.msgId?{msgId:o.msgId}:{})};
+  return db.collection(P("tasks")).doc(id).set(x).then(()=>x);
+}
+const taskDone=id=>db.collection(P("tasks")).doc(id).update({done:true,doneAt:Date.now(),doneBy:S.me.name});
 function logPrice(pid,d,o,n){
   if(!S.me)return;
   const x={id:uid(),pid,name:String(d.name||"").slice(0,80),from:o.price,to:n.price,...(n.wprice!==o.wprice?{wfrom:o.wprice,wto:n.wprice}:{}),
@@ -5439,7 +5492,8 @@ function rateForm(after){
     m.querySelector("#ratef").addEventListener("submit",e=>{e.preventDefault();
       const v=Math.round(parseAmt(m.querySelector("#rateV").value));
       if(!(v>=10000&&v<=10000000)){m.querySelector("#rateErr").textContent="اكتب سعر 100 دولار، مثلاً 150,000.";return}
-      const upd={usdRate:v/100,usdAt:Date.now(),usdBy:S.me.name};S.pos={...S.pos,...upd};
+      const was=Math.round(r*100),upd={usdRate:v/100,usdAt:Date.now(),usdBy:S.me.name};S.pos={...S.pos,...upd};
+      if(was>0&&v!==was)chatAlertPost("price_alert",{kind:"rate",rate:{from:was,to:v},items:[],n:0});
       try{db.doc(P("settings/pos")).set(upd,{merge:true}).catch(writeFail)}catch(x){writeFail(x)}
       if(v!==Math.round(r*100))log("edit","settings",{detail:`سعر الدولار: $100 = ${fmt(v)}`});
       closeModal();toast("انحفظ سعر الدولار");if(after)after()});

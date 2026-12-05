@@ -143,7 +143,7 @@ service cloud.firestore {
     }
     match /sales/{id} {
       allow read: if rReader();
-      allow create: if rWriter() && posSigned() && discountOk(request.resource.data) && (rBoss() || (d().id == id && d().status == 'done'
+      allow create: if rWriter() && posSigned() && discountOk(request.resource.data) && iapsOk(request.resource.data) && (rBoss() || (d().id == id && d().status == 'done'
         && d().date is string && d().date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d().total is number && d().total >= 0));
       // A cashier worker marks whether the server sent the debt of their own sale to the debt book.
       allow update: if rBoss() || (posMe() && resource.data.get('byId', '') == request.auth.uid
@@ -206,28 +206,100 @@ service cloud.firestore {
     // Price enquiries and approval requests are messages whose answer only the manager writes.
     // The debt book's owner, while they keep the cashier (ownerAccess), talks there as the manager too.
     function chatBoss() { return posBoss() || (isOwner() && ownerPosOk()); }
-    function chatOk(room) { return (posMe() || chatBoss()) && (room == 'team' || room == request.auth.uid || chatBoss()); }
-    function chatName() { return posEmail() ? d().byName == get(posPath()).data.name : str(d().byName, 60) && d().byName.size() > 0; }
-    function chatNew(room, id) {
-      return chatOk(room) && (posCan('chat') || chatBoss()) && d().id == id && d().by == request.auth.uid && chatName()
-        && d().at is number && d().at < request.time.toMillis() + 600000 && d().type in ['text', 'image', 'voice', 'price', 'approval']
-        && d().get('text', '') is string && d().get('text', '').size() <= 2000
-        && !('answer' in d().get('price', {})) && d().get('approval', {}).get('status', 'pending') == 'pending';
+    function chatOk(room) { return cRoomOk(room, posMe(), chatBoss()); }
+    // Shared by the root and every shop (me / boss / chat / items / nameOk are worked out for that tenant):
+    // rooms team, notice (the manager's circulars), alerts (price changes, posted by whoever manages the items), and one
+    // private room per worker (its id is the worker's uid) with the manager.
+    function cRoomOk(room, me, boss) { return (me || boss) && (room in ['team', 'notice', 'alerts'] || room == request.auth.uid || boss); }
+    function cMsgBase(id, nameOk) {
+      return d().id == id && d().by == request.auth.uid && nameOk && d().at is number && d().at < request.time.toMillis() + 600000
+        && d().get('text', '') is string && d().get('text', '').size() <= 2000 && !('reacts' in d()) && !('acks' in d())
+        && (!('replyTo' in d()) || (d().replyTo is map && d().replyTo.keys().hasOnly(['id', 'byName', 'snip']) && str(d().replyTo.get('snip', ''), 160)));
     }
-    function chatEdit(room, boss) {
-      return chatOk(room) && ((boss && d().diff(resource.data).affectedKeys().hasOnly(['price', 'approval']))
+    function cMsgNew(room, id, me, boss, chat, items, nameOk) {
+      return cMsgBase(id, nameOk) && (
+        (room == 'alerts' && items && d().type in ['price_alert', 'price_board'])
+        || (room == 'notice' && boss && d().type == 'notice')
+        || (room != 'alerts' && room != 'notice' && cRoomOk(room, me, boss) && (chat || boss)
+          && d().type in ['text', 'image', 'voice', 'price', 'approval', 'product', 'discount']
+          && !('answer' in d().get('price', {})) && d().get('approval', {}).get('status', 'pending') == 'pending'
+          && d().get('discount', {}).get('status', 'pending') == 'pending'));
+    }
+    // One person's own entry in a map field of a message (their reaction, or that they read a circular / price alert).
+    function cOwnKey(f) {
+      return d().diff(resource.data).affectedKeys().hasOnly([f]) && d().get(f, {}) is map
+        && d().get(f, {}).diff(resource.data.get(f, {})).affectedKeys().hasOnly([request.auth.uid]);
+    }
+    function cMsgEdit(room, me, boss, items) {
+      return cRoomOk(room, me || (room == 'alerts' && items), boss) && (
+        (boss && d().diff(resource.data).affectedKeys().hasOnly(['price', 'approval', 'discount', 'pin']))
         || (resource.data.by == request.auth.uid && resource.data.type == 'approval' && resource.data.approval.status == 'pending'
-          && d().diff(resource.data).affectedKeys().hasOnly(['approval']) && d().approval.status == 'cancelled'));
+          && d().diff(resource.data).affectedKeys().hasOnly(['approval']) && d().approval.status == 'cancelled')
+        || (cOwnKey('reacts') && str(d().reacts.get(request.auth.uid, ''), 16))
+        || (room in ['notice', 'alerts'] && cOwnKey('acks') && d().acks.get(request.auth.uid, null) is number
+          && resource.data.get('acks', {}).get(request.auth.uid, null) == null));
     }
+    // Discount on one item (طلب خصم): a worker asks, the manager approves a price until expiresAt, and the sale that uses it
+    // marks it used in the same write, once. The sale lists them as iaps [{id, i}] (i = its line), at most 3.
+    function iapNew(id, writer) {
+      return writer && d().id == id && d().byId == request.auth.uid && d().status == 'pending'
+        && d().keys().hasOnly(['id', 'pid', 'name', 'unit', 'n', 'qty', 'origPrice', 'askPrice', 'note', 'byId', 'byName', 'msgId', 'room', 'status', 'at'])
+        && d().pid is string && d().origPrice is number && d().askPrice is number && d().askPrice >= 0
+        && d().qty is number && d().qty > 0 && d().at is number && str(d().get('note', ''), 300);
+    }
+    function iapDecide(boss) {
+      return boss && resource.data.status == 'pending' && d().decidedById == request.auth.uid
+        && d().diff(resource.data).affectedKeys().hasOnly(['status', 'approvedPrice', 'decidedBy', 'decidedById', 'decidedAt', 'expiresAt'])
+        && (d().status == 'rejected' || (d().status == 'approved' && d().approvedPrice is number && d().approvedPrice >= 0
+          && d().expiresAt is number && d().expiresAt <= request.time.toMillis() + 86400000));
+    }
+    function iapCancel(writer) {
+      return writer && resource.data.byId == request.auth.uid && resource.data.status == 'pending'
+        && d().diff(resource.data).affectedKeys().hasOnly(['status']) && d().status == 'cancelled';
+    }
+    function iapUse(writer) {
+      return writer && resource.data.byId == request.auth.uid && resource.data.status == 'approved'
+        && request.time.toMillis() < resource.data.expiresAt && d().status == 'used' && d().saleId is string
+        && d().diff(resource.data).affectedKeys().hasOnly(['status', 'saleId', 'usedAt']);
+    }
+    function iapPath(x) { return /databases/$(database)/documents/itemApprovals/$(x); }
+    function iapOne(d, x) {
+      return x is map && x.id is string && x.i is int && x.i >= 0 && x.i < d.items.size()
+        && get(iapPath(x.id)).data.status == 'approved' && get(iapPath(x.id)).data.byId == request.auth.uid
+        && get(iapPath(x.id)).data.pid == d.items[x.i].pid && d.items[x.i].price >= get(iapPath(x.id)).data.approvedPrice
+        && d.items[x.i].qty <= get(iapPath(x.id)).data.qty
+        && getAfter(iapPath(x.id)).data.status == 'used' && getAfter(iapPath(x.id)).data.saleId == d.id;
+    }
+    function iapsOk(d) {
+      return !('iaps' in d) || (d.iaps is list && d.iaps.size() <= 3 && (d.iaps.size() < 1 || iapOne(d, d.iaps[0]))
+        && (d.iaps.size() < 2 || iapOne(d, d.iaps[1])) && (d.iaps.size() < 3 || iapOne(d, d.iaps[2])));
+    }
+    // Shortages (النواقص): a worker reports an item that ran out or that customers asked for; the manager moves it along.
+    function shNew(id, can) {
+      return can && d().id == id && d().byId == request.auth.uid && d().status == 'new'
+        && d().keys().hasOnly(['id', 'pid', 'name', 'text', 'qty', 'byId', 'byName', 'at', 'status', 'msgId'])
+        && str(d().get('name', ''), 100) && str(d().get('text', ''), 500) && d().at is number;
+    }
+    function shEdit(boss) { return boss && d().diff(resource.data).affectedKeys().hasOnly(['status', 'statusBy', 'statusAt']) && d().status in ['new', 'ordered', 'stocked']; }
+    // Tasks: a message turned into a task for someone; whoever it is for ticks it off.
+    function tkNew(id, me) {
+      return me && d().id == id && d().byId == request.auth.uid && d().done == false
+        && d().keys().hasOnly(['id', 'text', 'to', 'toName', 'byId', 'byName', 'at', 'room', 'msgId', 'done'])
+        && str(d().text, 500) && d().text.size() > 0 && d().to is string && d().at is number;
+    }
+    function tkEdit(boss, me) {
+      return (boss || (me && resource.data.to == request.auth.uid)) && d().diff(resource.data).affectedKeys().hasOnly(['done', 'doneAt', 'doneBy']);
+    }
+    function chatName() { return posEmail() ? d().byName == get(posPath()).data.name : str(d().byName, 60) && d().byName.size() > 0; }
     function chatFile(room) {
       return chatOk(room) && (posCan('chat') || chatBoss()) && d().by == request.auth.uid && d().keys().hasOnly(['id', 'room', 'by', 'at', 'data', 'kind'])
         && d().data is string && d().data.size() < 1048000
         && d().data.matches('^data:(image/(jpeg|webp|png)|audio/(webm|ogg|mp4|mpeg|aac)(;codecs=[a-z0-9.]+)?);base64,[A-Za-z0-9+/=]+$');
     }
     match /chat/{room}/msgs/{id} {
-      allow read: if chatOk(room);
-      allow create: if chatNew(room, id);
-      allow update: if chatEdit(room, chatBoss());
+      allow read: if cRoomOk(room, posMe() || (room == 'alerts' && rItems()), chatBoss());
+      allow create: if cMsgNew(room, id, posMe(), chatBoss(), posCan('chat'), rItems(), chatName());
+      allow update: if cMsgEdit(room, posMe(), chatBoss(), rItems());
       allow delete: if chatBoss();
     }
     match /chatFiles/{id} {
@@ -235,9 +307,32 @@ service cloud.firestore {
       allow create: if d().id == id && chatFile(d().room);
       allow delete: if chatBoss();
     }
-    // What each one last read, per room (for the unread count).
+    // What each one last read, per room: their own unread count, and the read marks (✓✓): the manager sees everyone's,
+    // a worker sees the manager's.
     match /chatReads/{uid} {
-      allow read, write: if (posMe() || chatBoss()) && request.auth.uid == uid;
+      allow read: if (posMe() || chatBoss()) && (request.auth.uid == uid || chatBoss()
+        || get(/databases/$(database)/documents/settings/owner).data.uid == uid
+        || (exists(/databases/$(database)/documents/posStaff/$(uid)) && get(/databases/$(database)/documents/posStaff/$(uid)).data.role == 'owner'));
+      allow write: if (posMe() || chatBoss()) && request.auth.uid == uid;
+    }
+    match /itemApprovals/{id} {
+      allow read: if rReader();
+      allow create: if iapNew(id, rWriter());
+      allow update: if iapDecide(rBoss()) || iapCancel(rWriter())
+        || (iapUse(rWriter()) && existsAfter(/databases/$(database)/documents/sales/$(d().saleId)));
+      allow delete: if rBoss();
+    }
+    match /shortages/{id} {
+      allow read: if rReader();
+      allow create: if shNew(id, (posEmail() ? posCan('shortages') : rWriter()) || rBoss());
+      allow update: if shEdit(rBoss());
+      allow delete: if rBoss() || (rReader() && resource.data.byId == request.auth.uid && resource.data.status == 'new');
+    }
+    match /tasks/{id} {
+      allow read: if rBoss() || (rReader() && (resource.data.to == request.auth.uid || resource.data.byId == request.auth.uid));
+      allow create: if tkNew(id, rReader());
+      allow update: if tkEdit(rBoss(), rReader());
+      allow delete: if rBoss() || (rReader() && resource.data.byId == request.auth.uid);
     }
     // Cashier accounts' profiles: the server writes them for the manager; each worker reads their own.
     match /posStaff/{uid} {
@@ -308,7 +403,7 @@ service cloud.firestore {
     function sPosMe(s) { return posEmail() && exists(sPosPath(s)) && get(sPosPath(s)).data.status == 'active'; }
     function sPosBoss(s) { return sPosMe(s) && get(sPosPath(s)).data.role == 'owner'; }
     function sChatBoss(s) { return posOn(s) && (sPosBoss(s) || (sOwner(s) && sOwnerPosOk(s))); }
-    function sChatOk(s, room) { return posOn(s) && (sPosMe(s) || sChatBoss(s)) && (room == 'team' || room == request.auth.uid || sChatBoss(s)); }
+    function sChatOk(s, room) { return posOn(s) && cRoomOk(room, sPosMe(s), sChatBoss(s)); }
     function sChatName(s) { return posEmail() ? d().byName == get(sPosPath(s)).data.name : str(d().byName, 60) && d().byName.size() > 0; }
     function sPosCan(s, k) { return sPosMe(s) && (get(sPosPath(s)).data.role == 'owner' || get(sPosPath(s)).data.get('perms', {}).get(k, false) == true); }
     function sPosSet(s) { return /databases/$(database)/documents/shops/$(s)/settings/pos; }
@@ -369,6 +464,18 @@ service cloud.firestore {
         && get(sApPath(s, d.approvalId)).data.amount >= d.discount
         && get(sApPath(s, d.approvalId)).data.subtotal == d.subtotal
         && getAfter(sApPath(s, d.approvalId)).data.status == 'used');
+    }
+    function sIapPath(s, x) { return /databases/$(database)/documents/shops/$(s)/itemApprovals/$(x); }
+    function sIapOne(s, d, x) {
+      return x is map && x.id is string && x.i is int && x.i >= 0 && x.i < d.items.size()
+        && get(sIapPath(s, x.id)).data.status == 'approved' && get(sIapPath(s, x.id)).data.byId == request.auth.uid
+        && get(sIapPath(s, x.id)).data.pid == d.items[x.i].pid && d.items[x.i].price >= get(sIapPath(s, x.id)).data.approvedPrice
+        && d.items[x.i].qty <= get(sIapPath(s, x.id)).data.qty
+        && getAfter(sIapPath(s, x.id)).data.status == 'used' && getAfter(sIapPath(s, x.id)).data.saleId == d.id;
+    }
+    function sIapsOk(s, d) {
+      return !('iaps' in d) || (d.iaps is list && d.iaps.size() <= 3 && (d.iaps.size() < 1 || sIapOne(s, d, d.iaps[0]))
+        && (d.iaps.size() < 2 || sIapOne(s, d, d.iaps[1])) && (d.iaps.size() < 3 || sIapOne(s, d, d.iaps[2])));
     }
     function sSigned(s, x) { return (x.by == sProf(s).get('name', x.by) || sProf(s).get('name', '') == '') && x.at is number && x.at < request.time.toMillis() + 86400000; }
 
@@ -444,7 +551,7 @@ service cloud.firestore {
       }
       match /sales/{id} {
         allow read: if pReader(s);
-        allow create: if pWriter(s) && posSigned() && sDiscountOk(s, request.resource.data) && (pBoss(s) || (d().id == id && d().status == 'done'
+        allow create: if pWriter(s) && posSigned() && sDiscountOk(s, request.resource.data) && sIapsOk(s, request.resource.data) && (pBoss(s) || (d().id == id && d().status == 'done'
           && d().date is string && d().date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d().total is number && d().total >= 0));
         allow update: if pBoss(s) || (sPosMe(s) && posOn(s) && resource.data.get('byId', '') == request.auth.uid
           && d().diff(resource.data).affectedKeys().hasOnly(['debtStatus', 'debtErr']));
@@ -495,14 +602,9 @@ service cloud.firestore {
       }
       // Internal chat, as at the root.
       match /chat/{room}/msgs/{id} {
-        allow read: if sChatOk(s, room);
-        allow create: if sChatOk(s, room) && (sPosCan(s, 'chat') || sChatBoss(s)) && d().id == id && d().by == request.auth.uid
-          && sChatName(s) && d().at is number && d().at < request.time.toMillis() + 600000
-          && d().type in ['text', 'image', 'voice', 'price', 'approval'] && d().get('text', '') is string && d().get('text', '').size() <= 2000
-          && !('answer' in d().get('price', {})) && d().get('approval', {}).get('status', 'pending') == 'pending';
-        allow update: if sChatOk(s, room) && ((sChatBoss(s) && d().diff(resource.data).affectedKeys().hasOnly(['price', 'approval']))
-          || (resource.data.by == request.auth.uid && resource.data.type == 'approval' && resource.data.approval.status == 'pending'
-            && d().diff(resource.data).affectedKeys().hasOnly(['approval']) && d().approval.status == 'cancelled'));
+        allow read: if posOn(s) && cRoomOk(room, sPosMe(s) || (room == 'alerts' && pItems(s)), sChatBoss(s));
+        allow create: if posOn(s) && cMsgNew(room, id, sPosMe(s), sChatBoss(s), sPosCan(s, 'chat'), pItems(s), sChatName(s));
+        allow update: if posOn(s) && cMsgEdit(room, sPosMe(s), sChatBoss(s), pItems(s));
         allow delete: if sChatBoss(s);
       }
       match /chatFiles/{id} {
@@ -513,7 +615,28 @@ service cloud.firestore {
         allow delete: if sChatBoss(s);
       }
       match /chatReads/{uid} {
-        allow read, write: if (sPosMe(s) || sChatBoss(s)) && request.auth.uid == uid;
+        allow read: if posOn(s) && (sPosMe(s) || sChatBoss(s)) && (request.auth.uid == uid || sChatBoss(s) || uid == s
+          || (exists(/databases/$(database)/documents/shops/$(s)/posStaff/$(uid)) && get(/databases/$(database)/documents/shops/$(s)/posStaff/$(uid)).data.role == 'owner'));
+        allow write: if posOn(s) && (sPosMe(s) || sChatBoss(s)) && request.auth.uid == uid;
+      }
+      match /itemApprovals/{id} {
+        allow read: if pReader(s);
+        allow create: if iapNew(id, pWriter(s));
+        allow update: if iapDecide(pBoss(s)) || iapCancel(pWriter(s))
+          || (iapUse(pWriter(s)) && existsAfter(/databases/$(database)/documents/shops/$(s)/sales/$(d().saleId)));
+        allow delete: if pBoss(s);
+      }
+      match /shortages/{id} {
+        allow read: if pReader(s);
+        allow create: if shNew(id, (posEmail() ? sPosCan(s, 'shortages') : pWriter(s)) || pBoss(s));
+        allow update: if shEdit(pBoss(s));
+        allow delete: if pBoss(s) || (pReader(s) && resource.data.byId == request.auth.uid && resource.data.status == 'new');
+      }
+      match /tasks/{id} {
+        allow read: if pBoss(s) || (pReader(s) && (resource.data.to == request.auth.uid || resource.data.byId == request.auth.uid));
+        allow create: if tkNew(id, pReader(s));
+        allow update: if tkEdit(pBoss(s), pReader(s));
+        allow delete: if pBoss(s) || (pReader(s) && resource.data.byId == request.auth.uid);
       }
       match /posStaff/{uid} {
         allow read: if pBoss(s) || (posEmail() && request.auth.uid == uid);
