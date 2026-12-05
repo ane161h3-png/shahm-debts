@@ -460,6 +460,13 @@ s.was{color:var(--muted);font-weight:500;font-size:12px}
 .stat{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
 .stat .k{font-size:12.5px;color:var(--muted)}
 .stat .v{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.tools-home{padding-bottom:6px}.tool-grp{padding:10px 14px 6px}.tool-grp h3{margin:0 0 8px;font:700 13px var(--f-display);color:var(--muted)}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.tool-tile{display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--ink);text-align:start;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s,transform .15s}
+.tool-tile:hover{border-color:var(--accent);box-shadow:var(--shadow)}.tool-tile:active{transform:scale(.98)}.tool-tile:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring)}
+.tool-tile .ti{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}.tool-tile .ti svg{width:24px;height:24px}
+.tool-tile .tt{display:flex;flex-direction:column;gap:2px;min-width:0}.tool-tile b{font:700 14.5px var(--f-display);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tool-tile small{color:var(--muted);font-size:12px;line-height:1.35}
+@media (max-width:560px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-tile{flex-direction:column;align-items:flex-start;gap:8px}.tool-tile small{display:none}}
 .home{margin-bottom:12px}.home-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
 .home .home-head h2{padding:0;border:0}.home-head .hint{flex:1;min-width:0;margin:0}.home .stats{padding:12px 14px 14px}
 .home .stat .sub{font-size:12px;color:var(--muted);margin-top:2px}.home .stat.main .sub{color:inherit;opacity:.85}.home .muted{color:var(--muted)}
@@ -1100,6 +1107,7 @@ function startData(){
     if(S.me&&!isStaff()&&S.isOwner&&S.pos.ownerAccess===false){stopData();S.me=null;showWaiting("الكاشير صار مفصول عن دفتر الديون ويشتغل بحساب المدير. اطلع وادخل باسم مستخدم المدير والرمز.","warn");return}
     // A cashier-only shop that just got linked to a debt book: read the book's details now.
     if(isStaff()&&S.shop&&S.shop.kind==="pos"&&S.pos.linked===true&&!posInfo.got)posInfo();
+    chatSync();
     refresh()},readFail));
   // The open shift (if any), for everyone; pending discount requests, for the owner.
   unsubs.push(db.collection(P("shifts")).where("status","==","open").onSnapshot(s=>{
@@ -1422,13 +1430,14 @@ function setWhole(v){
 }
 
 /* ---------- shell ---------- */
-const NAV=()=>[...(can("reports")?[["home","الرئيسية",I.home]]:[]),["sell","البيع",I.cart],["sales","المبيعات",I.chart],...(canItems()?[["products","المواد",I.box]]:[])];
+const homeOk=()=>can("reports")||canItems();
+const NAV=()=>[...(homeOk()?[["home","الرئيسية",I.home]]:[]),["sell","البيع",I.cart],["sales","المبيعات",I.chart],...(canItems()?[["products","المواد",I.box]]:[])];
 function showApp(){$("#gate").hidden=true;$("#gate").innerHTML="";$("#app").hidden=false;render()}
 function go(v){S.view=v;S.rvPend=null;S.rvNewName=null;document.body.classList.remove("show-cart");if(v==="sales"&&!S.repDay)S.repDay=todayISO();render();window.scrollTo(0,0)}
 function render(){
   if(!S.me||$("#app").hidden)return;
   if((S.view==="products"||S.view==="count"||S.view==="recv")&&!canItems())S.view="sell";
-  if(S.view==="home"&&!can("reports"))S.view="sell";
+  if(S.view==="home"&&!homeOk())S.view="sell";
   renderHeader();
   const sb=$("#subBar");if(sb){const h=subBanner();if(sb.innerHTML!==h)sb.innerHTML=h;const w=sb.querySelector("#subWarn");if(w)w.onclick=()=>subPanel()}
   const v=$("#view");
@@ -2772,6 +2781,34 @@ function pastDays(){
 }
 function homeStat(k,v,sub,cls){return `<div class="stat${cls?" "+cls:""}"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="sub">${sub}</div>`:""}</div>`}
 const money=v=>`<span class="num">${fmt(v)}</span><small>د.ع</small>`;
+/* ---------- the item tools, on the home page (receiving, stocktake, Excel, barcodes, prints) ----------
+   Grouped tiles with their own drawn icons (24px, 1.8 stroke, currentColor), in the accent's soft square. */
+const TS=(d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TI={
+  grid:TS('<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>'),
+  recv:TS('<path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3.2v2.8h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/><path d="M5.5 11l1.8 1.8L10.5 9.6"/>'),
+  count:TS('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10.5l1.5 1.5 2.5-2.5M8.5 16l1.5 1.5 2.5-2.5"/><path d="M14.5 11h2M14.5 16.5h2"/>'),
+  weigh:TS('<path d="M12 3v3"/><path d="M5 7h14"/><path d="M7 7l-3 7h6z"/><path d="M17 7l-3 7h6z"/><path d="M4 14a3 2 0 0 0 6 0M14 14a3 2 0 0 0 6 0"/><path d="M8 21h8M12 7v14"/>'),
+  excel:TS('<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="M8.5 12h7M8.5 15h7M8.5 18h7M11.5 12v6"/>'),
+  photo:TS('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M9 11h6M9 14h4"/>'),
+  ready:TS('<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8.5l1 1 2-2M8 13l1 1 2-2M8 17.5l1 1 2-2"/><path d="M13.5 8.5H17M13.5 13H17M13.5 17.5H16"/>'),
+  web:TS('<rect x="3" y="4.5" width="13" height="11" rx="1.6"/><path d="M3 13l3.5-3.5 3 3 2-2L16 15"/><circle cx="12" cy="8" r="1.2"/><circle cx="17.5" cy="16.5" r="3"/><path d="M19.7 18.7L21.5 20.5"/>'),
+  link:TS('<path d="M3.5 5v8M6 5v8M8.5 5v8M11 5v8"/><path d="M15.5 13.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7l-1.6 1.6a2.6 2.6 0 0 1-3.7 0"/><path d="M17 17.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7l1.6-1.6a2.6 2.6 0 0 1 3.7 0"/>'),
+  labels:TS('<path d="M3.5 4.5h9l8 8-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1.3"/><path d="M10 12.5v4M12.5 11v6.5M15 13.5v3"/>'),
+  bgen:TS('<path d="M4 6v12M7 6v12M10 6v12M13 6v7"/><path d="M18 13v7M14.5 16.5h7"/><path d="M4 6V4.5h3M20 9V4.5h-3"/>'),
+  card:TS('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7.5h16"/><rect x="6.5" y="10" width="4.5" height="4" rx=".8"/><rect x="13" y="10" width="4.5" height="4" rx=".8"/><rect x="6.5" y="15.5" width="4.5" height="3" rx=".8"/><rect x="13" y="15.5" width="4.5" height="3" rx=".8"/>'),
+};
+function toolsHome(){
+  if(!canItems())return "";
+  const t=(attr,ic,title,sub,badge)=>`<button class="tool-tile" type="button" ${attr}><span class="ti">${TI[ic]}</span><span class="tt"><b>${title}${badge||""}</b><small>${sub}</small></span></button>`;
+  const open=`<span class="chip warn">مفتوح</span>`;
+  const grp=(h,tiles)=>`<div class="tool-grp"><h3>${h}</h3><div class="tool-grid">${tiles.join("")}</div></div>`;
+  return `<section class="pane home tools-home"><div class="home-head"><h2>الأدوات</h2><span class="hint">المخزن، إضافة المواد، الباركود والطباعة</span></div>
+    ${grp("المخزن",[t('data-go="recv"',"recv","استلام المواد","فاتورة المورد تزيد المخزون",rvOpen()?open:""),t('data-go="count"',"count","جرد المخزن","عدّ الرفوف وصحّح الكميات",S.count?open:""),t('data-act="weighlist"',"weigh","مواد الوزن","الفواكه والخضرة والمواد بالكيلو")])}
+    ${grp("إضافة المواد",[t('data-act="excel"',"excel","Excel","استيراد وتصدير المواد"),t('data-act="plist" id="plBtn"',"photo","قائمة من صورة","صوّر القائمة وتنضاف المواد",plLeft()?` <span class="chip warn">باقي <span class="num">${plLeft()}</span></span>`:""),t('data-act="catalog"',"ready","قائمة مواد جاهزة","مواد السوق العراقي بأسعارها"),t('data-act="webpics"',"web","صور من الإنترنت","صور حقيقية للمواد")])}
+    ${grp("الباركود والطباعة",[t('data-act="linkscan"',"link","ربط باركود","امسح المادة واربطها"),t('data-act="codes"',"labels","ملصقات باركود","توليد وطباعة ملصقات"),t('data-act="bgen"',"bgen","مولد الباركود","باركودات جديدة للطباعة"),t('data-act="ccard"',"card","بطاقة الكاونتر","ورقة المواد بدون باركود")])}
+  </section>`;
+}
 function renderHome(){
   const v=$("#view");if(!v)return;
   const admin=isAdmin(),today=todayISO(),ym=monthOf(today),prev=shiftMonth(ym,-1);
@@ -2786,7 +2823,8 @@ function renderHome(){
   const days=[];for(let i=0;i<14;i++){const d=new Date(today+"T12:00:00");d.setDate(d.getDate()-i);const iso=isoOf(d);days.push([iso,(ready&&dayOf(iso))||{n:0,total:0}])}
   const max=Math.max(1,...days.map(([,x])=>x.total));
   const wait=`<span class="muted">…</span>`;
-  v.innerHTML=`<section class="pane home">
+  if(!can("reports")){v.innerHTML=toolsHome();return}
+  v.innerHTML=toolsHome()+`<section class="pane home">
     <div class="home-head"><h2>آخر ${HOME_DAYS} يوم</h2><span class="hint">${r?`من ${esc(dayName(r.from))} لليوم`:"جارِ الحساب…"}</span>
       <button class="btn sm ghost" type="button" data-act="homeRefresh" >تحديث</button></div>
     <div class="stats">${homeStat("مجموع المبيعات",all?money(all.total):wait,"","main")}${homeStat("عدد الفواتير",all?`<span class="num">${fmt(all.n)}</span>`:wait,all&&all.voids?`ملغية <span class="num">${all.voids}</span>`:"")}
@@ -3177,17 +3215,7 @@ function productsView(){
   return `<section class="pane"><div class="prod-tools">
       <div class="tool-row"><label class="search">${I.search}<input id="pq" type="search" placeholder="ابحث بالاسم أو الباركود" autocomplete="off" value="${esc(S.pq)}" aria-label="بحث بالمواد"></label>
       <button class="btn primary" type="button" data-act="newprod">${I.plus}مادة جديدة</button></div>
-      <div class="tool-row" style="flex-wrap:wrap"><button class="btn sm" type="button" data-go="recv">${I.truck}استلام المواد${rvOpen()?` <span class="chip warn">مفتوح</span>`:""}</button>
-        <button class="btn sm" type="button" data-go="count">${I.box}جرد المخزن${S.count?` <span class="chip warn">مفتوح</span>`:""}</button>
-        <button class="btn sm" type="button" data-act="excel">${I.sheet}Excel: استيراد وتصدير</button>
-        <button class="btn sm" type="button" data-act="plist" id="plBtn">${plBtn()}</button>
-        <button class="btn sm" type="button" data-act="catalog">${I.list}قائمة مواد جاهزة</button>
-        <button class="btn sm" type="button" data-act="webpics">${I.camera}صور حقيقية من الإنترنت</button>
-        <button class="btn sm" type="button" data-act="weighlist">${I.scale}مواد الوزن</button>
-        <button class="btn sm" type="button" data-act="linkscan">${I.scan}ربط باركود</button>
-        <button class="btn sm" type="button" data-act="codes">${I.scan}توليد باركود وطباعة ملصقات</button>
-        <button class="btn sm" type="button" data-act="bgen">${I.scan}مولد الباركود</button>
-        <button class="btn sm" type="button" data-act="ccard">${I.pdf}بطاقة الكاونتر</button></div>
+      <div class="tool-row"><button class="btn sm" type="button" data-go="home">${TI.grid}الأدوات: استلام، جرد، Excel، باركود…${rvOpen()||S.count?` <span class="chip warn">مفتوح</span>`:""}</button></div>
       <div class="chips" id="pchips"></div></div>
     <ul class="rows" id="plist"></ul></section>`;
 }
@@ -3199,7 +3227,7 @@ function renderProducts(){
   const el=$("#plist");if(!el)return;
   const used=new Set([...S.products.values()].map(p=>p.category||""));const nAl=alertCount(),nOf=[...S.products.values()].filter(offerOf).length;
   const nNo=[...S.products.values()].filter(noCode).length,nCd=S.products.size-nNo,nEst=[...S.products.values()].filter(p=>p.est).length,nTd=[...S.products.values()].filter(listTodo).length;
-  const pb=$("#plBtn");if(pb)pb.innerHTML=plBtn();
+  const pb=$("#plBtn");if(pb&&!pb.classList.contains("tool-tile"))pb.innerHTML=plBtn();else if(pb&&S.view==="home")renderHome();
   if(S.pcat==="alerts"&&!nAl||S.pcat==="offers"&&!nOf||S.pcat==="nocode"&&!nNo||S.pcat==="code"&&!nCd||S.pcat==="est"&&!nEst||S.pcat==="todo"&&!nTd)S.pcat="all";
   $("#pchips").innerHTML=[["all","الكل ("+S.products.size+")"],...(nTd?[["todo","من القائمة الجاهزة ("+nTd+")"]]:[]),...(nAl?[["alerts","⚠ تنبيهات ("+nAl+")"]]:[]),...(nOf?[["offers","العروض ("+nOf+")"]]:[]),
     ...(nCd?[["code","بيها باركود ("+nCd+")"]]:[]),...(nNo?[["nocode","بلا باركود ("+nNo+")"]]:[]),...(nEst?[["est","سعر تقديري ("+nEst+")"]]:[]),...cats().filter(c=>used.has(c)).map(c=>[c,c])].map(([k,l])=>`<button type="button" data-pcat="${esc(k)}" aria-pressed="${S.pcat===k}">${esc(l)}</button>`).join("");
@@ -4131,7 +4159,7 @@ function countSumHtml(){
 }
 function renderCount(){
   const v=$("#view");if(!v)return;
-  const head=`<div class="rep-tools"><button class="btn" type="button" data-go="products">${I.right}المواد</button><b style="font-family:var(--f-display);flex:1">جرد المخزن</b></div>`;
+  const head=`<div class="rep-tools"><button class="btn" type="button" data-go="home">${I.right}الرئيسية</button><b style="font-family:var(--f-display);flex:1">جرد المخزن</b></div>`;
   if(!S.count){
     fetchTakes();
     v.innerHTML=head+`<div class="rep-grid"><section class="pane"><h2>جرد جديد</h2><div style="padding:14px;display:flex;flex-direction:column;gap:12px">
@@ -4391,7 +4419,7 @@ function rvSumHtml(){
 function renderRecv(){
   const v=$("#view");if(!v)return;
   fetchRecvs();
-  v.innerHTML=`<div class="rep-tools"><button class="btn" type="button" data-go="products">${I.right}المواد</button><b style="font-family:var(--f-display);flex:1">استلام المواد</b></div>
+  v.innerHTML=`<div class="rep-tools"><button class="btn" type="button" data-go="home">${I.right}الرئيسية</button><b style="font-family:var(--f-display);flex:1">استلام المواد</b></div>
   <div class="rep-grid"><section class="pane">
     <div class="count-bar"><div class="m" id="rvsum">${rvSumHtml()}</div>
       <button class="btn primary" type="button" data-act="rvsave"${rvOpen()?"":" disabled"}>${I.check}حفظ الاستلام</button>${rvOpen()?`<button class="btn ghost danger-text" type="button" data-act="rvclear">تفريغ</button>`:""}</div>
@@ -5824,7 +5852,8 @@ function watchStaff(u){
    invoice) that the manager approves or refuses right in the message. Photos and voice notes live in chatFiles, each loaded
    only when its message is on screen. Who read up to where is kept per person in chatReads/{uid}, for the unread count. */
 const CH={on:false,un:[],rooms:new Map(),reads:{},since:0,open:false,room:"team",staff:new Map(),files:new Map(),rec:null,hold:false,readT:0,audio:null,playing:null};
-const chatOn=()=>!!S.me&&isStaff()&&can("chat");
+// The debt book's owner, signed in to the cashier with the book's login, talks there as the manager too.
+const chatOn=()=>!!S.me&&(isStaff()?can("chat"):S.isOwner&&S.pos.ownerAccess!==false);
 const chatMine=m=>!!S.me&&m.by===S.me.id;
 function chatRoomName(r){if(r==="team")return "الفريق";if(!isAdmin())return "المدير";const p=CH.staff.get(r);return p?p.name||p.username:"عامل"}
 function chatRoomList(){
@@ -6200,7 +6229,7 @@ function chatVoidAsk(sale){
     const own=fake&&uname!==OWNER_USER?false:await ownerCheck(u);
     if(seq!==authSeq)return;
     S.isOwner=own;
-    if(S.isOwner){rememberLogin(OWNER_USER,u.email);S.me={id:u.uid,name:S.settings.ownerName||"المدير",role:"owner",username:OWNER_USER};startData();showApp();return}
+    if(S.isOwner){rememberLogin(OWNER_USER,u.email);S.me={id:u.uid,name:S.settings.ownerName||"المدير",role:"owner",username:OWNER_USER};startData();chatSync();showApp();return}
     profUnsub=watchProfile(u,uname);
   });
 // The site moved from GitHub Pages to shahm-debts.app (the old address stops once the code repository goes private).

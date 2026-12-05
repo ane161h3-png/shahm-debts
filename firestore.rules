@@ -187,9 +187,12 @@ service cloud.firestore {
     }
     // Internal chat (كاشير): the team room plus one private room per worker (its id is the worker's uid) with the manager.
     // Price enquiries and approval requests are messages whose answer only the manager writes.
-    function chatOk(room) { return posMe() && (room == 'team' || room == request.auth.uid || posBoss()); }
+    // The debt book's owner, while they keep the cashier (ownerAccess), talks there as the manager too.
+    function chatBoss() { return posBoss() || (isOwner() && ownerPosOk()); }
+    function chatOk(room) { return (posMe() || chatBoss()) && (room == 'team' || room == request.auth.uid || chatBoss()); }
+    function chatName() { return posEmail() ? d().byName == get(posPath()).data.name : str(d().byName, 60) && d().byName.size() > 0; }
     function chatNew(room, id) {
-      return chatOk(room) && posCan('chat') && d().id == id && d().by == request.auth.uid && d().byName == get(posPath()).data.name
+      return chatOk(room) && (posCan('chat') || chatBoss()) && d().id == id && d().by == request.auth.uid && chatName()
         && d().at is number && d().at < request.time.toMillis() + 600000 && d().type in ['text', 'image', 'voice', 'price', 'approval']
         && d().get('text', '') is string && d().get('text', '').size() <= 2000
         && !('answer' in d().get('price', {})) && d().get('approval', {}).get('status', 'pending') == 'pending';
@@ -200,24 +203,24 @@ service cloud.firestore {
           && d().diff(resource.data).affectedKeys().hasOnly(['approval']) && d().approval.status == 'cancelled'));
     }
     function chatFile(room) {
-      return chatOk(room) && posCan('chat') && d().by == request.auth.uid && d().keys().hasOnly(['id', 'room', 'by', 'at', 'data', 'kind'])
+      return chatOk(room) && (posCan('chat') || chatBoss()) && d().by == request.auth.uid && d().keys().hasOnly(['id', 'room', 'by', 'at', 'data', 'kind'])
         && d().data is string && d().data.size() < 1048000
         && d().data.matches('^data:(image/(jpeg|webp|png)|audio/(webm|ogg|mp4|mpeg|aac)(;codecs=[a-z0-9.]+)?);base64,[A-Za-z0-9+/=]+$');
     }
     match /chat/{room}/msgs/{id} {
       allow read: if chatOk(room);
       allow create: if chatNew(room, id);
-      allow update: if chatEdit(room, posBoss());
-      allow delete: if posBoss();
+      allow update: if chatEdit(room, chatBoss());
+      allow delete: if chatBoss();
     }
     match /chatFiles/{id} {
       allow read: if chatOk(resource.data.room);
       allow create: if d().id == id && chatFile(d().room);
-      allow delete: if posBoss();
+      allow delete: if chatBoss();
     }
     // What each one last read, per room (for the unread count).
     match /chatReads/{uid} {
-      allow read, write: if posMe() && request.auth.uid == uid;
+      allow read, write: if (posMe() || chatBoss()) && request.auth.uid == uid;
     }
     // Cashier accounts' profiles: the server writes them for the manager; each worker reads their own.
     match /posStaff/{uid} {
@@ -287,7 +290,9 @@ service cloud.firestore {
     function sPosPath(s) { return /databases/$(database)/documents/shops/$(s)/posStaff/$(request.auth.uid); }
     function sPosMe(s) { return posEmail() && exists(sPosPath(s)) && get(sPosPath(s)).data.status == 'active'; }
     function sPosBoss(s) { return sPosMe(s) && get(sPosPath(s)).data.role == 'owner'; }
-    function sChatOk(s, room) { return posOn(s) && sPosMe(s) && (room == 'team' || room == request.auth.uid || sPosBoss(s)); }
+    function sChatBoss(s) { return posOn(s) && (sPosBoss(s) || (sOwner(s) && sOwnerPosOk(s))); }
+    function sChatOk(s, room) { return posOn(s) && (sPosMe(s) || sChatBoss(s)) && (room == 'team' || room == request.auth.uid || sChatBoss(s)); }
+    function sChatName(s) { return posEmail() ? d().byName == get(sPosPath(s)).data.name : str(d().byName, 60) && d().byName.size() > 0; }
     function sPosCan(s, k) { return sPosMe(s) && (get(sPosPath(s)).data.role == 'owner' || get(sPosPath(s)).data.get('perms', {}).get(k, false) == true); }
     function sPosSet(s) { return /databases/$(database)/documents/shops/$(s)/settings/pos; }
     function sOwnerPosOk(s) { return !exists(sPosSet(s)) || get(sPosSet(s)).data.get('ownerAccess', true) != false; }
@@ -463,24 +468,24 @@ service cloud.firestore {
       // Internal chat, as at the root.
       match /chat/{room}/msgs/{id} {
         allow read: if sChatOk(s, room);
-        allow create: if sChatOk(s, room) && sPosCan(s, 'chat') && d().id == id && d().by == request.auth.uid
-          && d().byName == get(sPosPath(s)).data.name && d().at is number && d().at < request.time.toMillis() + 600000
+        allow create: if sChatOk(s, room) && (sPosCan(s, 'chat') || sChatBoss(s)) && d().id == id && d().by == request.auth.uid
+          && sChatName(s) && d().at is number && d().at < request.time.toMillis() + 600000
           && d().type in ['text', 'image', 'voice', 'price', 'approval'] && d().get('text', '') is string && d().get('text', '').size() <= 2000
           && !('answer' in d().get('price', {})) && d().get('approval', {}).get('status', 'pending') == 'pending';
-        allow update: if sChatOk(s, room) && ((sPosBoss(s) && d().diff(resource.data).affectedKeys().hasOnly(['price', 'approval']))
+        allow update: if sChatOk(s, room) && ((sChatBoss(s) && d().diff(resource.data).affectedKeys().hasOnly(['price', 'approval']))
           || (resource.data.by == request.auth.uid && resource.data.type == 'approval' && resource.data.approval.status == 'pending'
             && d().diff(resource.data).affectedKeys().hasOnly(['approval']) && d().approval.status == 'cancelled'));
-        allow delete: if sPosBoss(s);
+        allow delete: if sChatBoss(s);
       }
       match /chatFiles/{id} {
         allow read: if sChatOk(s, resource.data.room);
-        allow create: if d().id == id && sChatOk(s, d().room) && sPosCan(s, 'chat') && d().by == request.auth.uid
+        allow create: if d().id == id && sChatOk(s, d().room) && (sPosCan(s, 'chat') || sChatBoss(s)) && d().by == request.auth.uid
           && d().keys().hasOnly(['id', 'room', 'by', 'at', 'data', 'kind']) && d().data is string && d().data.size() < 1048000
           && d().data.matches('^data:(image/(jpeg|webp|png)|audio/(webm|ogg|mp4|mpeg|aac)(;codecs=[a-z0-9.]+)?);base64,[A-Za-z0-9+/=]+$');
-        allow delete: if sPosBoss(s);
+        allow delete: if sChatBoss(s);
       }
       match /chatReads/{uid} {
-        allow read, write: if sPosMe(s) && request.auth.uid == uid;
+        allow read, write: if (sPosMe(s) || sChatBoss(s)) && request.auth.uid == uid;
       }
       match /posStaff/{uid} {
         allow read: if pBoss(s) || (posEmail() && request.auth.uid == uid);
