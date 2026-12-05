@@ -1100,6 +1100,7 @@ function startData(){
     if(S.me&&!isStaff()&&S.isOwner&&S.pos.ownerAccess===false){stopData();S.me=null;showWaiting("الكاشير صار مفصول عن دفتر الديون ويشتغل بحساب المدير. اطلع وادخل باسم مستخدم المدير والرمز.","warn");return}
     // A cashier-only shop that just got linked to a debt book: read the book's details now.
     if(isStaff()&&S.shop&&S.shop.kind==="pos"&&S.pos.linked===true&&!posInfo.got)posInfo();
+    chatSync();
     refresh()},readFail));
   // The open shift (if any), for everyone; pending discount requests, for the owner.
   unsubs.push(db.collection(P("shifts")).where("status","==","open").onSnapshot(s=>{
@@ -5824,7 +5825,8 @@ function watchStaff(u){
    invoice) that the manager approves or refuses right in the message. Photos and voice notes live in chatFiles, each loaded
    only when its message is on screen. Who read up to where is kept per person in chatReads/{uid}, for the unread count. */
 const CH={on:false,un:[],rooms:new Map(),reads:{},since:0,open:false,room:"team",staff:new Map(),files:new Map(),rec:null,hold:false,readT:0,audio:null,playing:null};
-const chatOn=()=>!!S.me&&isStaff()&&can("chat");
+// The debt book's owner, signed in to the cashier with the book's login, talks there as the manager too.
+const chatOn=()=>!!S.me&&(isStaff()?can("chat"):S.isOwner&&S.pos.ownerAccess!==false);
 const chatMine=m=>!!S.me&&m.by===S.me.id;
 function chatRoomName(r){if(r==="team")return "الفريق";if(!isAdmin())return "المدير";const p=CH.staff.get(r);return p?p.name||p.username:"عامل"}
 function chatRoomList(){
@@ -6200,7 +6202,7 @@ function chatVoidAsk(sale){
     const own=fake&&uname!==OWNER_USER?false:await ownerCheck(u);
     if(seq!==authSeq)return;
     S.isOwner=own;
-    if(S.isOwner){rememberLogin(OWNER_USER,u.email);S.me={id:u.uid,name:S.settings.ownerName||"المدير",role:"owner",username:OWNER_USER};startData();showApp();return}
+    if(S.isOwner){rememberLogin(OWNER_USER,u.email);S.me={id:u.uid,name:S.settings.ownerName||"المدير",role:"owner",username:OWNER_USER};startData();chatSync();showApp();return}
     profUnsub=watchProfile(u,uname);
   });
 // The site moved from GitHub Pages to shahm-debts.app (the old address stops once the code repository goes private).

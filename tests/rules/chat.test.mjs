@@ -59,7 +59,24 @@ test("without the chat perm, frozen, or a debt-book account: no posting", async 
   await assertFails(getDocs(collection(pos("frozen"), "chat/team/msgs")));
   await assertFails(setDoc(doc(pos("frozen"), "chat/team/msgs/x2"), msg("x2", "frozen", "ميت")));
   await assertFails(getDocs(collection(as("ed"), "chat/team/msgs")));
-  await assertFails(getDocs(collection(as("own"), "chat/team/msgs")));
+});
+
+test("the debt book's owner talks as the manager, until the cashier is cut off from them (ownerAccess)", async () => {
+  const db = as("own");
+  await assertSucceeds(getDocs(collection(db, "chat/team/msgs")));
+  await assertSucceeds(getDocs(collection(db, "chat/ali/msgs")));
+  await assertSucceeds(setDoc(doc(db, "chat/ali/msgs/o1"), msg("o1", "own", "حسين", { byRole: "owner" })));
+  await assertFails(setDoc(doc(db, "chat/ali/msgs/o2"), msg("o2", "ali", "علي")));
+  await assertSucceeds(updateDoc(doc(db, "chat/ali/msgs/q1"), { price: { name: "بسكت", code: "", answer: 750 } }));
+  await assertSucceeds(setDoc(doc(db, "chatReads/own"), { team: NOW }));
+  await assertSucceeds(getDoc(doc(db, "chatFiles/f1")));
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), "settings/pos"), { ownerAccess: false }));
+  await assertFails(getDocs(collection(db, "chat/team/msgs")));
+  await assertFails(setDoc(doc(db, "chat/team/msgs/o3"), msg("o3", "own", "حسين")));
+  // A shop's owner in their shop's cashier.
+  await assertSucceeds(getDocs(collection(as("shopA"), "shops/shopA/chat/sali/msgs")));
+  await assertSucceeds(setDoc(doc(as("shopA"), "shops/shopA/chat/team/msgs/s1"), msg("s1", "shopA", "صاحب المحل")));
+  await assertFails(getDocs(collection(as("ed"), "shops/shopA/chat/team/msgs")));
 });
 
 test("private room: only that worker and the manager", async () => {

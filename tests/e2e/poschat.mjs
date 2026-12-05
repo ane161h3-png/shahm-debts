@@ -108,5 +108,17 @@ await w.screenshot({path:"poschat-approval.png"});
 await api("staff/update",bossTok,{uid:omarId,perms:{...mk.j.staff.perms,chat:false}});await w.waitForTimeout(3000);
 ok(await w.isHidden("#chFab"),"chat perm off: no chat button");
 
+// The debt book's owner, signed in to the cashier with the book's login: the chat is there, as the manager.
+const o=(await fresh()).p;
+await o.goto(U+"pos/");await o.waitForSelector("#sBook",{timeout:15000});await o.click("#sBook");await o.waitForSelector("#lUser");
+await o.fill("#lUser","admin");await o.fill("#lPw","123456");await o.click("#lGo");await o.waitForTimeout(6000);
+await o.waitForSelector("#chFab",{timeout:15000}).catch(()=>{});ok(await o.isVisible("#chFab"),"book owner gets the chat button");
+await o.click("#chFab");await o.waitForTimeout(1500);
+ok((await o.textContent("#chBox")).includes("عمر"),"book owner sees the workers' rooms");
+await o.fill("#chText","هلا من صاحب الدفتر");await o.click("#chSend");await o.waitForTimeout(2000);
+const ownTeam=await (await fetch(`${DOCS}/chat/team/msgs`,{headers:{Authorization:"Bearer owner"}})).json();
+ok((ownTeam.documents||[]).some(d=>d.fields.text&&d.fields.text.stringValue==="هلا من صاحب الدفتر"),"book owner's message saved in the team room");
+await o.screenshot({path:"poschat-owner.png"});
+
 await b.close();
 process.exit(bad?1:0);
