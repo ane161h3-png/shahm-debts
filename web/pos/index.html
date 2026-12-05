@@ -660,6 +660,23 @@ const THEME_KEY="shahm-theme",CART_KEY="shahm-pos-cart",COUNT_KEY="shahm-pos-cou
 const ROLE_LABEL={owner:"المدير",editor:"محرر",viewer:"مشاهد"};
 const DOMAIN="shahm-debts.app",OWNER_USER="admin";
 const emailOf=u=>u+"@"+DOMAIN;
+/* Cashier accounts (worker/src/pos.js): the manager makes each worker's username and PIN inside the cashier. They sign in to
+   Firebase as <id>@pos.shahm-debts.app with a password only the server knows, have a profile posStaff/{uid} (role owner|staff,
+   status, perms), and can't open the debt book: its customers and debts reach the cashier only through the server (/pos/*). */
+const POS_DOMAIN="pos.shahm-debts.app",POS_T_KEY="shahm-pos-tenant",KICK_KEY="shahm-pos-kick";
+const isPosAcc=e=>String(e||"").toLowerCase().endsWith("@"+POS_DOMAIN);
+const isStaff=()=>!!(S.me&&S.me.pos);
+// What a cashier account may do (its manager may do everything); debt-book accounts keep what their role gives them.
+const can=k=>!!S.me&&(!S.me.pos||S.me.role==="owner"||!!(S.me.perms&&S.me.perms[k]===true));
+async function posApi(path,body,opt){opt=opt||{};
+  if(!window.AI_URL)throw Object.assign(new Error("السيرفر مو مربوط بعد."),{status:0});
+  const h={"Content-Type":"application/json"};if(!opt.noAuth&&auth&&auth.currentUser)h.Authorization="Bearer "+await auth.currentUser.getIdToken();
+  let r;try{r=await fetch(window.AI_URL.replace(/\/$/,"")+"/pos/"+path,{method:body?"POST":"GET",headers:h,...(body?{body:JSON.stringify(body)}:{})})}
+  catch(e){throw Object.assign(new Error("لا يوجد اتصال بالإنترنت."),{status:0})}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||"تعذّر الاتصال بالسيرفر."),{status:r.status,data:j});
+  return j;
+}
 // Same logins as the debt book (web/index.html): an account may have moved to a real e-mail; the username still works
 // on a device that has seen it (shared localStorage), and the owner is the uid in settings/owner.
 const isFakeEmail=e=>(e||"").endsWith("@"+DOMAIN);
@@ -735,10 +752,10 @@ const MARKET_CATS=["مواد غذائية","رز وطحين وسكر","زيوت 
 const cats=()=>{const base=Array.isArray(S.settings.categories)&&S.settings.categories.length?S.settings.categories:DEFAULT_CATS;
   return [...new Set([...base,...MARKET_CATS,...[...S.products.values()].map(p=>p.category).filter(Boolean)])]};
 const isAdmin=()=>S.me&&S.me.role==="owner";
-const canSell=()=>S.me&&(S.me.role==="owner"||S.me.role==="editor");
+const canSell=()=>!!S.me&&(S.me.role==="owner"||S.me.role==="editor")&&can("sell");
 // The owner can trust an editor with the items and prices («يدير المواد», users/{uid}.items, set only by the owner): that
 // editor gets the items tab (add, edit, prices, photos, receiving, stocktake) but nothing else of the owner's.
-const canItems=()=>isAdmin()||!!(S.me&&S.me.role==="editor"&&S.me.items);
+const canItems=()=>isAdmin()||!!(S.me&&S.me.role==="editor"&&(S.me.pos?can("items"):S.me.items));
 const isSup=c=>c&&c.kind==="supplier";
 const qtyText=q=>Number.isInteger(q)?String(q):String(Math.round(q*1000)/1000);
 const waNumber=p=>{let d=normDigits(p).replace(/\D/g,"");if(!d)return "";if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("0"))d="964"+d.slice(1);else if(d.length===10&&d.startsWith("7"))d="964"+d;return d};
@@ -757,7 +774,15 @@ function custScore(c,q){
   return matchScore(c.name,q,(c.note||"")+" "+(c.aliases||[]).join(" "));
 }
 // null until that customer's records have loaded (watchTxns starts loading them).
-function balanceOf(id){watchTxns(id);if(!txnLoaded.has(id))return null;let b=0;for(const t of S.txns.values())if(t.customerId===id)b+=t.type==="debt"?Number(t.amount)||0:-(Number(t.amount)||0);return b}
+// A cashier account gets a customer's lock state (and balance, with «يشوف الرصيد») from the server, kept half a minute.
+const posAcc=new Map(),posAccBusy=new Set();
+function posAccount(id){
+  const h=posAcc.get(id);if(h&&Date.now()-h.at<30e3)return h;
+  if(id&&!posAccBusy.has(id)&&can("debt")){posAccBusy.add(id);
+    posApi("customer?id="+encodeURIComponent(id)).then(r=>{posAcc.set(id,{...r,at:Date.now()});refresh("cust")})
+      .catch(e=>{posAcc.set(id,{lock:null,at:Date.now(),err:e.message});refresh("cust")}).finally(()=>posAccBusy.delete(id))}
+  return h||null}
+function balanceOf(id){if(isStaff()){const h=posAccount(id);return h&&typeof h.bal==="number"?h.bal:null}watchTxns(id);if(!txnLoaded.has(id))return null;let b=0;for(const t of S.txns.values())if(t.customerId===id)b+=t.type==="debt"?Number(t.amount)||0:-(Number(t.amount)||0);return b}
 const I={
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg>',
@@ -843,8 +868,38 @@ function authMsg(e){const c=(e&&e.code)||"";
   if(c==="auth/network-request-failed")return "لا يوجد اتصال بالإنترنت.";
   return "صار خطأ: "+(c||(e&&e.message)||"غير معروف");
 }
+// The cashier's own sign-in: the username and PIN the manager gave. No sign-up here: the manager adds workers inside the cashier.
 function showLogin(msg){
-  gateCard({sub:"نفس حسابك بدفتر الديون",body:`
+  // Why the last account was signed out (frozen, deleted): kept for this tab until the next sign-in, past the page reload.
+  if(!msg)try{msg=sessionStorage.getItem(KICK_KEY)||""}catch(e){}
+  gateCard({sub:"ادخل باسم المستخدم والرمز اللي أعطاك ياهم المدير",body:`
+    ${msg?`<div class="banner bad">${esc(msg)}</div>`:""}
+    <form id="sf" class="field" style="gap:12px" novalidate>
+      <div class="field"><label for="sUser">اسم المستخدم</label><input id="sUser" autocomplete="username" autocapitalize="none" spellcheck="false" style="direction:ltr;text-align:right"></div>
+      <div class="field"><label for="sPin">الرمز</label><div class="pw"><input id="sPin" type="password" inputmode="numeric" autocomplete="current-password"><button type="button" data-showpw="sPin">إظهار</button></div></div>
+      <p class="err" id="sErr"></p>
+      <button class="btn primary block" type="submit" id="sGo">دخول</button>
+    </form>
+    <div class="gate-foot">نسيت الرمز؟ المدير يغيّره لك من «إدارة العمال».</div>
+    <div class="gate-foot"><a href="#" id="sBook">صاحب الدفتر؟ ادخل بحساب دفتر الديون</a></div>`,
+  mount:g=>{
+    g.querySelectorAll("[data-showpw]").forEach(b=>b.addEventListener("click",()=>{const i=document.getElementById(b.dataset.showpw);const s=i.type==="password";i.type=s?"text":"password";b.textContent=s?"إخفاء":"إظهار"}));
+    g.querySelector("#sBook").onclick=e=>{e.preventDefault();showBookLogin()};
+    g.querySelector("#sf").addEventListener("submit",async e=>{
+      e.preventDefault();const u=normDigits($("#sUser").value).trim().toLowerCase(),p=normDigits($("#sPin").value);const err=$("#sErr"),btn=$("#sGo");
+      if(!u||!p){err.textContent="اكتب اسم المستخدم والرمز.";return}
+      if(!/^[a-z0-9_.]{3,30}$/.test(u)){err.textContent="اسم المستخدم أو الرمز غير صحيح.";return}
+      btn.disabled=true;btn.textContent="جارِ الدخول…";err.textContent="";try{sessionStorage.removeItem(KICK_KEY)}catch(x){}
+      try{const r=await posApi("login",{username:u,pin:p},{noAuth:true});
+        try{localStorage.setItem(POS_T_KEY+":"+r.uid,r.tenant)}catch(x){}
+        await auth.signInWithEmailAndPassword(r.email,r.password)}
+      catch(x){err.textContent=x&&x.code?authMsg(x):(x&&x.message)||"تعذّر الدخول.";btn.disabled=false;btn.textContent="دخول"}
+    });
+    setTimeout(()=>$("#sUser")&&$("#sUser").focus(),30);
+  }});
+}
+function showBookLogin(msg){
+  gateCard({sub:"دخول صاحب الدفتر بحساب دفتر الديون",body:`
     ${msg?`<div class="banner bad">${esc(msg)}</div>`:""}
     <form id="lf" class="field" style="gap:12px" novalidate>
       <div class="field"><label for="lUser">رقم الهاتف أو اسم المستخدم أو الإيميل</label><input id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" style="direction:ltr;text-align:right"></div>
@@ -853,8 +908,9 @@ function showLogin(msg){
       <button class="btn primary block" type="submit" id="lGo">دخول</button>
     </form>
     <div class="gate-foot"><a href="${DEBTS_URL}#forgot">نسيت كلمة المرور؟</a></div>
-    <div class="gate-foot">ما عندك حساب؟ سوّيه من <a href="${DEBTS_URL}">دفتر الديون</a> والمدير يفعّله.</div>`,
+    <div class="gate-foot"><a href="#" id="lStaff">رجوع لدخول العمال</a></div>`,
   mount:g=>{
+    g.querySelector("#lStaff").onclick=e=>{e.preventDefault();showLogin()};
     g.querySelectorAll("[data-showpw]").forEach(b=>b.addEventListener("click",()=>{const i=document.getElementById(b.dataset.showpw);const s=i.type==="password";i.type=s?"text":"password";b.textContent=s?"إخفاء":"إظهار"}));
     g.querySelector("#lf").addEventListener("submit",async e=>{
       e.preventDefault();const raw=normDigits($("#lUser").value).trim().toLowerCase(),u=/^[+\d\s()-]+$/.test(raw)&&raw.replace(/\D/g,"").length>=10?phoneId(raw):raw,p=$("#lPw").value;const err=$("#lErr"),btn=$("#lGo");
@@ -901,10 +957,14 @@ function stopData(){
 function startData(){
   if(dataOn)return;dataOn=true;
   unsubs.push(db.collection(P("products")).onSnapshot(s=>{priceWatch(s);S.products=new Map(s.docs.map(d=>[d.id,d.data()]));S.ready.p=true;refresh()},readFail));
-  unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
+  if(isStaff())posInfo();
+  else unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
   // Cashier settings (the dollar rate) live next to the debt book's settings, in their own document.
   watchPrices();
-  unsubs.push(db.doc(P("settings/pos")).onSnapshot(s=>{S.pos=s.exists?{...s.data()}:{};refresh()},readFail));
+  unsubs.push(db.doc(P("settings/pos")).onSnapshot(s=>{S.pos=s.exists?{...s.data()}:{};
+    // The manager turned off debt-book logins in the cashier: only the book's owner still gets in that way.
+    if(S.me&&!isStaff()&&!S.isOwner&&S.pos.legacyLogin===false){stopData();S.me=null;showWaiting("الدخول للكاشير صار بحسابات الكاشير. اطلب اسم مستخدم ورمز من المدير، واطلع وادخل بيهم.","warn");return}
+    refresh()},readFail));
   // The open shift (if any), for everyone; pending discount requests, for the owner.
   unsubs.push(db.collection(P("shifts")).where("status","==","open").onSnapshot(s=>{
     S.shift=s.docs.map(d=>d.data()).sort((a,b)=>b.openedAt-a.openedAt)[0]||null;S.ready.sh=true;refresh()},e=>{S.ready.sh=true;readFail(e)}));
@@ -912,12 +972,22 @@ function startData(){
     S.approvals=new Map(s.docs.map(d=>[d.id,d.data()]));renderApprovals()},readFail));
   watchToday();
   renderUnsent();setTimeout(()=>unsentRetry(false),3000);d1Later(4000);
+  if(isStaff())setTimeout(debtFlush,2500);
+}
+// The shop's details the cashier shows (name, address, categories, debt message), from the server for cashier accounts.
+const INFO_KEY="shahm-pos-info";
+function posInfo(){
+  try{const c=JSON.parse(localStorage.getItem(TK(INFO_KEY))||"null");if(c)S.settings=c}catch(e){}
+  posApi("info").then(x=>{const st={...x,lockCode:x.hasLockCode?{server:true}:null};S.settings=st;try{localStorage.setItem(TK(INFO_KEY),JSON.stringify(st))}catch(e){}
+    if(S.me&&S.isOwner&&x.ownerName&&!S.me.name)S.me.name=x.ownerName;refresh()}).catch(e=>console.warn("pos info",e&&e.message));
 }
 /* Customers load only when needed (a sale on credit, suppliers, a receipt), and debt records only for the customer in hand.
    Reading every customer and every record on each open was most of the daily free Firestore reads. */
 let custOn=false,custReady=false,d1All=false;const txnWatch=new Set(),txnLoaded=new Set();
 function needCust(){
   if(custOn||!dataOn)return;custOn=true;
+  if(isStaff()){posApi("customers").then(r=>{if(!dataOn)return;S.customers=new Map((r.customers||[]).map(c=>[c.id,c]));custReady=true;refresh("cust")})
+    .catch(e=>{custOn=false;toast(e.message,5000)});return}
   const fs=()=>unsubs.push(db.collection(P("customers")).onSnapshot(s=>{S.customers=new Map(s.docs.map(d=>[d.id,d.data()]));custReady=true;refresh("cust")},e=>{custOn=false;readFail(e)}));
   if(!window.AI_URL||!auth.currentUser){fs();return}
   d1Cust().then(on=>{if(!on&&dataOn&&custOn&&!d1All)fs()},()=>{if(dataOn&&custOn&&!d1All)fs()});
@@ -1006,14 +1076,16 @@ async function lockHash(code,salt){
 }
 let lockTries=0,lockWait=0;
 // undefined while the customer's records are still loading.
-function custLock(c){const cc=S.customers.get(c.id)||c,n=lockDaysOf(cc);if(!cc.lockNow&&!n&&!limitOf(cc)&&!monthLock())return null;if(balanceOf(c.id)==null)return cc.lockNow?lockOf(cc,[],0):undefined;
+function custLock(c){if(isStaff()){const h=posAccount(c.id);return h?h.lock||null:undefined}const cc=S.customers.get(c.id)||c,n=lockDaysOf(cc);if(!cc.lockNow&&!n&&!limitOf(cc)&&!monthLock())return null;if(balanceOf(c.id)==null)return cc.lockNow?lockOf(cc,[],0):undefined;
   return lockOf(cc,[...S.txns.values()].filter(t=>t.customerId===c.id).sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0))),n)}
 function unlockCust(c,how){
+  if(isStaff()){posApi("unlock",{customerId:c.id}).then(()=>{posAcc.delete(c.id);toast("انفتح حساب "+c.name);refresh("cust")}).catch(e=>toast(e.message,5000));return}
   const day=todayISO(),at=Date.now(),{lockNow,lockAt,...rest}=S.customers.get(c.id)||c;S.customers.set(c.id,{...rest,lockReset:day,lockResetAt:at});d1Queue("customers",c.id,{...rest,lockReset:day,lockResetAt:at});
   try{db.collection(P("customers")).doc(c.id).set(stamped({lockReset:day,lockResetAt:at,lockNow:firebase.firestore.FieldValue.delete(),lockAt:firebase.firestore.FieldValue.delete()}),{merge:true}).catch(writeFail)}catch(e){writeFail(e)}
   log("edit","lock",{customerName:c.name,detail:`فتح قفل حساب ${c.name}${how?" "+how:""}`});toast("انفتح حساب "+c.name);
 }
 function watchTxns(id){
+  if(isStaff())return;
   if(d1All&&id){txnLoaded.add(id);return}
   if(!id||txnWatch.has(id)||!dataOn)return;txnWatch.add(id);
   unsubs.push(db.collection(P("txns")).where("customerId","==",id).onSnapshot(s=>{
@@ -1208,12 +1280,13 @@ function setWhole(v){
 }
 
 /* ---------- shell ---------- */
-const NAV=()=>[["home","الرئيسية",I.home],["sell","البيع",I.cart],["sales","المبيعات",I.chart],...(canItems()?[["products","المواد",I.box]]:[])];
+const NAV=()=>[...(can("reports")?[["home","الرئيسية",I.home]]:[]),["sell","البيع",I.cart],["sales","المبيعات",I.chart],...(canItems()?[["products","المواد",I.box]]:[])];
 function showApp(){$("#gate").hidden=true;$("#gate").innerHTML="";$("#app").hidden=false;render()}
 function go(v){S.view=v;S.rvPend=null;S.rvNewName=null;document.body.classList.remove("show-cart");if(v==="sales"&&!S.repDay)S.repDay=todayISO();render();window.scrollTo(0,0)}
 function render(){
   if(!S.me||$("#app").hidden)return;
   if((S.view==="products"||S.view==="count"||S.view==="recv")&&!canItems())S.view="sell";
+  if(S.view==="home"&&!can("reports"))S.view="sell";
   renderHeader();
   const v=$("#view");
   if(render.last!==S.view){render.last=S.view;if(motionOn()){v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")}}
@@ -1838,7 +1911,7 @@ function checkout(resume){
         needCust();
         if(st.cust){const c=S.customers.get(st.cust.id)||st.cust;const bal=balanceOf(c.id),debt=t.total-(st.mode==="part"?st.cashPart:0);
           const over=bal!=null&&Number(c.limit)>0&&bal+debt>Number(c.limit);const L=custLock(c),lc=S.settings.lockCode;
-          box.innerHTML=`<div class="picked"><span class="avatar">${initial(c.name)}</span><div class="m"><b>${esc(c.name)}</b><span>${bal==null?"جارِ قراءة رصيده…":`رصيده الحالي <span class="num">${fmt(bal)}</span> ← يصير <span class="num">${fmt(bal+Math.max(0,debt))}</span> ${CUR}`}</span></div><button class="btn sm" type="button" id="coChg">تغيير</button></div>
+          box.innerHTML=`<div class="picked"><span class="avatar">${initial(c.name)}</span><div class="m"><b>${esc(c.name)}</b><span>${bal==null?(isStaff()&&!can("balance")?"":"جارِ قراءة رصيده…"):`رصيده الحالي <span class="num">${fmt(bal)}</span> ← يصير <span class="num">${fmt(bal+Math.max(0,debt))}</span> ${CUR}`}</span></div><button class="btn sm" type="button" id="coChg">تغيير</button></div>
             ${over?`<div class="banner warn" style="margin-top:8px">ينتبه: يتجاوز سقف الدين (<span class="num">${fmt(c.limit)}</span> ${CUR}).</div>`:""}
             ${L&&L.locked?`<div class="banner bad" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"><span><i class="lk">${I.lock}</i> <b>الحساب مقفول:</b> ${L.manual?`قفله المدير من ${esc(dayName(L.since))}. ما ينكتب عليه دين حتى يسدد كامل أو ينفتح`:L.month?`ما سدد حساب الشهر الماضي (باقي منه <span class="num">${fmt(L.owe)}</span>). ما ينكتب عليه دين حتى يسدد الباقي${S.isOwner||lc?"":"، أو يفتحه المدير"}`:L.limit?`تجاوز حد الدين (<span class="num">${fmt(L.lim)}</span>) من ${esc(dayName(L.since))}. ما ينكتب عليه دين حتى يسدد الحساب كامل${S.isOwner||lc?"":"، أو يفتحه المدير"}`:`عليه دين من ${esc(dayName(L.since))} وما تسدد كامل خلال <b class="num">${L.n}</b> يوم. ما ينكتب عليه دين حتى يسدد${S.isOwner||lc?"":"، أو يفتحه المدير"}`}.</span>
               ${S.isOwner?`<button class="btn sm" type="button" id="coUnlock" style="align-self:flex-start">فتح القفل</button>`:lc?`<div style="display:flex;gap:8px"><input id="coLk" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="رمز الفتح" aria-label="رمز الفتح" style="flex:1;min-width:0;direction:ltr;text-align:right"><button class="btn sm" type="button" id="coUnlock">فتح</button></div><span id="coLkErr"></span>`:""}</div>`:""}`;
@@ -1847,6 +1920,7 @@ function checkout(resume){
             if(S.isOwner){unlockCust(c,"");drawCust();return}
             const er=box.querySelector("#coLkErr");if(Date.now()<lockWait){er.textContent="محاولات كثيرة. انتظر دقيقة.";return}
             const v=box.querySelector("#coLk").value;if(!normDigits(v).trim()){er.textContent="اكتب الرمز.";return}
+            if(isStaff()){try{await posApi("unlock",{customerId:c.id,code:v});lockTries=0;posAcc.delete(c.id);toast("انفتح حساب "+c.name);drawCust()}catch(x){er.textContent=x.message}return}
             let ok=false;try{ok=await lockHash(v,lc.salt)===lc.hash}catch(x){}
             if(ok){lockTries=0;unlockCust(c,"بالرمز");drawCust();return}
             if(++lockTries>=5){lockTries=0;lockWait=Date.now()+60000}
@@ -1860,7 +1934,7 @@ function checkout(resume){
           const arr=[...S.customers.values()].filter(c=>!isSup(c)).map(c=>({c,s:custScore(c,q.value)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.c.name.localeCompare(b.c.name,"ar")).slice(0,40);
           // The balance shows once a customer is picked: reading every listed customer's records would cost too many reads.
           list.innerHTML=arr.map(({c})=>`<li><button type="button" data-cid="${esc(c.id)}"><span>${esc(c.name)}</span>${c.phone?`<span class="hint num" dir="ltr">${esc(c.phone)}</span>`:""}</button></li>`).join("")
-            +(q.value.trim()?`<li><button type="button" class="new" data-newc="1">+ زبون جديد: ${esc(q.value.trim())}</button></li>`:"")
+            +(q.value.trim()&&can("newCustomer")?`<li><button type="button" class="new" data-newc="1">+ زبون جديد: ${esc(q.value.trim())}</button></li>`:"")
             +(!arr.length&&!q.value.trim()?`<li class="empty">ماكو زبائن بعد. اكتب اسم الزبون حتى تضيفه.</li>`:"")};
         q.addEventListener("input",fill);fill();
         list.addEventListener("click",e=>{const b=e.target.closest("[data-cid]");if(b){st.cust=S.customers.get(b.dataset.cid);drawCust();return}
@@ -1917,6 +1991,9 @@ function newCustomer(name,st){
       const nm=m.querySelector("#ncName").value.trim();if(!nm){m.querySelector("#ncErr").textContent="اكتب اسم الزبون.";return}
       if([...S.customers.values()].some(c=>!isSup(c)&&foldAr(c.name)===foldAr(nm))){m.querySelector("#ncErr").textContent="هذا الاسم موجود. ارجع واختاره من القائمة.";return}
       const c={id:uid(),name:nm,phone:normDigits(m.querySelector("#ncPhone").value).trim(),kind:"customer",limit:0,note:"",createdAt:Date.now(),by:S.me.name};
+      if(isStaff()){const go=m.querySelector("[type=submit]");go.disabled=true;
+        posApi("customers",{id:c.id,name:c.name,phone:c.phone,kind:"customer"}).then(r=>{S.customers.set(r.customer.id,r.customer);checkout({mode:st.mode,cashPart:st.cashPart,cust:r.customer})})
+          .catch(x=>{go.disabled=false;m.querySelector("#ncErr").textContent=x.message});return}
       S.customers.set(c.id,c);d1Queue("customers",c.id,c);
       try{db.collection(P("customers")).doc(c.id).set(stamped(c)).catch(writeFail)}catch(x){writeFail(x)}
       log("add","customer",{customerName:nm});
@@ -1944,7 +2021,12 @@ function saveSale(pay){
     ...(S.whole?{wholesale:true}:{}),...(S.shift?{shiftId:S.shift.id}:{}),...(S.approval&&t.disc>0?{approvalId:S.approval.id}:{}),...(pay.received?{received:pay.received,change:pay.received-t.total}:{}),
     ...(pay.usd?{usd:pay.usd,rate:pay.rate,usdIqd:pay.usdIqd,...(pay.usdIqd>t.total?{change:pay.usdIqd-t.total}:{}),...(pay.usdIqd<t.total?{topUp:t.total-pay.usdIqd}:{})}:{}),by:S.me.name,byId:S.me.id,status:"done"};
   const b=db.batch(),core=[];
-  if(pay.debt>0){
+  if(pay.debt>0&&isStaff()){
+    const c=pay.customer;
+    const note=`فاتورة كاشير #${no}: ${itemsText(items,160)}${pay.cash>0?` (دفع ${fmt(pay.cash)} كاش من ${fmt(t.total)})`:""}${t.disc?` خصم ${fmt(t.disc)}`:""}`;
+    Object.assign(sale,{customerId:c.id,customerName:c.name,customerPhone:c.phone||"",txnId:"pos_"+id,debtStatus:"pending"});
+    debtQueue({saleId:id,customerId:c.id,customerName:c.name,amount:pay.debt,note,date:sale.date,no,at:now});posAcc.delete(c.id);
+  }else if(pay.debt>0){
     const c=pay.customer;
     const note=`فاتورة كاشير #${no}: ${itemsText(items,160)}${pay.cash>0?` (دفع ${fmt(pay.cash)} كاش من ${fmt(t.total)})`:""}${t.disc?` خصم ${fmt(t.disc)}`:""}`;
     const txn={id:uid(),customerId:c.id,type:"debt",amount:pay.debt,note,date:sale.date,createdAt:now,by:S.me.name,source:"pos",saleId:id};
@@ -1969,6 +2051,28 @@ function saveSale(pay){
   S.cart=[];S.discount=0;S.whole=false;S.approval=null;S.invCust=null;saveCart();document.body.classList.remove("show-cart");refresh("cart");
   return sale;
 }
+/* Debts of cashier-account sales: kept on this device (localStorage) until the server has put them in the debt book, then
+   the sale is marked debtStatus sent (or failed, with the reason, when the book refused it: the manager sees it). */
+const DEBT_KEY="shahm-pos-debtout";
+const debtBox=()=>{try{const l=JSON.parse(localStorage.getItem(TK(DEBT_KEY))||"[]");return Array.isArray(l)?l:[]}catch(e){return []}};
+const debtKeep=l=>{try{if(l.length)localStorage.setItem(TK(DEBT_KEY),JSON.stringify(l));else localStorage.removeItem(TK(DEBT_KEY))}catch(e){}};
+function debtQueue(x){const l=debtBox();l.push(x);debtKeep(l);setTimeout(debtFlush,300)}
+function debtMark(x,st,err){debtKeep(debtBox().filter(y=>y.saleId!==x.saleId));
+  try{db.collection(P("sales")).doc(x.saleId).update({debtStatus:st,...(err?{debtErr:String(err).slice(0,200)}:{})}).catch(e=>console.warn("debt mark",e&&e.code))}catch(e){}
+  const sl=S.sales.get(x.saleId);if(sl)sl.debtStatus=st}
+async function debtFlush(){
+  if(debtFlush.run||!isStaff()||!auth.currentUser)return;
+  const l=debtBox();if(!l.length)return;
+  if(!navigator.onLine){clearTimeout(debtFlush.t);debtFlush.t=setTimeout(debtFlush,60e3);return}
+  debtFlush.run=true;let later=false;
+  try{for(const x of l){
+    try{await posApi("debt",x);debtMark(x,"sent")}
+    catch(e){if(!e.status||e.status>=500||e.status===429||e.status===401){later=true;break}
+      debtMark(x,"failed",e.message);toast(`دين فاتورة #${x.no} (${x.customerName||""}) ما انكتب بدفتر الديون: ${e.message} بلّغ المدير.`,9000)}}}
+  finally{debtFlush.run=false}
+  if(later){clearTimeout(debtFlush.t);debtFlush.t=setTimeout(debtFlush,60e3)}
+}
+addEventListener("online",()=>setTimeout(debtFlush,1500));
 /* Invoices the server refused stay on this device (localStorage) until they are sent: retried on every start, when the
    internet comes back, and from the red bar under the header. */
 const UNSENT_KEY="shahm-pos-unsent";
@@ -1983,12 +2087,13 @@ const d1Box=()=>{try{return JSON.parse(localStorage.getItem(TK(D1_KEY))||"{}")||
 const d1Keep=o=>{try{if(Object.keys(o).length)localStorage.setItem(TK(D1_KEY),JSON.stringify(o));else localStorage.removeItem(TK(D1_KEY))}catch(e){}};
 function d1Later(ms){clearTimeout(d1Later.t);d1Later.t=setTimeout(d1Flush,ms)}
 function d1Queue(coll,id,data){
+  if(isStaff())return;
   if((coll!=="txns"&&coll!=="customers")||!window.AI_URL)return;
   let d=null;if(data){d=JSON.parse(JSON.stringify(data));delete d._u}
   const o=d1Box();o[coll+"|"+id]=[coll,id,d];d1Keep(o);d1Later(1500);
   if(d1All){const m=coll==="customers"?S.customers:S.txns;if(d)m.set(id,d);else m.delete(id)}}
 async function d1Flush(){
-  const o=d1Box(),keys=Object.keys(o).slice(0,400);if(!keys.length||!window.AI_URL||!auth.currentUser||!canSell())return;
+  const o=d1Box(),keys=Object.keys(o).slice(0,400);if(!keys.length||!window.AI_URL||!auth.currentUser||!canSell()||isStaff())return;
   if(!navigator.onLine){d1Later(60e3);return}
   try{const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/db/push?tenant="+encodeURIComponent(SHOP||"main"),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify({ops:keys.map(k=>o[k])})});
     // Sent, or never going to be taken (turned off, refused): drop it; the debt book's daily check catches anything missed.
@@ -2656,7 +2761,10 @@ function voidSale(sale){
       const b=db.batch(),now=Date.now();
       const upd={status:"void",voidAt:now,voidBy:S.me.name};
       b.update(db.collection(P("sales")).doc(sale.id),upd);
-      if(sale.txnId){b.delete(db.collection(P("txns")).doc(sale.txnId));goneNote("txns",sale.txnId);d1Queue("txns",sale.txnId,null);
+      if(sale.txnId&&isStaff()){
+        if(debtBox().some(x=>x.saleId===sale.id))debtKeep(debtBox().filter(x=>x.saleId!==sale.id));
+        else posApi("debt/void",{saleId:sale.id,txnId:sale.txnId,no:sale.no}).then(()=>toast("انشال الدين من دفتر الديون")).catch(e=>toast("الفاتورة انلغت، بس دينها ما انشال من دفتر الديون: "+e.message,9000))}
+      else if(sale.txnId){b.delete(db.collection(P("txns")).doc(sale.txnId));goneNote("txns",sale.txnId);d1Queue("txns",sale.txnId,null);
         const a=activityDoc("delete","debt",{customerName:sale.customerName||"",amount:sale.debt,detail:`إلغاء فاتورة كاشير #${sale.no}`});b.set(db.collection(P("activity")).doc(a.id),a)}
       for(const [pid,q] of stockMoves(sale.items||[]))b.update(db.collection(P("products")).doc(pid),{stock:firebase.firestore.FieldValue.increment(q)});
       b.commit().catch(writeFail);
@@ -4313,6 +4421,9 @@ function supForm(s){
       if(same){m.querySelector("#spErr").textContent=`أكو مجهّز بنفس الاسم «${same.name}».`;return}
       // The same shape the debt book saves for a supplier.
       const obj=isNew?{id:uid(),name,kind:"supplier",visit:[],limit:0,phone,note,createdAt:Date.now(),by:S.me.name}:{...s,name,phone,note};
+      const after=()=>{if(isNew||(S.rv&&S.rv.supId===obj.id)){rvSetSup(obj.id);closeModal();toast(isNew?`انضاف المجهّز «${name}»`:"انحفظ",2000)}else supPicker()};
+      if(isStaff()){posApi("customers",{id:obj.id,name,phone,note,kind:"supplier"}).then(r=>{S.customers.set(r.customer.id,{...obj,...r.customer});after()})
+        .catch(x=>{m.querySelector("#spErr").textContent=x.message});return}
       S.customers.set(obj.id,obj);d1Queue("customers",obj.id,obj);
       try{db.collection(P("customers")).doc(obj.id).set(stamped(obj)).catch(writeFail)}catch(x){writeFail(x)}
       log(isNew?"add":"edit","customer",{customerName:name});
@@ -5038,12 +5149,14 @@ function accountMenu(){
   let th="system";try{th=localStorage.getItem(THEME_KEY)||"system"}catch(e){}
   openModal(`<h3>${esc(S.me.name)} <span class="role">${ROLE_LABEL[S.me.role]}${S.me.role==="editor"&&S.me.items?" · يدير المواد":""}</span></h3>
     <div class="menu">
-      <a class="btn" href="${DEBTS_URL}">${I.book}فتح دفتر الديون</a>
+      ${isStaff()?"":`<a class="btn" href="${DEBTS_URL}">${I.book}فتح دفتر الديون</a>`}
+      ${isStaff()&&isAdmin()?`<button class="btn" type="button" id="mStaff">${I.user||""}إدارة العمال</button>`:""}
+      ${!isStaff()&&S.isOwner?`<button class="btn" type="button" id="mSetup">${I.user||""}${S.pos.staffLogin?"حسابات الكاشير مفعّلة":"تجهيز حسابات الكاشير"}</button>`:""}
       ${supOn()?`<button class="btn" type="button" id="mSup">💬 الدعم الفني</button>`:""}
       ${canSell()?`<button class="btn" type="button" data-act="hw">${I.print}الطابعة والدرج والميزان</button>`:""}
       <button class="btn" type="button" data-act="prices">${I.bell}تغييرات الأسعار${prNew().length?` <span class="chip warn">جديد <span class="num">${prNew().length}</span></span>`:""}</button>
       <button class="btn keys-only" type="button" data-act="keys">${I.keypad}اختصارات الكيبورد${kbd("F1")}</button>
-      ${isAdmin()?`<button class="btn" type="button" id="mItems">${I.box}صلاحية المواد للمستخدمين</button>`:""}
+      ${isAdmin()&&!isStaff()?`<button class="btn" type="button" id="mItems">${I.box}صلاحية المواد للمستخدمين</button>`:""}
       ${isAdmin()?`<button class="btn" type="button" id="mRate">$ سعر الدولار${usdRate()?`: <span class="num">$100 = ${fmt(usdRate()*100)}</span>`:" (ما محدد)"}</button>`:""}
       <div class="seg" role="group" aria-label="المظهر">${[["system","تلقائي"],["light","فاتح"],["dark","ليلي"]].map(([k,l])=>`<button type="button" data-th="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div>
       <button class="btn danger-text" type="button" id="mOut">${I.out}تسجيل الخروج</button>
@@ -5054,7 +5167,113 @@ function accountMenu(){
     m.querySelector("#mOut").onclick=()=>{closeModal();signOut()};
     const mr=m.querySelector("#mRate");if(mr)mr.onclick=()=>rateForm();
     const mi=m.querySelector("#mItems");if(mi)mi.onclick=()=>itemsPermForm();
+    const mst=m.querySelector("#mStaff");if(mst)mst.onclick=()=>staffPanel();
+    const mse=m.querySelector("#mSetup");if(mse)mse.onclick=()=>staffSetup();
     const ms=m.querySelector("#mSup");if(ms)ms.onclick=()=>{closeModal();supOpen()};
+  });
+}
+/* ---------- cashier accounts: setup and «إدارة العمال» ---------- */
+// What the manager can turn on or off for each worker (the rest of posStaff.perms is for later features and keeps its default).
+const PERM_UI=[["sell","البيع"],["debt","البيع بالدين وإرسال الدين"],["newCustomer","إضافة زبون جديد"],["balance","يشوف رصيد الزبون"],["items","يدير المواد والأسعار"],["reports","الرئيسية والإحصائيات"]];
+const PERM_DEF={sell:true,debt:true,newCustomer:true,balance:false,items:false,reports:false};
+const newPin=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000+a[0]%900000)};
+const POS_URL="https://shahm-debts.app/pos/";
+function credText(name,user,pin){return `${shopName()} · الكاشير\nالعامل: ${name}\nالرابط: ${POS_URL}\nاسم المستخدم: ${user}\nالرمز: ${pin}`}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast("انتسخت بيانات الدخول");return}catch(e){}
+  const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");toast("انتسخت بيانات الدخول")}catch(e){toast("ما انتسخت. اكتبها يدوي.")}ta.remove()}
+// The debt book's owner, signed in with the book's login, makes the cashier's link to the book and the manager's login, once.
+function staffSetup(){
+  if(S.pos.staffLogin){openModal(`<h3>حسابات الكاشير مفعّلة</h3><p class="hint">العمال يدخلون بأسماء ورموز يسويها المدير من «إدارة العمال». اطلع وادخل بحساب المدير حتى تديرهم.</p>
+    <div class="foot"><button class="btn primary" type="button" id="suOut">${I.out}اطلع وادخل بحساب المدير</button><button class="btn" type="button" data-close>إغلاق</button></div>`,m=>{m.querySelector("#suOut").onclick=()=>{closeModal();signOut()}});return}
+  const pin=newPin();
+  openModal(`<h3>تجهيز حسابات الكاشير</h3><p class="hint">من هنا وطالع يدخل كل عامل بالكاشير باسم مستخدم ورمز تسويهم إنت، وما يكدر يفتح دفتر الديون. الدين يوصل للدفتر من السيرفر بس. سوِّ هسه حساب المدير اللي تدخل بيه للكاشير.</p>
+    <form id="suf" class="field" style="gap:12px" novalidate>
+      <div class="field"><label for="suName">اسمك</label><input id="suName" maxlength="60" value="${esc(S.settings.ownerName||S.me.name||"المدير")}"></div>
+      <div class="field"><label for="suUser">اسم المستخدم (إنجليزي)</label><input id="suUser" maxlength="30" autocapitalize="none" spellcheck="false" style="direction:ltr;text-align:right" placeholder="manager"></div>
+      <div class="field"><label for="suPin">الرمز</label><div style="display:flex;gap:8px"><input id="suPin" class="num" inputmode="numeric" maxlength="32" style="flex:1;direction:ltr;text-align:right" value="${pin}"><button class="btn sm" type="button" id="suGen">رمز جديد</button></div></div>
+      <p class="err" id="suErr"></p>
+      <div class="foot"><button class="btn primary" type="submit" id="suGo">تجهيز</button><button class="btn" type="button" data-close>رجوع</button></div>
+    </form>`,m=>{
+    m.querySelector("#suGen").onclick=()=>{m.querySelector("#suPin").value=newPin()};
+    m.querySelector("#suf").addEventListener("submit",async e=>{e.preventDefault();
+      const name=m.querySelector("#suName").value.trim(),username=m.querySelector("#suUser").value.trim().toLowerCase(),p=normDigits(m.querySelector("#suPin").value).trim(),err=m.querySelector("#suErr"),go=m.querySelector("#suGo");
+      if(!name){err.textContent="اكتب اسمك.";return}
+      if(!/^[a-z0-9_.]{3,30}$/.test(username)){err.textContent="اسم المستخدم: 3 إلى 30 حرف إنجليزي صغير أو رقم.";return}
+      if(p.length<4){err.textContent="الرمز 4 خانات على الأقل.";return}
+      go.disabled=true;go.textContent="جارِ التجهيز…";err.textContent="";
+      try{await posApi("setup",{tenant:SHOP||"main",name,username,pin:p});
+        openModal(`<h3>تمام، انجهزت حسابات الكاشير</h3><p class="hint">احفظ بيانات دخولك، وبعدها اطلع وادخل بيها. من «إدارة العمال» تضيف العمال.</p>
+          <div class="banner" style="white-space:pre-line;direction:rtl">${esc(credText(name,username,p))}</div>
+          <div class="foot"><button class="btn" type="button" id="suCopy">نسخ بيانات الدخول</button><button class="btn primary" type="button" id="suOut2">${I.out}اطلع وادخل بالحساب الجديد</button></div>`,m2=>{
+          m2.querySelector("#suCopy").onclick=()=>copyText(credText(name,username,p));
+          m2.querySelector("#suOut2").onclick=()=>{closeModal();signOut()}});
+      }catch(x){err.textContent=x.message;go.disabled=false;go.textContent="تجهيز"}
+    });
+  });
+}
+// The manager's list of workers: add, edit, new PIN, freeze / unfreeze. Every change goes through the server (posApi).
+function staffPanel(){
+  if(!isStaff()||!isAdmin())return;
+  let list=[],off=null;
+  openModal(`<h3>إدارة العمال</h3><p class="hint">كل عامل يدخل باسمه ورمزه، وكل فاتورة ودين يتسجل باسمه. الإيقاف يطلّعه فوراً من كل الأجهزة وتبقى فواتيره.</p>
+    <button class="btn primary block" type="button" id="stAdd">+ إضافة عامل</button>
+    <ul class="rows" id="stList" style="margin-top:10px"><li class="empty"><div class="spinner" aria-hidden="true"></div></li></ul>
+    <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="stLegacy" ${S.pos.legacyLogin===false?"":"checked"}> السماح بالدخول بحسابات دفتر الديون القديمة (مؤقت)</label>
+    <div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`,m=>{
+    const el=m.querySelector("#stList");
+    const draw=()=>{const l=list.slice().sort((a,b)=>(a.role==="owner"?0:1)-(b.role==="owner"?0:1)||(a.status==="active"?0:1)-(b.status==="active"?0:1)||(a.name||"").localeCompare(b.name||"","ar"));
+      el.innerHTML=l.map(u=>`<li class="ip-row"><span class="avatar">${initial(u.name||u.username||"?")}</span><div class="m"><b>${esc(u.name||"")}${u.role==="owner"?` <span class="chip">المدير</span>`:""}${u.status!=="active"?` <span class="chip warn">موقوف</span>`:""}</b><small dir="ltr" style="text-align:right">@${esc(u.username||"")}</small></div>
+        ${u.id===S.me.id?"":`<button class="btn sm" type="button" data-st="${esc(u.id)}">تعديل</button>`}</li>`).join("")||`<li class="empty">ماكو عمال بعد.</li>`};
+    off=db.collection(P("posStaff")).onSnapshot(s=>{list=s.docs.map(d=>({...d.data(),id:d.id}));draw()},e=>{console.warn(e);el.innerHTML=`<li class="empty">تعذّر قراءة العمال. تحقق من الإنترنت أو انشر القواعد الجديدة.</li>`});
+    modalCleanup=()=>{if(off)off()};
+    m.querySelector("#stAdd").onclick=()=>{if(off)off();staffForm(null)};
+    el.addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(!b)return;const u=list.find(x=>x.id===b.dataset.st);if(u){if(off)off();staffForm(u)}});
+    m.querySelector("#stLegacy").onchange=e=>{const v=e.target.checked;
+      try{db.doc(P("settings/pos")).set({legacyLogin:v},{merge:true}).catch(writeFail)}catch(x){writeFail(x)}
+      log("edit","settings",{detail:`${v?"سمح":"منع"} الدخول للكاشير بحسابات دفتر الديون`});toast(v?"الحسابات القديمة تكدر تدخل":"الدخول صار بحسابات الكاشير بس")};
+  });
+}
+function staffForm(u){
+  const isNew=!u,perms={...PERM_DEF,...((u&&u.perms)||{})},frozen=u&&u.status!=="active";
+  openModal(`<h3>${isNew?"عامل جديد":"تعديل "+esc(u.name||"")}</h3>
+    <form id="stf" class="field" style="gap:12px" novalidate>
+      <div class="field"><label for="stName">اسم العامل</label><input id="stName" maxlength="60" value="${esc(u?u.name:"")}" placeholder="مثلاً: علي"></div>
+      <div class="field"><label for="stUser">اسم المستخدم (إنجليزي)</label><input id="stUser" maxlength="30" autocapitalize="none" spellcheck="false" style="direction:ltr;text-align:right" value="${esc(u?u.username:"")}" placeholder="ali"></div>
+      <div class="field"><label for="stPin">${isNew?"الرمز":"رمز جديد (اتركه فارغ حتى يبقى القديم)"}</label><div style="display:flex;gap:8px"><input id="stPin" class="num" inputmode="numeric" maxlength="32" style="flex:1;direction:ltr;text-align:right" value="${isNew?newPin():""}"><button class="btn sm" type="button" id="stGen">توليد رمز</button></div></div>
+      <div class="field"><label>الصلاحيات</label>${PERM_UI.map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-perm="${k}" ${perms[k]?"checked":""}> ${l}</label>`).join("")}
+        <p class="hint">إلغاء الفواتير، الخصم بدون موافقة، إدارة العمال وأرباح المحل تبقى للمدير بس.</p></div>
+      <p class="err" id="stErr"></p>
+      <div class="foot"><button class="btn primary" type="submit" id="stGo">${isNew?"إضافة":"حفظ"}</button>
+        ${isNew?"":`<button class="btn ${frozen?"":"debt"}" type="button" id="stFreeze">${frozen?"تفعيل الحساب":"إيقاف الحساب"}</button>`}
+        <button class="btn" type="button" id="stBack">رجوع</button></div>
+    </form>`,m=>{
+    const err=m.querySelector("#stErr");
+    m.querySelector("#stBack").onclick=()=>staffPanel();
+    m.querySelector("#stGen").onclick=()=>{m.querySelector("#stPin").value=newPin()};
+    const fz=m.querySelector("#stFreeze");
+    if(fz)fz.onclick=async()=>{fz.disabled=true;
+      try{await posApi("staff/update",{uid:u.id,status:frozen?"active":"disabled"});log("edit","account",{detail:`${frozen?"فعّل":"أوقف"} حساب الكاشير لـ ${u.name}`});toast(frozen?"انفعّل الحساب":"انوقف الحساب وطلع من كل الأجهزة");staffPanel()}
+      catch(x){err.textContent=x.message;fz.disabled=false}};
+    m.querySelector("#stf").addEventListener("submit",async e=>{e.preventDefault();
+      const name=m.querySelector("#stName").value.trim(),username=m.querySelector("#stUser").value.trim().toLowerCase(),pin=normDigits(m.querySelector("#stPin").value).trim(),go=m.querySelector("#stGo");
+      const pm={...perms};m.querySelectorAll("[data-perm]").forEach(c=>pm[c.dataset.perm]=c.checked);
+      if(!name){err.textContent="اكتب اسم العامل.";return}
+      if(!/^[a-z0-9_.]{3,30}$/.test(username)){err.textContent="اسم المستخدم: 3 إلى 30 حرف إنجليزي صغير أو رقم.";return}
+      if((isNew||pin)&&pin.length<4){err.textContent="الرمز 4 خانات على الأقل.";return}
+      go.disabled=true;err.textContent="";
+      try{
+        if(isNew)await posApi("staff",{name,username,pin,perms:pm});
+        else await posApi("staff/update",{uid:u.id,name,perms:pm,...(username!==u.username?{username}:{}),...(pin?{pin}:{})});
+        log(isNew?"add":"edit","account",{detail:`${isNew?"أضاف":"عدّل"} حساب الكاشير لـ ${name}`});
+        if(isNew||pin){const t=credText(name,username,pin);
+          openModal(`<h3>${isNew?"انضاف "+esc(name):"تغيّر رمز "+esc(name)}</h3><p class="hint">أرسل له بيانات الدخول.${isNew?"":" الرمز القديم بطل، وطلع من أجهزته."}</p>
+            <div class="banner" style="white-space:pre-line">${esc(t)}</div>
+            <div class="foot"><button class="btn primary" type="button" id="cpGo">نسخ بيانات الدخول</button><button class="btn" type="button" id="cpBack">رجوع للعمال</button></div>`,m2=>{
+            m2.querySelector("#cpGo").onclick=()=>copyText(t);m2.querySelector("#cpBack").onclick=()=>staffPanel()})}
+        else{toast("انحفظ");staffPanel()}
+      }catch(x){err.textContent=x.message;go.disabled=false}
+    });
   });
 }
 /* Support chat (الدعم الفني, ../support.js): a shop's owner writes to this app's owner; the messages live in Cloudflare D1
@@ -5075,7 +5294,7 @@ function itemsPermForm(){
         return `<li class="ip-row"><span class="avatar">${initial(u.name||u.username||"?")}</span><div class="m"><b>${esc(u.name||u.username||"")}</b><small>${ed?(on?"يدير المواد":"بيع بس"):"مشاهد: غيّره لمحرر من دفتر الديون أول"}</small></div>
           ${ed?`<button class="btn sm${on?" primary":""}" type="button" data-ip="${esc(u.id)}" aria-pressed="${on}">${on?"شغّالة":"مطفية"}</button>`:""}</li>`}).join("")
         :`<li class="empty"><b>ماكو مستخدمين بعد</b>الحسابات تنسجل وتنقبل من دفتر الديون.</li>`};
-    db.collection(P("users")).get().then(s=>{users=s.docs.map(d=>({...d.data(),id:d.id}));draw()}).catch(e=>{console.warn(e);el.innerHTML=`<li class="empty">تعذّر قراءة المستخدمين. تحقق من الإنترنت.</li>`});
+    db.collection(P("users")).get().then(s=>{users=s.docs.map(d=>({...d.data(),id:d.id})).filter(u=>!u.bridge);draw()}).catch(e=>{console.warn(e);el.innerHTML=`<li class="empty">تعذّر قراءة المستخدمين. تحقق من الإنترنت.</li>`});
     el.addEventListener("click",e=>{const b=e.target.closest("[data-ip]");if(!b)return;const u=users.find(x=>x.id===b.dataset.ip);if(!u)return;
       const v=!(u.items===true);u.items=v;draw();
       try{db.collection(P("users")).doc(u.id).set({items:v},{merge:true}).catch(writeFail)}catch(x){writeFail(x)}
@@ -5335,13 +5554,29 @@ function watchProfile(u,uname){
     showWaiting(readErrMsg(e),"bad",true)});
 }
 
+// A cashier account: opens while its profile is active; frozen or deleted, it is signed out at once.
+function watchStaff(u){
+  return db.collection(P("posStaff")).doc(u.uid).onSnapshot({includeMetadataChanges:true},s=>{
+    const kick=msg=>{stopData();S.me=null;try{sessionStorage.setItem(KICK_KEY,msg)}catch(e){}signOut()};
+    if(!s.exists){if(s.metadata.fromCache)return;kick("هذا الحساب انحذف. راجع المدير.");return}
+    const p=s.data();
+    if(p.status!=="active"){kick("تم إيقاف حسابك. راجع المدير.");return}
+    const first=!S.me,boss=p.role==="owner",perms=p.perms||{};
+    S.isOwner=boss;
+    S.me={id:u.uid,name:p.name||p.username,role:boss?"owner":"editor",username:p.username,pos:true,perms,items:boss||perms.items===true};
+    startData();if(first||$("#app").hidden)showApp();else render();
+  },e=>{console.warn(e);
+    if(S.me&&!$("#app").hidden){toast(readErrMsg(e),7000);return}
+    showWaiting(readErrMsg(e),"bad",true)});
+}
+
 /* ---------- boot ---------- */
 (async()=>{
   loadCart();loadCount();loadRecv();loadHw();loadPl();
   const cfg=window.FIREBASE_CONFIG;
   if(!window.firebase){showError("تعذّر تحميل ملفات البرنامج.");return}
   if(!cfg||!cfg.apiKey||/^PUT/.test(cfg.apiKey)){showError("لم يتم ربط قاعدة البيانات (Firebase) بعد.");return}
-  firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();
+  const app=firebase.initializeApp(cfg,"pos");auth=app.auth();db=app.firestore();
   try{db.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
   if(window.FIREBASE_EMULATOR){auth.useEmulator("http://127.0.0.1:9099",{disableWarnings:true});db.useEmulator("127.0.0.1",8080)}
   try{await db.enablePersistence({synchronizeTabs:true})}catch(e){console.warn("offline cache off",e&&e.code)}
@@ -5353,6 +5588,10 @@ function watchProfile(u,uname){
     if(profUnsub){profUnsub();profUnsub=null}
     const seq=++authSeq;
     if(!u){stopData();S.me=null;S.isOwner=false;S.shop=null;setShop(null);showLogin();return}
+    if(isPosAcc(u.email)){
+      let t=null;try{t=localStorage.getItem(POS_T_KEY+":"+u.uid)}catch(e){}
+      if(!t||!(t==="main"||/^[A-Za-z0-9]{10,40}$/.test(t))){auth.signOut();return}
+      setShop(t==="main"?null:t);profUnsub=watchStaff(u);return}
     const fake=isFakeEmail(u.email),uname=fake?u.email.split("@")[0]:"";
     gateCard({sub:"جارِ التحقق من الحساب…",body:`<div class="spinner" aria-hidden="true"></div>`});
     // A shop's account opens that shop's cashier (if the shop has it); the others open this shop's, as before.

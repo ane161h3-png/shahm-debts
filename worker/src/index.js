@@ -7,6 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { handlePush, vapidPublic } from "./push.js";
 import { handleBackup } from "./backup.js";
 import { handleDb, Live } from "./db.js";
+import { handlePos } from "./pos.js";
 import { handleStatement } from "./statement.js";
 import { handleSupport } from "./support.js";
 import { handleHealth, selfCheck } from "./health.js";
@@ -451,6 +452,10 @@ export default {
     if (new URL(request.url).pathname.startsWith("/db/")) {
       try { return await handleDb(request, env, json, cors, ctx); }
       catch (e) { log("error", "route.failed", { path: new URL(request.url).pathname, err: e }); return json({ error: "تعذّر الاتصال بقاعدة البيانات الجديدة." }, 502, cors); }
+    }
+    if (new URL(request.url).pathname.startsWith("/pos/")) {
+      try { return await handlePos(request, env, json, cors, ctx); }
+      catch (e) { log("error", "route.failed", { path: new URL(request.url).pathname, err: e }); return json({ error: "تعذّر الاتصال بالسيرفر. حاول مرة ثانية." }, 502, cors); }
     }
     if (new URL(request.url).pathname.startsWith("/support/")) {
       try { return await handleSupport(request, env, json, cors, ctx); }

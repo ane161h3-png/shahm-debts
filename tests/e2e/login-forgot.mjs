@@ -35,7 +35,7 @@ await c.close();
 ({c,p}=await fresh());await p.goto(U);await login(p,PH.replace(/^0/,"+964 "));ok(await inApp(p),"a new device signs in with the number (+964 form)");await c.close();
 
 console.log("Forgot the password");
-({c,p}=await fresh());await p.goto(U+"pos/");await p.waitForSelector("#lUser");ok(await p.$('a[href="../#forgot"]')!==null,"the cashier links to «نسيت كلمة المرور»");
+({c,p}=await fresh());await p.goto(U+"pos/");await p.waitForSelector("#sBook");await p.click("#sBook");await p.waitForSelector("#lUser");ok(await p.$('a[href="../#forgot"]')!==null,"the cashier links to «نسيت كلمة المرور»");
 await p.goto(U+"admin/");await p.waitForSelector("#lUser");ok(await p.$('a[href="../#forgot"]')!==null,"the owner's panel links to it");
 await p.goto(U+"#forgot");await p.waitForSelector("#fMail");ok(true,"#forgot opens the form");
 await p.fill("#fMail","wk"+suf);await p.click("#fGo");await p.waitForTimeout(1200);ok((await p.textContent("#fErr")).includes("ما مربوط بإيميل"),"an account without an e-mail is told so");

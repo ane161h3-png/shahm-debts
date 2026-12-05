@@ -1,0 +1,506 @@
+// The cashier's own logins and its one link to the debt book (web/pos/).
+//
+// Cashier accounts are not debt-book accounts. The manager makes each worker's login (username + PIN) inside the cashier;
+// this server keeps the PIN's hash in D1 (pos_creds) and, for each worker, a Firebase account with an e-mail under
+// @pos.shahm-debts.app and a long random password that only this server knows. Signing in: the cashier sends the username
+// and PIN here, gets that account's password back, and signs in to Firebase with it in its own app instance, so the
+// session is apart from the debt book's. firestore.rules refuse every @pos. account on the debt book's collections, and
+// open the cashier's collections by the worker's profile posStaff/{uid} (status, role owner/staff, perms).
+//
+// The debt book is reached only through the bridge below, under a dedicated account per book (pos_sys: an active editor
+// of that book made at setup, with no name so its activity lines can carry the worker's): search customer names, add a
+// customer or a supplier, send a sale's debt, cancel a cancelled sale's debt, open a locked account. Nothing of the debt
+// book's logins or keys ever reaches the worker's browser.
+//
+//   POST /pos/login             {username, pin}                       anyone (rate limited): the Firebase login to use
+//   POST /pos/setup             {tenant, name, username, pin}         the book's owner (debt-book login): bridge + manager login
+//   POST /pos/staff             {name, username, pin, perms}          the cashier's manager: a new worker
+//   POST /pos/staff/update      {uid, name?, username?, pin?, perms?, status?}  the manager: edit, new PIN, freeze / unfreeze
+//   GET  /pos/info                                                    any worker: the shop's details the cashier shows
+//   GET  /pos/customers                                               perms debt (customers) / items (suppliers)
+//   GET  /pos/customer?id=                                            perms debt: lock state (+ balance with perms balance)
+//   POST /pos/customers         {id, name, phone, kind, note}         perms debt (customer) / items (supplier)
+//   POST /pos/debt              {saleId, customerId, amount, note, date, no, at}   perms debt
+//   POST /pos/debt/void         {saleId, txnId, no}                   the manager, or perms void
+//   POST /pos/unlock            {customerId, code?}                   the manager; others with the debt book's unlock code
+import { handleDb, schema, retry, validTenant, validId, readsHere, access } from "./db.js";
+import { log } from "./log.js";
+
+export const POS_DOMAIN = "pos.shahm-debts.app";
+export const PERMS = ["sell", "hold", "debt", "balance", "newCustomer", "shortages", "chat", "priceAsk", "discount", "void", "items", "reports"];
+export const DEFAULT_PERMS = { sell: true, hold: true, debt: true, balance: false, newCustomer: true, shortages: true, chat: true, priceAsk: true, discount: false, void: false, items: false, reports: false };
+const ITER = 30000;
+const MAX_FAILS = 5, LOCK_MS = 5 * 60e3;
+
+export const isPosEmail = e => typeof e === "string" && e.toLowerCase().endsWith("@" + POS_DOMAIN);
+export const validUser = u => typeof u === "string" && /^[a-z0-9_.]{3,30}$/.test(u);
+export const validPin = p => typeof p === "string" && p.length >= 4 && p.length <= 32;
+export const cleanName = n => String(n || "").replace(/\s+/g, " ").trim().slice(0, 60);
+export function cleanPerms(p) {
+  const o = {};
+  for (const k of PERMS) o[k] = p && typeof p[k] === "boolean" ? p[k] : DEFAULT_PERMS[k];
+  return o;
+}
+export const can = (c, k) => !!c && (c.boss || (c.perms && c.perms[k] === true));
+const path = (t, p) => t === "main" ? p : `shops/${t}/${p}`;
+export const baghdadDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+
+/* ---------- small crypto ---------- */
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+export const randomKey = (n = 24) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/[+/=]/g, c => c === "+" ? "-" : c === "/" ? "_" : ""); };
+const randomId = (n = 12) => { const s = "abcdefghijklmnopqrstuvwxyz0123456789", a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(x => s[x % 36]).join(""); };
+export async function pinHash(pin, salt, iter = ITER) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pin)), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: iter }, k, 256));
+}
+export const sameStr = (a, b) => { if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
+const normDigits = s => String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+// The debt book's unlock code (settings/main.lockCode {salt, hash}), hashed the same way as lockHash() in the apps.
+export async function lockHash(code, salt) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + normDigits(code).trim()))); }
+export const foldAr = x => normDigits(x).toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْـ]/g, "").replace(/\s+/g, " ").trim();
+
+/* ---------- Firestore REST values ---------- */
+export function enc(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "string") return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(enc) } };
+  return { mapValue: { fields: fields(v) } };
+}
+const fields = o => Object.fromEntries(Object.entries(o).filter(([, x]) => x !== undefined).map(([k, x]) => [k, enc(x)]));
+export function dec(f) {
+  if (!f || typeof f !== "object") return null;
+  if ("stringValue" in f) return f.stringValue;
+  if ("booleanValue" in f) return f.booleanValue;
+  if ("integerValue" in f) return Number(f.integerValue);
+  if ("doubleValue" in f) return f.doubleValue;
+  if ("timestampValue" in f) return Date.parse(f.timestampValue);
+  if ("nullValue" in f) return null;
+  if ("arrayValue" in f) return (f.arrayValue.values || []).map(dec);
+  if ("mapValue" in f) return decDoc(f.mapValue);
+  return null;
+}
+export const decDoc = d => { const o = {}; for (const [k, x] of Object.entries((d && d.fields) || {})) o[k] = dec(x); return o; };
+
+const authUrl = env => env.AUTH_URL || "https://identitytoolkit.googleapis.com";
+const docsRoot = env => `projects/${env.FIREBASE_PROJECT}/databases/(default)/documents`;
+const docsUrl = env => `${env.FIRESTORE_URL || "https://firestore.googleapis.com"}/v1/${docsRoot(env)}`;
+
+class PosError extends Error { constructor(msg, status = 400, extra) { super(msg); this.status = status; this.extra = extra; } }
+
+async function idt(env, op, body) {
+  const r = await fetch(`${authUrl(env)}/v1/accounts:${op}?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = (j.error && j.error.message) || String(r.status); if (r.status >= 500 || r.status === 429) throw new PosError("الخادم مشغول، حاول بعد شوية.", 503); throw new PosError("auth:" + m, 400); }
+  return j;
+}
+const signUp = (env, email, password) => idt(env, "signUp", { email, password, returnSecureToken: true });
+const signIn = (env, email, password) => idt(env, "signInWithPassword", { email, password, returnSecureToken: true });
+
+async function fsGet(env, token, p) {
+  const r = await fetch(`${docsUrl(env)}/${p}`, { headers: { Authorization: "Bearer " + token } });
+  if (r.status === 404) return null;
+  if (r.status === 403) throw new PosError("ما عندك صلاحية.", 403);
+  if (!r.ok) throw new PosError("تعذّر الاتصال بقاعدة البيانات.", 503);
+  return decDoc(await r.json());
+}
+// One atomic write of several documents. set: whole document; merge: only the keys given (null deletes a key); _u = server time.
+export function setW(env, p, data, { stamp = false, merge = false } = {}) {
+  const w = { update: { name: `${docsRoot(env)}/${p}`, fields: fields(Object.fromEntries(Object.entries(data).filter(([, v]) => v !== null))) } };
+  if (merge) w.updateMask = { fieldPaths: Object.keys(data).map(k => "`" + k.replace(/`/g, "") + "`") };
+  if (stamp) w.updateTransforms = [{ fieldPath: "_u", setToServerValue: "REQUEST_TIME" }];
+  return w;
+}
+const delW = (env, p) => ({ delete: `${docsRoot(env)}/${p}` });
+async function fsCommit(env, token, writes) {
+  const r = await fetch(`${docsUrl(env)}:commit`, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ writes }) });
+  if (r.ok) return;
+  const t = await r.text().catch(() => "");
+  log("warn", "pos.commit.failed", { status: r.status, err: t.slice(0, 300) });
+  if (r.status === 403) throw new PosError("قاعدة البيانات رفضت الحفظ. انشر قواعد firestore.rules الجديدة.", 403);
+  throw new PosError("تعذّر الحفظ. حاول مرة ثانية.", 503);
+}
+async function fsQuery(env, token, t, coll, where) {
+  const parent = t === "main" ? docsUrl(env) : `${docsUrl(env)}/shops/${t}`;
+  const q = { from: [{ collectionId: coll }] };
+  if (where) q.where = { fieldFilter: { field: { fieldPath: where[0] }, op: "EQUAL", value: enc(where[1]) } };
+  const r = await fetch(`${parent}:runQuery`, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: q }) });
+  if (!r.ok) throw new PosError("تعذّر قراءة الدفتر.", 503);
+  return (await r.json()).filter(x => x.document).map(x => decDoc(x.document));
+}
+
+/* ---------- D1 ---------- */
+let posReady = false;
+async function posSchema(env) {
+  if (!env.DB) throw new PosError("قاعدة البيانات بالسيرفر بعدها ما مفعّلة.", 503);
+  await schema(env);
+  if (posReady) return;
+  await retry(() => env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_creds (username TEXT PRIMARY KEY, t TEXT NOT NULL, uid TEXT NOT NULL UNIQUE, email TEXT NOT NULL, fpw TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL) WITHOUT ROWID"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_sys (t TEXT PRIMARY KEY, email TEXT NOT NULL, pw TEXT NOT NULL, uid TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID"),
+  ]));
+  posReady = true;
+}
+const credBy = (env, k, v) => retry(() => env.DB.prepare(`SELECT * FROM pos_creds WHERE ${k} = ?`).bind(v).first());
+
+/* ---------- who is asking ---------- */
+const lookups = new Map(), staffSeen = new Map();
+const LOOKUP_TTL = 5 * 60e3, STAFF_TTL = 20e3;
+const keep = (m, k, v) => { if (m.size > 2000) m.clear(); m.set(k, v); };
+const tokenOf = request => (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+async function whoIs(env, token) {
+  if (!token) throw new PosError("سجّل دخولك أولاً.", 401);
+  const hit = lookups.get(token);
+  if (hit && Date.now() - hit.at < LOOKUP_TTL) return hit;
+  let j;
+  try { j = await idt(env, "lookup", { idToken: token }); } catch (e) { if (e.status === 503) throw e; throw new PosError("انتهت الجلسة. اطلع وادخل من جديد.", 401); }
+  const u = j.users && j.users[0];
+  if (!u) throw new PosError("انتهت الجلسة. اطلع وادخل من جديد.", 401);
+  const v = { at: Date.now(), uid: u.localId, email: u.email || "" };
+  keep(lookups, token, v);
+  return v;
+}
+// A cashier worker: their login, book and profile (refused when frozen). Profiles are read with the worker's own login.
+async function worker(env, request) {
+  const token = tokenOf(request), u = await whoIs(env, token);
+  if (!isPosEmail(u.email)) throw new PosError("ادخل بحساب الكاشير.", 403);
+  const k = u.uid, hit = staffSeen.get(k);
+  if (hit && Date.now() - hit.at < STAFF_TTL) return { ...hit.c, token };
+  const row = await credBy(env, "uid", u.uid);
+  if (!row) throw new PosError("هذا الحساب انحذف. راجع المدير.", 403);
+  const s = await fsGet(env, token, path(row.t, `posStaff/${u.uid}`));
+  if (!s) throw new PosError("هذا الحساب انحذف. راجع المدير.", 403);
+  if (s.status !== "active") throw new PosError("تم إيقاف هذا الحساب. راجع المدير.", 403, { frozen: true });
+  const c = { uid: u.uid, t: row.t, name: s.name || row.username, username: row.username, role: s.role === "owner" ? "owner" : "staff", boss: s.role === "owner", perms: cleanPerms(s.perms) };
+  keep(staffSeen, k, { at: Date.now(), c });
+  return { ...c, token };
+}
+
+/* ---------- the bridge account of a book ---------- */
+const bridges = new Map();
+async function bridge(env, t) {
+  const hit = bridges.get(t);
+  if (hit && Date.now() < hit.exp) return hit;
+  const row = await retry(() => env.DB.prepare("SELECT * FROM pos_sys WHERE t = ?").bind(t).first());
+  if (!row) throw new PosError("ربط الكاشير بدفتر الديون بعده ما متجهز. المدير يسوي «تجهيز حسابات الكاشير» أول.", 409);
+  const j = await signIn(env, row.email, row.pw).catch(e => { log("error", "pos.bridge.signin", { t, err: e }); throw new PosError("تعذّر الاتصال بدفتر الديون. حاول بعد شوية.", 503); });
+  const b = { token: j.idToken, uid: j.localId, exp: Date.now() + 45 * 60e3 };
+  bridges.set(t, b);
+  return b;
+}
+// Saves records in the book's D1 copy through /db/push under the bridge's login, so every device of the book gets them live.
+async function d1Push(env, t, btok, ops, ctx) {
+  const req = new Request(`https://pos.internal/db/push?tenant=${encodeURIComponent(t)}`, { method: "POST", headers: { Authorization: "Bearer " + btok, "Content-Type": "application/json" }, body: JSON.stringify({ ops }) });
+  const json = (b, s) => new Response(JSON.stringify(b), { status: s });
+  try { const r = await handleDb(req, env, json, {}, ctx); if (!r.ok) log("warn", "pos.d1.push", { t, status: r.status, body: (await r.text()).slice(0, 200) }); }
+  catch (e) { log("warn", "pos.d1.push", { t, err: e }); }
+}
+
+/* ---------- the debt book's records ---------- */
+const settingsSeen = new Map();
+async function bookSettings(env, t, btok) {
+  const hit = settingsSeen.get(t);
+  if (hit && Date.now() - hit.at < 5 * 60e3) return hit.s;
+  const s = (await fsGet(env, btok, path(t, "settings/main"))) || {};
+  settingsSeen.set(t, { at: Date.now(), s });
+  return s;
+}
+async function allCustomers(env, t, btok) {
+  if (env.DB && await readsHere(env, t).catch(() => false)) {
+    const { results } = await retry(() => env.DB.prepare("SELECT d FROM docs WHERE t = ? AND c = 'customers' AND del = 0").bind(t).all());
+    return results.map(r => JSON.parse(r.d));
+  }
+  return fsQuery(env, btok, t, "customers");
+}
+async function oneCustomer(env, t, btok, id) {
+  if (env.DB && await readsHere(env, t).catch(() => false)) {
+    const r = await retry(() => env.DB.prepare("SELECT d FROM docs WHERE t = ? AND c = 'customers' AND id = ? AND del = 0").bind(t, id).first());
+    if (r) return JSON.parse(r.d);
+  }
+  return fsGet(env, btok, path(t, `customers/${id}`));
+}
+async function custTxns(env, t, btok, id) {
+  let rows;
+  if (env.DB && await readsHere(env, t).catch(() => false)) {
+    const { results } = await retry(() => env.DB.prepare("SELECT d FROM docs WHERE t = ? AND c = 'txns' AND del = 0 AND json_extract(d, '$.customerId') = ?").bind(t, id).all());
+    rows = results.map(r => JSON.parse(r.d));
+  } else rows = await fsQuery(env, btok, t, "txns", ["customerId", id]);
+  return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt || 0) - (b.createdAt || 0)));
+}
+
+/* ---------- account locks: the same rules as custLock() in web/pos/index.html and the debt book ---------- */
+const isSup = c => c && c.kind === "supplier";
+const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 864e5);
+const afterAt = (x, at, day) => at && x.createdAt ? x.createdAt > at : !!day && x.date > day;
+export function lockOf(st, c, rows, today = baghdadDay()) {
+  if (!c || isSup(c)) return null;
+  const ld = Number(st.lockDays) > 0 ? Number(st.lockDays) : 0;
+  const n = c.noLock ? 0 : (() => { const v = Number(c.lockDays != null ? c.lockDays : ld); return v > 0 ? v : 0; })();
+  const lim = st.lockLimit !== false && !c.noLock && c.lockDays !== 0 && Number(c.limit) > 0 ? Number(c.limit) : 0;
+  let bal = 0, since = null, over = null, last = null, paid = false;
+  for (const x of rows) {
+    const d = x.type === "debt"; bal += d ? Number(x.amount) || 0 : -(Number(x.amount) || 0);
+    if (bal <= 0) { since = null; over = null; last = null; if (!d && c.lockNow && afterAt(x, c.lockAt, c.lockNow)) paid = true; }
+    else { if (!since) since = x.date; if (lim && d && bal > lim) { if (!over) over = x.date; last = x; } }
+  }
+  if (c.lockNow && !paid) return { locked: true, left: 0, since: c.lockNow, start: c.lockNow, n, manual: true };
+  if (last && !(c.lockReset && (c.lockResetAt && last.createdAt ? c.lockResetAt > last.createdAt : c.lockReset >= last.date)))
+    return { locked: true, left: 0, since: over, start: over, n, limit: true, lim };
+  const md = Number(st.lockMonth);
+  if (md >= 1 && md <= 28 && !c.noLock && c.lockDays !== 0) {
+    const m = today.slice(0, 8) + "01", day = today.slice(0, 8) + String(md).padStart(2, "0");
+    if (!(today < day || (c.lockReset && c.lockReset >= day))) {
+      let carried = 0, pd = 0;
+      for (const x of rows) { const a = Number(x.amount) || 0; if (!x.date) continue; if (x.date < m) carried += x.type === "debt" ? a : -a; else if (x.type === "pay") pd += a; }
+      if (carried > 0 && pd < carried) return { locked: true, left: 0, since: day, start: day, n: 0, month: true, owe: carried - pd };
+    }
+  }
+  if (!n || !since) return null;
+  const start = c.lockReset && c.lockReset > since ? c.lockReset : since;
+  const left = n - daysBetween(start, today);
+  return { locked: left <= 0, left, since, start, n };
+}
+export const balanceOf = rows => rows.reduce((b, x) => b + (x.type === "debt" ? Number(x.amount) || 0 : -(Number(x.amount) || 0)), 0);
+
+/* ---------- staff ---------- */
+async function createStaff(env, t, wtok, { name, username, pin, role, perms, by }) {
+  if (!cleanName(name)) throw new PosError("اكتب اسم العامل.");
+  if (!validUser(username)) throw new PosError("اسم المستخدم: 3 إلى 30 حرف إنجليزي صغير أو رقم أو _ .");
+  if (!validPin(pin)) throw new PosError("الرمز لازم يكون 4 خانات على الأقل.");
+  if (await credBy(env, "username", username)) throw new PosError("اسم المستخدم هذا مأخوذ. اختار غيره.", 409);
+  const email = `${randomId(14)}@${POS_DOMAIN}`, fpw = randomKey(24);
+  const a = await signUp(env, email, fpw);
+  const uid = a.localId, salt = randomKey(12), hash = await pinHash(pin, salt), now = Date.now();
+  const prof = { id: uid, name: cleanName(name), username, role: role === "owner" ? "owner" : "staff", status: "active", perms: cleanPerms(perms), createdAt: now, by: by || "" };
+  try { await fsCommit(env, wtok, [setW(env, path(t, `posStaff/${uid}`), prof)]); }
+  catch (e) { await idt(env, "delete", { idToken: a.idToken }).catch(() => {}); throw e; }
+  await retry(() => env.DB.prepare("INSERT INTO pos_creds (username, t, uid, email, fpw, salt, hash, fails, until, at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)").bind(username, t, uid, email, fpw, salt, hash, now).run());
+  log("info", "pos.staff.created", { t, uid, role: prof.role });
+  return prof;
+}
+// A new Firebase password for a worker's account: every device signed in with the old one is signed out.
+async function rotate(env, row) {
+  const j = await signIn(env, row.email, row.fpw);
+  const fpw = randomKey(24);
+  await idt(env, "update", { idToken: j.idToken, password: fpw, returnSecureToken: false });
+  await retry(() => env.DB.prepare("UPDATE pos_creds SET fpw = ? WHERE uid = ?").bind(fpw, row.uid).run());
+}
+
+/* ---------- routes ---------- */
+export async function handlePos(request, env, json, cors, ctx) {
+  const url = new URL(request.url), what = url.pathname.slice(5), M = request.method;
+  try {
+    await posSchema(env);
+    const body = M === "POST" ? await request.json().catch(() => ({})) || {} : {};
+
+    if (what === "login" && M === "POST") {
+      const ip = request.headers.get("CF-Connecting-IP") || "x";
+      if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "ip:" + ip })).success) throw new PosError("محاولات كثيرة. انتظر دقيقة.", 429);
+      const username = String(body.username || "").trim().toLowerCase(), pin = normDigits(body.pin);
+      const bad = new PosError("اسم المستخدم أو الرمز غير صحيح.", 401);
+      if (!validUser(username) || !validPin(pin)) throw bad;
+      const row = await credBy(env, "username", username);
+      if (!row) { await pinHash(pin, "x"); throw bad; }
+      const now = Date.now();
+      if (row.until > now) throw new PosError(`محاولات كثيرة غلط. انتظر ${Math.ceil((row.until - now) / 60e3)} دقائق أو راجع المدير.`, 429);
+      if (!sameStr(await pinHash(pin, row.salt), row.hash)) {
+        const f = row.fails + 1;
+        await retry(() => env.DB.prepare("UPDATE pos_creds SET fails = ?, until = ? WHERE uid = ?").bind(f >= MAX_FAILS ? 0 : f, f >= MAX_FAILS ? now + LOCK_MS : 0, row.uid).run());
+        log("warn", "pos.login.bad", { t: row.t, uid: row.uid, fails: f });
+        throw bad;
+      }
+      if (row.fails) await retry(() => env.DB.prepare("UPDATE pos_creds SET fails = 0, until = 0 WHERE uid = ?").bind(row.uid).run());
+      // A frozen account is told so here, not after it has signed in.
+      const j = await signIn(env, row.email, row.fpw);
+      const s = await fsGet(env, j.idToken, path(row.t, `posStaff/${row.uid}`)).catch(() => null);
+      if (!s) throw new PosError("هذا الحساب انحذف. راجع المدير.", 403);
+      if (s.status !== "active") throw new PosError("تم إيقاف هذا الحساب. راجع المدير.", 403, { frozen: true });
+      log("info", "pos.login", { t: row.t, uid: row.uid });
+      return json({ email: row.email, password: row.fpw, tenant: row.t, uid: row.uid }, 200, cors);
+    }
+
+    if (what === "setup" && M === "POST") {
+      const t = String(body.tenant || "main");
+      if (!validTenant(t)) throw new PosError("طلب غير صحيح.");
+      const a = await access(request, env, t);
+      if (a.error) throw new PosError(a.error, a.status);
+      if (a.role !== "owner") throw new PosError("تجهيز حسابات الكاشير لصاحب الدفتر فقط.", 403);
+      const otok = tokenOf(request), u = await whoIs(env, otok);
+      if (isPosEmail(u.email)) throw new PosError("ادخل بحساب دفتر الديون للتجهيز.", 403);
+      let sys = await retry(() => env.DB.prepare("SELECT * FROM pos_sys WHERE t = ?").bind(t).first());
+      if (!sys) {
+        const email = `bridge-${randomId(12)}@shahm-debts.app`, pw = randomKey(24);
+        const j = await signUp(env, email, pw);
+        // An active editor of the book with no name: its activity lines carry the cashier worker's name (selfSigned in the rules).
+        await fsCommit(env, otok, [setW(env, path(t, `users/${j.localId}`), { id: j.localId, name: "", username: "pos-bridge", role: "editor", status: "active", createdAt: Date.now(), bridge: true })]);
+        await retry(() => env.DB.prepare("INSERT INTO pos_sys (t, email, pw, uid, at) VALUES (?, ?, ?, ?, ?)").bind(t, email, pw, j.localId, Date.now()).run());
+        sys = { t, uid: j.localId };
+        log("info", "pos.bridge.created", { t, uid: j.localId });
+      }
+      const existing = await retry(() => env.DB.prepare("SELECT COUNT(*) AS n FROM pos_creds WHERE t = ?").bind(t).first("n"));
+      let prof = null;
+      if (!existing) prof = await createStaff(env, t, otok, { name: body.name || "المدير", username: String(body.username || "").trim().toLowerCase(), pin: normDigits(body.pin), role: "owner", by: "" });
+      else if (body.username) throw new PosError("حسابات الكاشير متجهزة من قبل. ادخل بحساب المدير.", 409);
+      await fsCommit(env, otok, [setW(env, path(t, "settings/pos"), { staffLogin: true, bridgeUid: sys.uid }, { merge: true })]);
+      return json({ ok: true, manager: prof && prof.username }, 200, cors);
+    }
+
+    // Everything below: a signed-in cashier worker.
+    const c = await worker(env, request);
+    if (env.DB_LIMIT && !(await env.DB_LIMIT.limit({ key: "pos:" + c.uid })).success) throw new PosError("انتظر شوية.", 429);
+    const t = c.t;
+
+    if (what === "staff" && M === "POST") {
+      if (!c.boss) throw new PosError("إدارة العمال للمدير فقط.", 403);
+      const prof = await createStaff(env, t, c.token, { name: body.name, username: String(body.username || "").trim().toLowerCase(), pin: normDigits(body.pin), role: "staff", perms: body.perms, by: c.name });
+      return json({ ok: true, staff: prof }, 200, cors);
+    }
+
+    if (what === "staff/update" && M === "POST") {
+      if (!c.boss) throw new PosError("إدارة العمال للمدير فقط.", 403);
+      const row = typeof body.uid === "string" ? await credBy(env, "uid", body.uid) : null;
+      if (!row || row.t !== t) throw new PosError("العامل غير موجود.", 404);
+      const self = row.uid === c.uid, upd = {};
+      if (body.name != null) { if (!cleanName(body.name)) throw new PosError("اكتب اسم العامل."); upd.name = cleanName(body.name); }
+      if (body.perms != null) { if (self) throw new PosError("صلاحيات المدير كاملة دائماً."); upd.perms = cleanPerms(body.perms); }
+      if (body.status != null) {
+        if (!["active", "disabled"].includes(body.status)) throw new PosError("طلب غير صحيح.");
+        if (self) throw new PosError("ما تقدر توقف حسابك.");
+        upd.status = body.status;
+      }
+      if (body.username != null && body.username !== row.username) {
+        const nu = String(body.username).trim().toLowerCase();
+        if (!validUser(nu)) throw new PosError("اسم المستخدم: 3 إلى 30 حرف إنجليزي صغير أو رقم أو _ .");
+        if (await credBy(env, "username", nu)) throw new PosError("اسم المستخدم هذا مأخوذ. اختار غيره.", 409);
+        upd.username = nu;
+      }
+      if (body.pin != null && !validPin(normDigits(body.pin))) throw new PosError("الرمز لازم يكون 4 خانات على الأقل.");
+      if (Object.keys(upd).length) { upd.updatedAt = Date.now(); upd.updatedBy = c.name; await fsCommit(env, c.token, [setW(env, path(t, `posStaff/${row.uid}`), upd, { merge: true })]); }
+      if (upd.username) await retry(() => env.DB.prepare("UPDATE pos_creds SET username = ? WHERE uid = ?").bind(upd.username, row.uid).run());
+      if (body.pin != null) {
+        const salt = randomKey(12), hash = await pinHash(normDigits(body.pin), salt);
+        await retry(() => env.DB.prepare("UPDATE pos_creds SET salt = ?, hash = ?, fails = 0, until = 0 WHERE uid = ?").bind(salt, hash, row.uid).run());
+      }
+      // A new PIN or a freeze signs the account out everywhere (its devices also see the profile change at once).
+      if ((body.pin != null && !self) || upd.status === "disabled") await rotate(env, { ...row, ...(await credBy(env, "uid", row.uid)) });
+      staffSeen.delete(row.uid);
+      log("info", "pos.staff.updated", { t, uid: row.uid, keys: Object.keys(upd).concat(body.pin != null ? ["pin"] : []) });
+      return json({ ok: true }, 200, cors);
+    }
+
+    const b = await bridge(env, t);
+
+    if (what === "info" && M === "GET") {
+      const s = await bookSettings(env, t, b.token);
+      const tpl = s.templates && typeof s.templates === "object" ? { debt: s.templates.debt || "" } : {};
+      return json({ shopName: s.shopName || "", address: s.address || "", phone: s.phone || "", ownerName: s.ownerName || "", categories: Array.isArray(s.categories) ? s.categories : [],
+        templates: tpl, lockDays: s.lockDays ?? null, lockLimit: s.lockLimit ?? null, lockMonth: s.lockMonth ?? null, hasLockCode: !!(s.lockCode && s.lockCode.hash) }, 200, cors);
+    }
+
+    if (what === "customers" && M === "GET") {
+      const cu = can(c, "debt"), su = can(c, "items");
+      if (!cu && !su) throw new PosError("ما عندك صلاحية على الزبائن.", 403);
+      const list = (await allCustomers(env, t, b.token)).filter(x => x && x.name && (isSup(x) ? su : cu))
+        .map(x => ({ id: x.id, name: x.name, phone: x.phone || "", kind: isSup(x) ? "supplier" : "customer", ...(isSup(x) && x.note ? { note: x.note } : {}) }));
+      return json({ customers: list }, 200, cors);
+    }
+
+    if (what === "customer" && M === "GET") {
+      if (!can(c, "debt")) throw new PosError("ما عندك صلاحية على الزبائن.", 403);
+      const id = url.searchParams.get("id");
+      if (!validId(id)) throw new PosError("طلب غير صحيح.");
+      const cust = await oneCustomer(env, t, b.token, id);
+      if (!cust || isSup(cust)) throw new PosError("الزبون غير موجود.", 404);
+      const [st, rows] = await Promise.all([bookSettings(env, t, b.token), custTxns(env, t, b.token, id)]);
+      return json({ id, lock: lockOf(st, cust, rows), ...(can(c, "balance") ? { bal: balanceOf(rows) } : {}) }, 200, cors);
+    }
+
+    if (what === "customers" && M === "POST") {
+      const kind = body.kind === "supplier" ? "supplier" : "customer";
+      if (kind === "supplier" ? !can(c, "items") : !(can(c, "debt") && can(c, "newCustomer"))) throw new PosError("ما عندك صلاحية تضيف زبائن.", 403);
+      const name = cleanName(body.name), phone = normDigits(body.phone).replace(/[^\d+\s-]/g, "").trim().slice(0, 20), note = String(body.note || "").trim().slice(0, 200);
+      if (!name) throw new PosError("اكتب الاسم.");
+      const id = validId(body.id) ? body.id : randomId(12);
+      const all = await allCustomers(env, t, b.token), old = all.find(x => x.id === id);
+      if (all.some(x => x.id !== id && (isSup(x) === (kind === "supplier")) && foldAr(x.name) === foldAr(name))) throw new PosError("أكو نفس الاسم. اختاره من القائمة.", 409);
+      let rec;
+      if (old) {
+        if (!isSup(old) || kind !== "supplier") throw new PosError("ما تقدر تعدّل حساب زبون من الكاشير.", 403);
+        rec = { ...old, name, phone, note };
+      } else rec = kind === "supplier" ? { id, name, kind, visit: [], limit: 0, phone, note, createdAt: Date.now(), by: c.name }
+        : { id, name, phone, kind, limit: 0, note: "", createdAt: Date.now(), by: c.name };
+      delete rec._u;
+      const act = { id: randomId(14), at: Date.now(), kind: old ? "edit" : "add", what: "customer", by: c.name, byRole: c.boss ? "owner" : "editor", source: "pos", customerName: name };
+      await fsCommit(env, b.token, [setW(env, path(t, `customers/${id}`), rec, { stamp: true }), setW(env, path(t, `activity/${act.id}`), act)]);
+      await d1Push(env, t, b.token, [["customers", id, rec]], ctx);
+      return json({ ok: true, customer: { id, name, phone, kind, ...(note && kind === "supplier" ? { note } : {}) } }, 200, cors);
+    }
+
+    if (what === "debt" && M === "POST") {
+      if (!can(c, "debt")) throw new PosError("ما عندك صلاحية ترسل دين.", 403);
+      const { saleId, customerId } = body, amount = Math.round(Number(body.amount));
+      if (!validId(saleId) || !validId(customerId) || !(amount > 0 && amount < 1e10)) throw new PosError("طلب غير صحيح.");
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : baghdadDay();
+      const id = "pos_" + saleId;
+      if (await fsGet(env, b.token, path(t, `txns/${id}`))) return json({ ok: true, id, again: true }, 200, cors);
+      const cust = await oneCustomer(env, t, b.token, customerId);
+      if (!cust || isSup(cust)) throw new PosError("الزبون غير موجود بدفتر الديون.", 404);
+      // A debt sent late (the device was offline) goes through even if the account locked meanwhile: the goods already left.
+      const fresh = !(Number(body.at) > 0) || Date.now() - Number(body.at) < 15 * 60e3;
+      if (fresh) {
+        const [st, rows] = await Promise.all([bookSettings(env, t, b.token), custTxns(env, t, b.token, customerId)]);
+        const L = lockOf(st, cust, rows);
+        if (L && L.locked) throw new PosError("حساب الزبون مقفول بدفتر الديون.", 409, { locked: true });
+      }
+      const now = Date.now(), no = String(body.no || "").slice(0, 20);
+      const txn = { id, customerId, type: "debt", amount, note: String(body.note || "").slice(0, 500), date, createdAt: now, by: c.name, byId: c.uid, source: "pos", saleId };
+      const act = { id: randomId(14), at: now, kind: "add", what: "debt", by: c.name, byRole: c.boss ? "owner" : "editor", source: "pos", customerName: cust.name, amount, detail: `فاتورة كاشير #${no}` };
+      await fsCommit(env, b.token, [setW(env, path(t, `txns/${id}`), txn, { stamp: true }), setW(env, path(t, `activity/${act.id}`), act)]);
+      await d1Push(env, t, b.token, [["txns", id, txn]], ctx);
+      log("info", "pos.debt", { t, uid: c.uid, saleId });
+      return json({ ok: true, id }, 200, cors);
+    }
+
+    if (what === "debt/void" && M === "POST") {
+      if (!can(c, "void")) throw new PosError("إلغاء الفواتير للمدير.", 403);
+      const { saleId, txnId } = body;
+      if (!validId(saleId) || !validId(txnId)) throw new PosError("طلب غير صحيح.");
+      const x = await fsGet(env, b.token, path(t, `txns/${txnId}`));
+      if (!x) return json({ ok: true, gone: true }, 200, cors);
+      if (x.source !== "pos" || x.saleId !== saleId) throw new PosError("هذا الدين مو من فاتورة الكاشير هذي.", 403);
+      const cust = await oneCustomer(env, t, b.token, x.customerId).catch(() => null);
+      const act = { id: randomId(14), at: Date.now(), kind: "delete", what: "debt", by: c.name, byRole: c.boss ? "owner" : "editor", source: "pos", customerName: (cust && cust.name) || "", amount: x.amount, detail: `إلغاء فاتورة كاشير #${String(body.no || "").slice(0, 20)}` };
+      await fsCommit(env, b.token, [delW(env, path(t, `txns/${txnId}`)), setW(env, path(t, `gone/txns_${txnId}`), { c: "txns", id: txnId }, { stamp: true }), setW(env, path(t, `activity/${act.id}`), act)]);
+      await d1Push(env, t, b.token, [["txns", txnId, null]], ctx);
+      return json({ ok: true }, 200, cors);
+    }
+
+    if (what === "unlock" && M === "POST") {
+      if (!can(c, "debt")) throw new PosError("ما عندك صلاحية.", 403);
+      const id = body.customerId;
+      if (!validId(id)) throw new PosError("طلب غير صحيح.");
+      if (!c.boss) {
+        const st = await bookSettings(env, t, b.token), lc = st.lockCode;
+        if (!lc || !lc.hash) throw new PosError("فتح القفل للمدير.", 403);
+        if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "lk:" + c.uid })).success) throw new PosError("محاولات كثيرة. انتظر دقيقة.", 429);
+        if (!sameStr(await lockHash(body.code, lc.salt), lc.hash)) throw new PosError("الرمز غلط.", 401);
+      }
+      const cust = await oneCustomer(env, t, b.token, id);
+      if (!cust || isSup(cust)) throw new PosError("الزبون غير موجود.", 404);
+      const day = baghdadDay(), at = Date.now(), { lockNow, lockAt, _u, ...rest } = cust, rec = { ...rest, lockReset: day, lockResetAt: at };
+      const act = { id: randomId(14), at, kind: "edit", what: "lock", by: c.name, byRole: c.boss ? "owner" : "editor", source: "pos", customerName: cust.name, detail: `فتح قفل حساب ${cust.name}${c.boss ? "" : " بالرمز"}` };
+      await fsCommit(env, b.token, [setW(env, path(t, `customers/${id}`), { lockReset: day, lockResetAt: at, lockNow: null, lockAt: null }, { stamp: true, merge: true }), setW(env, path(t, `activity/${act.id}`), act)]);
+      await d1Push(env, t, b.token, [["customers", id, rec]], ctx);
+      return json({ ok: true }, 200, cors);
+    }
+
+    return json({ error: "Not found" }, 404, cors);
+  } catch (e) {
+    if (e instanceof PosError) {
+      if (/^auth:/.test(e.message)) { log("warn", "pos.auth", { err: e.message }); return json({ error: "تعذّر إنشاء الحساب. حاول مرة ثانية." }, 400, cors); }
+      return json({ error: e.message, ...(e.extra || {}) }, e.status, cors);
+    }
+    throw e;
+  }
+}
