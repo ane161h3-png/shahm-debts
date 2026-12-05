@@ -9,7 +9,7 @@ const open=async(w,h,theme)=>{const c=await b.newContext({viewport:{width:w,heig
 let p=await open(1280,900);
 await p.evaluate(()=>document.querySelector('[data-go="home"]').click());await p.waitForTimeout(1200);
 const tiles=await p.$$eval(".tool-tile",l=>l.map(x=>x.textContent));
-ok(tiles.length===11,"11 tool tiles on home ("+tiles.length+")");
+ok(tiles.length===13,"13 tool tiles (with أسعار اليوم and تغيير بالنسبة) on home ("+tiles.length+")");
 ok(["استلام المواد","جرد المخزن","Excel","بطاقة الكاونتر","مولد الباركود"].every(k=>tiles.some(t=>t.includes(k))),"the tools are all there");
 await p.screenshot({path:"tools-laptop.png"});
 await p.click('.tool-tile[data-go="recv"]');await p.waitForTimeout(1000);
