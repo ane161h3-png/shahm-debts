@@ -4551,7 +4551,7 @@ function restorePreview(text){
   const sups=cs.filter(isSup).length;
   // The cashier's items, sales and stocktakes (in the daily Telegram backup): put back as they are; a full replace leaves other
   // cashier records alone. Shifts stay out: the rules let nobody write a closed shift back.
-  const pos=SHOP?[]:[["products","مادة"],["sales","فاتورة كاشير"],["stocktakes","جرد"]]
+  const pos=SHOP?[]:[["products","مادة"],["productCosts","سعر شراء"],["sales","فاتورة كاشير"],["saleCosts","كلفة فاتورة"],["stocktakes","جرد"]]
     .map(([k,label])=>[k,label,(Array.isArray(d[k])?d[k]:[]).filter(x=>x&&typeof x==="object"&&x.id)]).filter(x=>x[2].length);
   openModal(`<h3>استعادة النسخة</h3>
     <p class="hint">${d.exportedAt?"تاريخ النسخة: "+esc(timeAgo(Date.parse(d.exportedAt))):""}</p>

@@ -1090,12 +1090,117 @@ function readFail(e){console.warn(e);if(e&&e.code==="resource-exhausted"&&!quota
   toast(SHOP?"الكاشير مو جاهز لمحلك بعد. تواصل ويا صاحب البرنامج.":isAdmin()?"قاعدة البيانات رفضت القراءة. انشر قواعد firestore.rules الجديدة من Firebase console.":"ما عندك صلاحية لقراءة بيانات الكاشير. راجع المدير.",7000)}}
 function stopData(){
   unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];if(salesUnsub){salesUnsub();salesUnsub=null}dataOn=false;custOn=custReady=d1All=false;d1Cust.run=(d1Cust.run||0)+1;txnWatch.clear();txnLoaded.clear();
-  posInfo.got=false;S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;S.prices=null;PW.clear();deniedShown=false;renderApprovals();
+  posInfo.got=false;S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;costReset();S.prices=null;PW.clear();deniedShown=false;renderApprovals();
   if(CH.on)chatStop();
+}
+/* ---------- purchase prices (سعر الشراء) ----------
+   Kept apart from the items: productCosts/{pid} {cost,at,by}, and the line costs of a sale in saleCosts/{saleId} {date,at,c[]}.
+   The rules let only the manager (and a cashier account given «يشوف سعر الشراء والربح») read them, so a worker's device never
+   receives a purchase price, whatever the screen shows. Every write of an item or a sale passes through costHook: it takes `cost`
+   off the item (or off each sale line) and, on a device allowed to see it, writes it beside them in the same batch; elsewhere it
+   is dropped. On an allowed device the costs are put back on the items in memory, so the screens read p.cost as before.
+   Items saved before this kept their cost inside the item: the manager's device moves it out the first time it opens. */
+const canCost=()=>isAdmin()||(isStaff()&&can("cost"));
+const PC=new Map(),SC=new Map(),scAsked=new Set();  // pid → cost; saleId → line costs; date ranges already read
+let costHooked=false,costOn=false,costUn=[],costTodayUn=null,costOld=[],costMoving=false;
+function costHook(){
+  if(costHooked||!db)return;costHooked=true;
+  const coll=ref=>{const a=String(ref&&ref.path||"").split("/");return a.length>=2?a[a.length-2]:""};
+  const isFV=v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&typeof v.isEqual==="function";
+  // → [what to write, extra writes [[ref, data, options]]]
+  function split(ref,data){
+    if(!data||typeof data!=="object"||Array.isArray(data))return [data,[]];
+    const c=coll(ref);
+    if(c==="products"&&("cost" in data)){
+      if(isFV(data.cost))return [data,[]];  // FieldValue.delete() moving an old cost out
+      const {cost,...rest}=data,v=Math.max(0,Number(cost)||0);
+      if(!canCost())return [rest,[]];
+      PC.set(ref.id,v);
+      return [rest,[[db.collection(P("productCosts")).doc(ref.id),{cost:v,at:Date.now(),by:S.me?String(S.me.name||""):""},{merge:true}]]];
+    }
+    if(c==="sales"&&Array.isArray(data.items)&&data.items.some(i=>i&&typeof i==="object"&&("cost" in i))){
+      const costs=data.items.map(i=>Number(i&&i.cost)>0?Number(i.cost):0);
+      const items=data.items.map(i=>{if(!i||typeof i!=="object"||!("cost" in i))return i;const {cost,...r}=i;return r});
+      if(!canCost()||!costs.some(x=>x>0))return [{...data,items},[]];
+      SC.set(ref.id,costs);
+      return [{...data,items},[[db.collection(P("saleCosts")).doc(ref.id),{id:ref.id,date:String(data.date||""),at:Number(data.at)||Date.now(),c:costs},undefined]]];
+    }
+    return [data,[]];
+  }
+  const B=Object.getPrototypeOf(db.batch()),D=Object.getPrototypeOf(db.collection("x").doc("y"));
+  const bset=B.set,bupd=B.update,dset=D.set,dupd=D.update;
+  const put=(b,r,v,o)=>o===undefined?bset.call(b,r,v):bset.call(b,r,v,o);
+  const empty=x=>x&&typeof x==="object"&&!Object.keys(x).length;
+  B.set=function(ref,data,opts){const [x,e]=split(ref,data);for(const [r,v,o] of e)put(this,r,v,o);return put(this,ref,x,opts)};
+  B.update=function(ref,data,...more){
+    if(more.length)return bupd.call(this,ref,data,...more);
+    const [x,e]=split(ref,data);for(const [r,v,o] of e)put(this,r,v,o);
+    return empty(x)?this:bupd.call(this,ref,x)};
+  // A single write that carries a cost becomes a batch of the two, so neither lands without the other.
+  D.set=function(data,opts){const [x,e]=split(this,data);
+    if(!e.length)return opts===undefined?dset.call(this,x):dset.call(this,x,opts);
+    const b=db.batch();put(b,this,x,opts);for(const [r,v,o] of e)put(b,r,v,o);return b.commit()};
+  D.update=function(data,...more){
+    if(more.length||typeof data!=="object")return dupd.call(this,data,...more);
+    const [x,e]=split(this,data);
+    if(!e.length)return empty(x)?Promise.resolve():dupd.call(this,x);
+    const b=db.batch();if(!empty(x))bupd.call(b,this,x);for(const [r,v,o] of e)put(b,r,v,o);return b.commit()};
+}
+// The costs onto the items in memory (allowed devices), or off them (anyone else, while old items still carry one).
+function costApply(){
+  if(canCost()){for(const [id,p] of S.products){if(PC.has(id))p.cost=PC.get(id)}}
+  else for(const p of S.products.values())delete p.cost;
+}
+function costWatch(){
+  if(!canCost()||costOn)return;costOn=true;
+  costUn.push(db.collection(P("productCosts")).onSnapshot(s=>{
+    for(const ch of s.docChanges()){if(ch.type==="removed")PC.delete(ch.doc.id);else PC.set(ch.doc.id,Number(ch.doc.data().cost)||0)}
+    S.costReady=true;costApply();costMove();refresh()},e=>{console.warn("costs",e&&e.code);if(e&&e.code==="permission-denied")costRulesMissing()}));
+}
+function costToday(day){
+  if(!canCost())return;if(costTodayUn){costTodayUn();costTodayUn=null}
+  costTodayUn=db.collection(P("saleCosts")).where("date","==",day).onSnapshot(s=>{for(const d of s.docs)SC.set(d.id,d.data().c||[]);if(S.view==="sales"||S.view==="home")refresh("sales")},e=>console.warn("sale costs",e&&e.code));
+}
+function costReset(){costUn.forEach(u=>{try{u()}catch(e){}});costUn=[];if(costTodayUn){costTodayUn();costTodayUn=null}costOn=false;S.costReady=false;PC.clear();SC.clear();scAsked.clear();costOld=[]}
+let costWarned=false;
+function costRulesMissing(){if(costWarned||!isAdmin())return;costWarned=true;toast("أسعار الشراء محتاجة قواعد Firestore الجديدة. انشرها من Firebase console.",7000)}
+// Items that still carry their cost inside them (saved before this change).
+function costLegacy(s){costOld=s.docs.filter(d=>{const x=d.data();return x&&("cost" in x)}).map(d=>[d.id,Number(d.data().cost)||0]);costMove()}
+// The manager's device moves those costs out to productCosts, in batches; a cost already there (newer) wins.
+async function costMove(){
+  if(costMoving||!costOld.length||!S.costReady||!isAdmin()||!canItems()||!navigator.onLine)return;
+  costMoving=true;const list=costOld.slice();costOld=[];
+  try{
+    const FV=firebase.firestore.FieldValue,now=Date.now();
+    for(let i=0;i<list.length;i+=200){const b=db.batch();
+      for(const [id,cost] of list.slice(i,i+200)){
+        if(!PC.has(id)&&cost>0)b.set(db.collection(P("productCosts")).doc(id),{cost,at:now,by:"نقل"},{merge:true});
+        b.update(db.collection(P("products")).doc(id),{cost:FV.delete()})}
+      await b.commit()}
+    console.info("costs moved",list.length);
+  }catch(e){console.warn("cost move",e);if(e&&e.code==="permission-denied")costRulesMissing()}
+  costMoving=false;
+}
+// A sale line with its purchase price: from the line itself (sales before this change) or from saleCosts.
+function lineCost(s,i,ix){
+  if(!i||i.cost>0)return i;const c=SC.get(s.id);
+  return c&&c[ix]>0?{...i,cost:c[ix]}:i;
+}
+// Reads the line costs of the sales in a report once per date range (today's come live).
+function costsFor(list){
+  if(!canCost()||!list.length)return;
+  const miss=list.filter(s=>s.date&&s.date!==S.day&&!SC.has(s.id)&&(s.items||[]).some(i=>!(i.cost>0)));if(!miss.length)return;
+  const ds=miss.map(s=>s.date).sort(),a=ds[0],b=ds[ds.length-1],key=a+"_"+b;if(scAsked.has(key))return;scAsked.add(key);
+  db.collection(P("saleCosts")).where("date",">=",a).where("date","<=",b).get().then(q=>{
+    for(const d of q.docs)SC.set(d.id,d.data().c||[]);
+    for(const s of miss)if(!SC.has(s.id))SC.set(s.id,[]);
+    if(q.size)refresh("sales")}).catch(e=>{scAsked.delete(key);console.warn("sale costs",e&&e.code)});
 }
 function startData(){
   if(dataOn)return;dataOn=true;
-  unsubs.push(db.collection(P("products")).onSnapshot(s=>{priceWatch(s);S.products=new Map(s.docs.map(d=>[d.id,d.data()]));S.ready.p=true;refresh()},readFail));
+  costHook();
+  unsubs.push(db.collection(P("products")).onSnapshot(s=>{priceWatch(s);S.products=new Map(s.docs.map(d=>[d.id,d.data()]));costLegacy(s);costApply();S.ready.p=true;refresh()},readFail));
+  costWatch();
   if(isStaff())posInfo();
   else unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
   // Cashier settings (the dollar rate) live next to the debt book's settings, in their own document.
@@ -1248,6 +1353,7 @@ function watchToday(){
   const day=todayISO();if(salesUnsub&&S.day===day)return;
   if(salesUnsub)salesUnsub();S.day=day;S.sales=new Map();S.ready.s=false;
   salesUnsub=db.collection(P("sales")).where("date","==",day).onSnapshot(s=>{S.sales=new Map(s.docs.map(d=>[d.id,d.data()]));S.ready.s=true;refresh("sales")},readFail);
+  costToday(day);
 }
 setInterval(()=>{if(dataOn&&todayISO()!==S.day){watchToday();refresh()}},60000);
 
@@ -2849,13 +2955,14 @@ function summarize(list){
   const ok=list.filter(s=>s.status!=="void");
   const sum=k=>ok.reduce((a,s)=>a+(Number(s[k])||0),0);
   const items=new Map(),who=new Map(),byCat=new Map(),days=new Map();let cost=0,costed=0,uncosted=0;
+  costsFor(ok);
   for(const s of ok){
     let sp=0;
-    for(const i of s.items||[]){const k=i.pid||("c:"+i.name);const x=items.get(k)||{name:i.name,unit:baseUnitName(i),qty:0,total:0,profit:0,costed:true};
+    (s.items||[]).forEach((i,ix)=>{i=lineCost(s,i,ix);const k=i.pid||("c:"+i.name);const x=items.get(k)||{name:i.name,unit:baseUnitName(i),qty:0,total:0,profit:0,costed:true};
       const base=(Number(i.qty)||0)*(Number(i.n)||1);x.qty+=base;x.total+=Number(i.total)||0;
       if(i.cost>0){const c=i.cost*(Number(i.qty)||0);cost+=c;costed+=Number(i.total)||0;x.profit+=(Number(i.total)||0)-c;sp+=(Number(i.total)||0)-c}
       else{uncosted+=Number(i.total)||0;x.costed=false}
-      items.set(k,x);byCat.set(i.cat||"بدون صنف",(byCat.get(i.cat||"بدون صنف")||0)+(Number(i.total)||0))}
+      items.set(k,x);byCat.set(i.cat||"بدون صنف",(byCat.get(i.cat||"بدون صنف")||0)+(Number(i.total)||0))});
     sp-=Number(s.discount)||0;
     const w=who.get(s.by||"؟")||{n:0,v:0};w.n++;w.v+=s.total;who.set(s.by||"؟",w);
     const d=days.get(s.date)||{n:0,v:0,profit:0};d.n++;d.v+=s.total;d.profit+=sp;days.set(s.date,d);
@@ -3324,7 +3431,7 @@ function productForm(p,ex){
         <div class="field"><label for="pCode">الباركود</label><div class="tool-row"><input id="pCode" data-code data-next="pPrice" inputmode="numeric" style="direction:ltr;text-align:right" value="${esc(p.barcode||"")}" placeholder="اختياري">${canScan()?`<button class="icon-btn" type="button" id="pScan" aria-label="مسح بالكاميرا">${I.scan}</button>`:""}<button class="btn sm" type="button" id="pGen" title="باركود خاص بالمحل للمادة اللي ما عليها باركود">ولّد</button></div></div></div>
       <div class="row3"><div class="field"><label for="pPrice">سعر المفرد (${CUR})</label><input id="pPrice" class="big" inputmode="numeric" value="${p.price!==""&&p.price!=null?fmt(p.price):""}" placeholder="0"></div>
         <div class="field"><label for="pW">سعر الجملة</label><input id="pW" class="big" inputmode="numeric" value="${p.wprice>0?fmt(p.wprice):""}" placeholder="اختياري"></div>
-        <div class="field"><label for="pCost">سعر الشراء</label><input id="pCost" class="big" inputmode="decimal" value="${p.cost>0?fmt(p.cost):""}" placeholder="للربح"></div></div>
+        <div class="field"${canCost()?"":" hidden"}><label for="pCost">سعر الشراء</label><input id="pCost" class="big" inputmode="decimal" value="${p.cost>0?fmt(p.cost):""}" placeholder="للربح"></div></div>
       <label class="check"><input type="checkbox" id="pWeighed" ${isWeighed(p)?"checked":""}> تنباع بالوزن (السعر للكيلو، والكاشير يكتب الوزن أو المبلغ)</label>
       <div class="field" id="pPluF"><label for="pPlu">رقمها بالميزان (PLU)</label><input id="pPlu" inputmode="numeric" maxlength="6" style="direction:ltr;text-align:right;max-width:200px" value="${esc(p.plu||"")}" placeholder="اختياري">
         <span class="help">${scaleCfg().on?"نفس الرقم اللي مسجل لهاي المادة بميزان الملصقات، حتى ينقرا ملصقها بالسكانر.":"لميزان الملصقات. فعّل «باركود الميزان» من قائمة الحساب ← الطابعة والميزان."}</span></div>
@@ -4048,7 +4155,7 @@ function priceForm(p){
     <form id="qf" class="field" style="gap:12px" novalidate>
       <div class="field"><label for="qCode">الباركود</label><div class="tool-row"><input id="qCode" data-code inputmode="numeric" style="direction:ltr;text-align:right" value="${esc(p.barcode||"")}" placeholder="${wg?"ما يحتاج للمواد اللي تنباع بالوزن":"امسحه بالسكانر أو الكاميرا"}"${codeOk?"":" autofocus"}>${canScan()?`<button class="icon-btn" type="button" id="qScan" aria-label="مسح بالكاميرا">${I.scan}</button>`:""}</div></div>
       <div class="row2"><div class="field"><label for="qPrice">${wg?"سعر بيع الكيلو":"سعر البيع للمفرد"} (${CUR})</label><input id="qPrice" class="big" inputmode="numeric" value="${p.price>0?fmt(p.price):""}" placeholder="0"${codeOk?" autofocus":""}></div>
-        <div class="field"><label for="qCost">سعر الشراء</label><input id="qCost" class="big" inputmode="decimal" value="${p.cost>0?fmt(p.cost):""}" placeholder="اختياري"></div></div>
+        <div class="field"${canCost()?"":" hidden"}><label for="qCost">سعر الشراء</label><input id="qCost" class="big" inputmode="decimal" value="${p.cost>0?fmt(p.cost):""}" placeholder="اختياري"></div></div>
       <span class="help" id="qHelp"></span>
       ${picFieldHtml("qPic")}
       <p class="err" id="qErr"></p>
@@ -4089,7 +4196,7 @@ function restockForm(p){
     <form id="rf" class="field" style="gap:12px" novalidate>
       ${packs.length?`<div class="seg" role="group" aria-label="الوحدة">${[null,...packs].map(k=>`<button type="button" data-unit="${esc(k?k.name:"")}" aria-pressed="${(unit?unit.name:"")===(k?k.name:"")}">${esc(k?`${k.name} (${qtyText(k.n)})`:baseUnit(p))}</button>`).join("")}</div>`:""}
       <div class="row2"><div class="field"><label for="rQ">الكمية</label><input id="rQ" class="big" inputmode="decimal" placeholder="0"></div>
-        <div class="field"><label for="rC" id="rCl">سعر الشراء للوحدة (اختياري)</label><input id="rC" class="big" inputmode="decimal" placeholder="${p.cost>0?fmt(Math.round(p.cost*(unit?unit.n:1))):""}"></div></div>
+        <div class="field"${canCost()?"":" hidden"}><label for="rC" id="rCl">سعر الشراء للوحدة (اختياري)</label><input id="rC" class="big" inputmode="decimal" placeholder="${p.cost>0?fmt(Math.round(p.cost*(unit?unit.n:1))):""}"></div></div>
       <div class="field"><label for="rE">تاريخ انتهاء هاي الكمية (اختياري)</label><input id="rE" type="date"></div>
       <p class="hint" id="rSum"></p><p class="err" id="rErr"></p>
       <div class="foot"><button class="btn primary" type="submit">إضافة للمخزن</button><button class="btn" type="button" data-close>رجوع</button></div>
@@ -4519,7 +4626,7 @@ function saveReceipt(note){
   const rec={id,at:now,date:todayISO(),by:S.me.name,byId:S.me.id,supId:s?s.id:"",sup:s?s.name:"",supPhone:s?s.phone||"":"",note,n:t.n,cost:t.cost,
     ...(S.rv.inv?{inv:S.rv.inv}:{}),...(S.rv.invTotal?{invTotal:S.rv.invTotal}:{}),
     items:t.rows.map(r=>({pid:r.p.id,name:r.p.name,unit:r.u.name||baseUnit(r.p),n:r.u.n,q:r.l.q,add:r.add,base:baseUnit(r.p),c:r.l.c>0?r.l.c:null}))};
-  const a=activityDoc("add","stock",{detail:`استلام ${t.n} مادة${s?` من ${s.name}`:""}${t.cost?` بشراء ${fmt(t.cost)}`:""}`});
+  const a=activityDoc("add","stock",{detail:`استلام ${t.n} مادة${s?` من ${s.name}`:""}`});
   const chunks=[];for(let i=0;i<writes.length;i+=450)chunks.push(writes.slice(i,i+450));
   chunks.forEach((ch,ci)=>{const b=db.batch();for(const [ref,patch] of ch)b.update(ref,patch);
     if(ci===chunks.length-1)b.set(db.collection(P("activity")).doc(a.id),a);b.commit().catch(writeFail)});
@@ -5444,8 +5551,8 @@ function linkPanel(){
 function confirmText(b,t){if(b.dataset.sure)return true;b.dataset.sure="1";b.textContent=t;return false}
 /* ---------- cashier accounts: setup and «إدارة العمال» ---------- */
 // What the manager can turn on or off for each worker (the rest of posStaff.perms is for later features and keeps its default).
-const PERM_UI=[["sell","البيع"],["debt","البيع بالدين وإرسال الدين"],["newCustomer","إضافة زبون جديد"],["balance","يشوف رصيد الزبون"],["items","يدير المواد والأسعار"],["reports","الرئيسية والإحصائيات"],["chat","المحادثة الداخلية"]];
-const PERM_DEF={sell:true,debt:true,newCustomer:true,balance:false,items:false,reports:false,chat:true};
+const PERM_UI=[["sell","البيع"],["debt","البيع بالدين وإرسال الدين"],["newCustomer","إضافة زبون جديد"],["balance","يشوف رصيد الزبون"],["items","يدير المواد والأسعار"],["reports","الرئيسية والإحصائيات"],["chat","المحادثة الداخلية"],["cost","يشوف سعر الشراء والربح"]];
+const PERM_DEF={sell:true,debt:true,newCustomer:true,balance:false,items:false,reports:false,chat:true,cost:false};
 const newPin=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000+a[0]%900000)};
 const POS_URL="https://shahm-debts.app/pos/";
 function credText(name,user,pin){return `${shopName()} · الكاشير\nالعامل: ${name}\nالرابط: ${POS_URL}\nاسم المستخدم: ${user}\nالرمز: ${pin}`}

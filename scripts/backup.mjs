@@ -557,17 +557,19 @@ async function main() {
   const light = mode === "daily" && !friday, from = bizDayStart(reportDay(new Date()));
   const opt = p => p.catch(e => (console.warn("Skipping:", e.message), []));
   const part = (coll, field) => light ? opt(readSince(token, coll, field, from)) : readOptional(token, coll);
-  const [customers, txns, activity, settings, sales, products, shifts, stocktakes] = await Promise.all([
+  const [customers, txns, activity, settings, sales, products, shifts, stocktakes, productCosts, saleCosts] = await Promise.all([
     book ? book.customers : readAll(token, "customers"), book ? book.txns : readAll(token, "txns"),
     light ? readSince(token, "activity", "at", from) : readAll(token, "activity"), readDoc(token, "settings/main"),
     part("sales", "at"), readOptional(token, "products"), part("shifts", "closedAt"), part("stocktakes", "at"),
+    // Purchase prices live apart from the items (only the manager reads them in the cashier).
+    readOptional(token, "productCosts"), part("saleCosts", "at"),
   ]);
   const now = new Date();
   // Files are named after the working day they close (the 2 AM run closes yesterday's day).
   const day = reportDay(now);
   const shop = settings.shopName || "ماركت الشهم";
   const slug = shop.replace(/\s+/g, "-");
-  const backup = { app: "shahm-debts", version: 3, exportedAt: now.toISOString(), source: "daily-telegram", settings, customers, txns, accounts: [], activity, products, sales, shifts, stocktakes };
+  const backup = { app: "shahm-debts", version: 3, exportedAt: now.toISOString(), source: "daily-telegram", settings, customers, txns, accounts: [], activity, products, sales, shifts, stocktakes, productCosts, saleCosts };
   const backupJson = JSON.stringify(backup);
   const chat = env("TELEGRAM_CHAT_ID");
   // Read the file back before sending it: same accounts, same transactions, same check number.

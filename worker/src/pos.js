@@ -37,8 +37,8 @@ import { handleDb, schema, retry, validTenant, validId, readsHere, access } from
 import { log } from "./log.js";
 
 export const POS_DOMAIN = "pos.shahm-debts.app";
-export const PERMS = ["sell", "hold", "debt", "balance", "newCustomer", "shortages", "chat", "priceAsk", "discount", "void", "items", "reports"];
-export const DEFAULT_PERMS = { sell: true, hold: true, debt: true, balance: false, newCustomer: true, shortages: true, chat: true, priceAsk: true, discount: false, void: false, items: false, reports: false };
+export const PERMS = ["sell", "hold", "debt", "balance", "newCustomer", "shortages", "chat", "priceAsk", "discount", "void", "items", "reports", "cost"];
+export const DEFAULT_PERMS = { sell: true, hold: true, debt: true, balance: false, newCustomer: true, shortages: true, chat: true, priceAsk: true, discount: false, void: false, items: false, reports: false, cost: false };
 const ITER = 30000;
 const MAX_FAILS = 5, LOCK_MS = 5 * 60e3;
 
