@@ -33,7 +33,7 @@ await w.fill("#q","شاي");await w.waitForTimeout(600);await w.click('[data-add
 await w.screenshot({path:"poschat-fab.png"});
 await w.click("#chFab");await w.waitForTimeout(800);
 ok(await w.isVisible("#chBox"),"chat drawer opens");
-const rooms=await w.textContent("#chRooms");ok(rooms.includes("الفريق")&&rooms.includes("المدير"),"worker sees the team room and a private room with the manager");
+const rooms=await w.textContent("#chRooms");ok(rooms.includes("العامة")&&rooms.includes("المدير")&&rooms.includes("الأسعار")&&rooms.includes("التعاميم"),"worker sees the team room and a private room with the manager");
 await w.fill("#chText","السلام عليكم، وصلت الشحنة");await w.press("#chText","Enter");await w.waitForTimeout(1500);
 ok((await w.textContent("#chMsgs")).includes("وصلت الشحنة"),"message shows in the team room");
 const team=await query("msgs",`/chat/team`);
