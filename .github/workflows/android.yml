@@ -71,6 +71,9 @@ jobs:
             # Camera for scanning barcodes.
             sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.CAMERA" />#' $M
             grep -c CAMERA $M
+            # Microphone for the voice notes in the team chat.
+            sed -i 's#<uses-permission android:name="android.permission.CAMERA" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' $M
+            grep -c RECORD_AUDIO $M
           fi
       - name: Set version
         run: |

@@ -9,6 +9,7 @@ const ctx=await b.newContext({viewport:{width:1280,height:860},locale:"ar-IQ",se
 const p=await ctx.newPage();p.on("pageerror",x=>{bad++;console.log("PAGEERR",x.message)});
 const reqs=[];p.on("request",r=>{const u=r.url();if(u.includes(":5077/db/"))reqs.push(u.replace(/.*\/db\//,""))});
 await p.goto(U+"pos/");await p.waitForTimeout(2500);
+await p.click("#sBook");await p.waitForSelector("#lUser");
 await p.fill("#lUser","admin");await p.fill("#lPw","123456");await p.click("#lGo");await p.waitForTimeout(5000);
 ok(await p.isVisible("#app"),"cashier opens");
 await p.click('.brand[data-go="sell"]').catch(()=>{});await p.waitForTimeout(800);

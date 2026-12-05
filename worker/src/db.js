@@ -169,7 +169,7 @@ export function editAllowed(c, d, old, now = Date.now()) {
 const readOn = (env, tenant) => { const l = String(env.D1_READ || "").split(",").map(x => x.trim()); return l.includes("all") || l.includes(tenant); };
 // Listed in D1_READ and filled: a shop listed (through "all") before any of its devices ran a full check keeps reading
 // Firestore until one has, so nobody ever opens a half-copied book. A new shop's first check (nothing to copy) fills it.
-const readsHere = async (env, tenant) => {
+export const readsHere = async (env, tenant) => {
   if (!readOn(env, tenant)) return false;
   if (tenant === "main" || SEEDED.has(tenant)) return true;
   const yes = !!(await retry(() => env.DB.prepare("SELECT 1 AS x FROM books WHERE t = ?").bind(tenant).first("x")));

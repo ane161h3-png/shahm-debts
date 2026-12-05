@@ -15,12 +15,33 @@ service cloud.firestore {
     // account, and no longer the owner, manages the shops; without it the owner does, as before. Nobody else is either.
     function adminUid() { return exists(ownerDoc()) ? get(ownerDoc()).data.get('admin', '') : ''; }
     function isAdmin() { return signedIn() && (adminUid() != '' ? adminUid() == request.auth.uid : isOwner()); }
-    function hasProf() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function hasProf() { return signedIn() && !posEmail() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
     function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function active() { return isOwner() || (hasProf() && prof().status == 'active'); }
     function writer() { return isOwner() || (active() && prof().role == 'editor'); }
     // An editor the owner trusted with the items (users/{uid}.items, set only by the owner) manages items and prices.
     function itemsMgr() { return isOwner() || (active() && prof().role == 'editor' && prof().get('items', false) == true); }
+
+    // ---------- Cashier accounts (web/pos/, worker/src/pos.js) ----------
+    // The manager makes them inside the cashier: Firebase accounts under @pos.shahm-debts.app, each with a profile
+    // posStaff/{uid} (status active|disabled, role owner|staff, perms). They never count as debt-book accounts (hasProf),
+    // so customers, txns, photos, users and the rest stay closed to them; the server's bridge sends their debts.
+    function posEmail() { return signedIn() && request.auth.token.get('email', '') is string
+      && request.auth.token.get('email', '').lower().matches('.*@pos[.]shahm-debts[.]app$'); }
+    function posPath() { return /databases/$(database)/documents/posStaff/$(request.auth.uid); }
+    function posMe() { return posEmail() && exists(posPath()) && get(posPath()).data.status == 'active'; }
+    function posBoss() { return posMe() && get(posPath()).data.role == 'owner'; }
+    function posCan(k) { return posMe() && (get(posPath()).data.role == 'owner' || get(posPath()).data.get('perms', {}).get(k, false) == true); }
+    // Debt-book accounts keep opening the cashier until the manager turns that off (settings/pos.legacyLogin == false).
+    function posSetPath() { return /databases/$(database)/documents/settings/pos; }
+    function legacyOk() { return isOwner() || !exists(posSetPath()) || get(posSetPath()).data.get('legacyLogin', true) != false; }
+    // The cashier's collections: debt-book accounts as before (while allowed), or a cashier account by its perms.
+    function rReader() { return (active() && legacyOk()) || posMe(); }
+    function rWriter() { return (writer() && legacyOk()) || posCan('sell'); }
+    function rItems() { return (itemsMgr() && legacyOk()) || posCan('items'); }
+    function rBoss() { return isOwner() || posBoss(); }
+    // A cashier account signs what it writes with its own uid.
+    function posSigned() { return !posEmail() || d().get('byId', '') == request.auth.uid; }
 
     // Shape checks on what the apps write. The owner is exempt (restoring a backup writes old records as they are);
     // everyone else can only write records the apps themselves would write.
@@ -63,13 +84,15 @@ service cloud.firestore {
     }
     match /activity/{id} {
       allow read: if active();
-      allow create: if isOwner() || (d().id == id && selfSigned(d()) && (writer() || (active() && d().kind == 'remind')));
+      allow create: if isOwner() || (d().id == id && selfSigned(d()) && (writer() || (active() && d().kind == 'remind')))
+        || (posMe() && d().id == id && d().get('source', '') == 'pos' && d().by == get(posPath()).data.name
+          && d().at is number && d().at < request.time.toMillis() + 86400000);
       allow update, delete: if isOwner();
     }
     match /settings/{id}  {
       // The panel's account reads only settings/owner, to know it is the panel's account.
-      allow read: if active() || (id == 'owner' && signedIn() && resource.data.get('admin', '') == request.auth.uid);
-      allow write: if isOwner() && (id != 'owner' || (request.resource != null && request.resource.data.uid is string));
+      allow read: if active() || (id == 'owner' && signedIn() && resource.data.get('admin', '') == request.auth.uid) || (id == 'pos' && posMe());
+      allow write: if (isOwner() && (id != 'owner' || (request.resource != null && request.resource.data.uid is string))) || (id == 'pos' && posBoss());
     }
     // Readable only once these rules are published: rules-v2 lets the owner change e-mail, rules-v3 lets the app read only
     // what changed (it needs the gone notes below), rules-v4 opens the cashier for shops.
@@ -88,21 +111,21 @@ service cloud.firestore {
     // Cashier (web/pos/): the owner (and an editor given «يدير المواد») manages items and prices; editors sell;
     // only the owner cancels a sale. A sale lowers the stock of what it sold, so editors may change the stock field.
     match /products/{id}  {
-      allow read: if active();
-      allow write: if itemsMgr();
-      allow update: if writer() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']) && d().stock is number;
+      allow read: if rReader();
+      allow write: if rItems();
+      allow update: if rWriter() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']) && d().stock is number;
     }
     // One small photo per item (id = the item's id): everyone signed in sees them, whoever manages the items changes them.
     match /itemPhotos/{id} {
-      allow read: if active();
-      allow create, update: if itemsMgr() && (isOwner() || imageOk(d().data));
-      allow delete: if itemsMgr();
+      allow read: if rReader();
+      allow create, update: if rItems() && (rBoss() || imageOk(d().data));
+      allow delete: if rItems();
     }
     // An editor's sale with a discount needs a discount the owner approved for exactly this invoice total,
     // and the same write marks that approval used, so it cannot be spent twice.
     function apPath(aid) { return /databases/$(database)/documents/approvals/$(aid); }
     function discountOk(d) {
-      return !('discount' in d) || d.discount == 0 || isOwner() || (('approvalId' in d) && d.approvalId is string
+      return !('discount' in d) || d.discount == 0 || rBoss() || (('approvalId' in d) && d.approvalId is string
         && exists(apPath(d.approvalId))
         && get(apPath(d.approvalId)).data.status == 'approved'
         && get(apPath(d.approvalId)).data.byId == request.auth.uid
@@ -111,55 +134,98 @@ service cloud.firestore {
         && getAfter(apPath(d.approvalId)).data.status == 'used');
     }
     match /sales/{id} {
-      allow read: if active();
-      allow create: if writer() && discountOk(request.resource.data) && (isOwner() || (d().id == id && d().status == 'done'
+      allow read: if rReader();
+      allow create: if rWriter() && posSigned() && discountOk(request.resource.data) && (rBoss() || (d().id == id && d().status == 'done'
         && d().date is string && d().date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d().total is number && d().total >= 0));
-      allow update, delete: if isOwner();
+      // A cashier worker marks whether the server sent the debt of their own sale to the debt book.
+      allow update: if rBoss() || (posMe() && resource.data.get('byId', '') == request.auth.uid
+        && d().diff(resource.data).affectedKeys().hasOnly(['debtStatus', 'debtErr']));
+      allow delete: if rBoss();
     }
     // Discount requests: an editor asks, the owner approves or refuses; the editor can only withdraw a pending
     // request or mark an approved one used by a sale.
     match /approvals/{id} {
-      allow read: if active();
-      allow create: if writer() && request.resource.data.byId == request.auth.uid && request.resource.data.status == 'pending';
-      allow update: if isOwner() || (writer() && resource.data.byId == request.auth.uid
+      allow read: if rReader();
+      allow create: if rWriter() && request.resource.data.byId == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if rBoss() || (rWriter() && resource.data.byId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'saleId', 'usedAt'])
         && ((resource.data.status == 'pending' && request.resource.data.status == 'cancelled')
           || (resource.data.status == 'approved' && request.resource.data.status == 'used')));
-      allow delete: if isOwner();
+      allow delete: if rBoss();
     }
     // Shifts: whoever sells opens and closes them (the next cashier may close someone else's shift, under their own
     // name); how it was opened never changes, and a closed shift is final (only the owner can delete one).
     match /shifts/{id} {
-      allow read: if active();
-      allow create: if writer() && d().status == 'open' && (isOwner() || d().openedById == request.auth.uid);
-      allow update: if writer() && resource.data.status == 'open' && (isOwner() || (
+      allow read: if rReader();
+      allow create: if rWriter() && d().status == 'open' && (rBoss() || d().openedById == request.auth.uid);
+      allow update: if rWriter() && resource.data.status == 'open' && (rBoss() || (
         d().diff(resource.data).affectedKeys().hasOnly(['noSale', 'status', 'closedAt', 'closedBy', 'closedById', 'counted', 'expected',
           'diff', 'note', 'z', 'usdExpected', 'usdCounted', 'usdDiff'])
         && (d().status == 'open' || (d().status == 'closed' && d().closedById == request.auth.uid))));
-      allow delete: if isOwner();
+      allow delete: if rBoss();
     }
     // Stocktakes: whoever manages the items saves a count of the shelves; everyone who can read the cashier can see the record.
     match /stocktakes/{id} {
-      allow read: if active();
-      allow create: if itemsMgr();
-      allow update, delete: if isOwner();
+      allow read: if rReader();
+      allow create: if rItems();
+      allow update, delete: if rBoss();
     }
     // Deliveries received (استلام المواد): the items, quantities and purchase prices, with the supplier.
     match /receipts/{id} {
-      allow read: if active();
-      allow create: if itemsMgr();
-      allow update, delete: if isOwner();
+      allow read: if rReader();
+      allow create: if rItems();
+      allow update, delete: if rBoss();
     }
     // Price changes: whoever changes a price records it under their own account; the record is never edited.
     match /prices/{id} {
-      allow read: if active();
-      allow create: if writer() && request.resource.data.byId == request.auth.uid;
+      allow read: if rReader();
+      allow create: if rWriter() && request.resource.data.byId == request.auth.uid;
+      allow delete: if rBoss();
+    }
+    // Internal chat (كاشير): the team room plus one private room per worker (its id is the worker's uid) with the manager.
+    // Price enquiries and approval requests are messages whose answer only the manager writes.
+    function chatOk(room) { return posMe() && (room == 'team' || room == request.auth.uid || posBoss()); }
+    function chatNew(room, id) {
+      return chatOk(room) && posCan('chat') && d().id == id && d().by == request.auth.uid && d().byName == get(posPath()).data.name
+        && d().at is number && d().at < request.time.toMillis() + 600000 && d().type in ['text', 'image', 'voice', 'price', 'approval']
+        && d().get('text', '') is string && d().get('text', '').size() <= 2000
+        && !('answer' in d().get('price', {})) && d().get('approval', {}).get('status', 'pending') == 'pending';
+    }
+    function chatEdit(room, boss) {
+      return chatOk(room) && ((boss && d().diff(resource.data).affectedKeys().hasOnly(['price', 'approval']))
+        || (resource.data.by == request.auth.uid && resource.data.type == 'approval' && resource.data.approval.status == 'pending'
+          && d().diff(resource.data).affectedKeys().hasOnly(['approval']) && d().approval.status == 'cancelled'));
+    }
+    function chatFile(room) {
+      return chatOk(room) && posCan('chat') && d().by == request.auth.uid && d().keys().hasOnly(['id', 'room', 'by', 'at', 'data', 'kind'])
+        && d().data is string && d().data.size() < 1048000
+        && d().data.matches('^data:(image/(jpeg|webp|png)|audio/(webm|ogg|mp4|mpeg|aac)(;codecs=[a-z0-9.]+)?);base64,[A-Za-z0-9+/=]+$');
+    }
+    match /chat/{room}/msgs/{id} {
+      allow read: if chatOk(room);
+      allow create: if chatNew(room, id);
+      allow update: if chatEdit(room, posBoss());
+      allow delete: if posBoss();
+    }
+    match /chatFiles/{id} {
+      allow read: if chatOk(resource.data.room);
+      allow create: if d().id == id && chatFile(d().room);
+      allow delete: if posBoss();
+    }
+    // What each one last read, per room (for the unread count).
+    match /chatReads/{uid} {
+      allow read, write: if posMe() && request.auth.uid == uid;
+    }
+    // Cashier accounts' profiles: the server writes them for the manager; each worker reads their own.
+    match /posStaff/{uid} {
+      allow read: if isOwner() || posBoss() || (posEmail() && request.auth.uid == uid);
+      allow create, update: if isOwner() || posBoss();
       allow delete: if isOwner();
     }
     match /users/{uid} {
       allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
       // Signing up here: not an account that belongs to another shop.
-      allow create: if isOwner() || (signedIn() && request.auth.uid == uid && !exists(memberPath(uid)) && signUpOk(uid));
+      allow create: if isOwner() || (signedIn() && !posEmail() && request.auth.uid == uid && !exists(memberPath(uid)) && signUpOk(uid));
       allow update: if isOwner() || selfPhone(uid);
       allow delete: if isOwner();
     }
@@ -177,7 +243,7 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
     function loginOk(p) {
-      return signedIn() && p.matches('^[0-9]{10,15}$') && d().keys().hasOnly(['email', 'uid', 'at'])
+      return signedIn() && !posEmail() && p.matches('^[0-9]{10,15}$') && d().keys().hasOnly(['email', 'uid', 'at'])
         && d().uid == request.auth.uid && d().email == request.auth.token.email && d().at is number;
     }
     // Signing up: a pending viewer with only the fields the sign-up form writes.
@@ -204,7 +270,7 @@ service cloud.firestore {
     function trialDays() { return exists(/databases/$(database)/documents/meta/trial) ? get(/databases/$(database)/documents/meta/trial).data.days : 0; }
     function trialOk(until) { return trialDays() > 0 && until is number && until > request.time.toMillis()
       && until <= request.time.toMillis() + trialDays() * 86400000 + 3600000; }
-    function sOwner(s) { return signedIn() && request.auth.uid == s; }
+    function sOwner(s) { return signedIn() && !posEmail() && request.auth.uid == s; }
     function sProfPath(s) { return /databases/$(database)/documents/shops/$(s)/users/$(request.auth.uid); }
     function sProf(s) { return get(sProfPath(s)).data; }
     function sMember(s) { return signedIn() && exists(sProfPath(s)) && sProf(s).status == 'active'; }
@@ -214,13 +280,21 @@ service cloud.firestore {
     // The cashier (web/pos/) of a shop opens only once this app's owner turned it on for that shop (shops/{s}.pos), and closes
     // with the shop. Inside it the same people do the same things as at the root: the shop's owner is the owner there.
     function posOn(s) { return shopOn(s) && get(shopPath(s)).data.get('pos', false) == true; }
-    function pReader(s) { return posOn(s) && (sOwner(s) || sMember(s)); }
-    function pWriter(s) { return posOn(s) && (sOwner(s) || (sMember(s) && sProf(s).role == 'editor')); }
-    function pItems(s) { return posOn(s) && (sOwner(s) || (sMember(s) && sProf(s).role == 'editor' && sProf(s).get('items', false) == true)); }
-    function pBoss(s) { return posOn(s) && sOwner(s); }
+    // A shop's cashier accounts (shops/{s}/posStaff/{uid}), and its debt-book workers while its owner allows it, as at the root.
+    function sPosPath(s) { return /databases/$(database)/documents/shops/$(s)/posStaff/$(request.auth.uid); }
+    function sPosMe(s) { return posEmail() && exists(sPosPath(s)) && get(sPosPath(s)).data.status == 'active'; }
+    function sPosBoss(s) { return sPosMe(s) && get(sPosPath(s)).data.role == 'owner'; }
+    function sChatOk(s, room) { return posOn(s) && sPosMe(s) && (room == 'team' || room == request.auth.uid || sPosBoss(s)); }
+    function sPosCan(s, k) { return sPosMe(s) && (get(sPosPath(s)).data.role == 'owner' || get(sPosPath(s)).data.get('perms', {}).get(k, false) == true); }
+    function sPosSet(s) { return /databases/$(database)/documents/shops/$(s)/settings/pos; }
+    function sLegacyOk(s) { return sOwner(s) || !exists(sPosSet(s)) || get(sPosSet(s)).data.get('legacyLogin', true) != false; }
+    function pReader(s) { return posOn(s) && (((sOwner(s) || sMember(s)) && sLegacyOk(s)) || sPosMe(s)); }
+    function pWriter(s) { return posOn(s) && (((sOwner(s) || (sMember(s) && sProf(s).role == 'editor')) && sLegacyOk(s)) || sPosCan(s, 'sell')); }
+    function pItems(s) { return posOn(s) && (((sOwner(s) || (sMember(s) && sProf(s).role == 'editor' && sProf(s).get('items', false) == true)) && sLegacyOk(s)) || sPosCan(s, 'items')); }
+    function pBoss(s) { return posOn(s) && (sOwner(s) || (sPosMe(s) && get(sPosPath(s)).data.role == 'owner')); }
     function sApPath(s, aid) { return /databases/$(database)/documents/shops/$(s)/approvals/$(aid); }
     function sDiscountOk(s, d) {
-      return !('discount' in d) || d.discount == 0 || sOwner(s) || (('approvalId' in d) && d.approvalId is string
+      return !('discount' in d) || d.discount == 0 || pBoss(s) || (('approvalId' in d) && d.approvalId is string
         && exists(sApPath(s, d.approvalId))
         && get(sApPath(s, d.approvalId)).data.status == 'approved'
         && get(sApPath(s, d.approvalId)).data.byId == request.auth.uid
@@ -232,11 +306,11 @@ service cloud.firestore {
 
     match /memberOf/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
-      allow create: if signedIn() && request.auth.uid == uid && d().keys().hasOnly(['shop', 'at'])
+      allow create: if signedIn() && !posEmail() && request.auth.uid == uid && d().keys().hasOnly(['shop', 'at'])
         && str(d().shop, 128) && d().shop.size() > 0 && d().at is number;
     }
     match /shops/{s} {
-      allow get: if isAdmin() || sOwner(s) || (signedIn() && exists(sProfPath(s)));
+      allow get: if isAdmin() || sOwner(s) || (signedIn() && exists(sProfPath(s))) || (posEmail() && exists(sPosPath(s)));
       allow list: if isAdmin();
       // A new shop waits for this owner (pending), or opens by itself for the free trial this owner set in meta/trial,
       // never longer than that: its end (until) is checked against the server clock.
@@ -271,7 +345,9 @@ service cloud.firestore {
       }
       match /activity/{id} {
         allow read: if sReader(s);
-        allow create: if sBoss(s) || (sReader(s) && d().id == id && sSigned(s, d()) && (sWriter(s) || d().kind == 'remind'));
+        allow create: if sBoss(s) || (sReader(s) && d().id == id && sSigned(s, d()) && (sWriter(s) || d().kind == 'remind'))
+          || (sPosMe(s) && posOn(s) && d().id == id && d().get('source', '') == 'pos' && d().by == get(sPosPath(s)).data.name
+            && d().at is number && d().at < request.time.toMillis() + 86400000);
         allow update, delete: if sBoss(s);
       }
       match /gone/{id} {
@@ -279,8 +355,8 @@ service cloud.firestore {
         allow create, update: if sWriter(s) && goneOk(id);
       }
       match /settings/{id} {
-        allow read: if sReader(s);
-        allow write: if sBoss(s) && (id == 'main' || (id == 'pos' && posOn(s)));
+        allow read: if sReader(s) || (id == 'pos' && sPosMe(s) && posOn(s));
+        allow write: if (sBoss(s) && (id == 'main' || (id == 'pos' && posOn(s)))) || (id == 'pos' && pBoss(s));
       }
       // Its cashier: the same collections and checks as the root cashier above.
       match /products/{id} {
@@ -290,14 +366,16 @@ service cloud.firestore {
       }
       match /itemPhotos/{id} {
         allow read: if pReader(s);
-        allow create, update: if pItems(s) && (sOwner(s) || imageOk(d().data));
+        allow create, update: if pItems(s) && (pBoss(s) || imageOk(d().data));
         allow delete: if pItems(s);
       }
       match /sales/{id} {
         allow read: if pReader(s);
-        allow create: if pWriter(s) && sDiscountOk(s, request.resource.data) && (sOwner(s) || (d().id == id && d().status == 'done'
+        allow create: if pWriter(s) && posSigned() && sDiscountOk(s, request.resource.data) && (pBoss(s) || (d().id == id && d().status == 'done'
           && d().date is string && d().date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d().total is number && d().total >= 0));
-        allow update, delete: if pBoss(s);
+        allow update: if pBoss(s) || (sPosMe(s) && posOn(s) && resource.data.get('byId', '') == request.auth.uid
+          && d().diff(resource.data).affectedKeys().hasOnly(['debtStatus', 'debtErr']));
+        allow delete: if pBoss(s);
       }
       match /approvals/{id} {
         allow read: if pReader(s);
@@ -310,8 +388,8 @@ service cloud.firestore {
       }
       match /shifts/{id} {
         allow read: if pReader(s);
-        allow create: if pWriter(s) && d().status == 'open' && (sOwner(s) || d().openedById == request.auth.uid);
-        allow update: if pWriter(s) && resource.data.status == 'open' && (sOwner(s) || (
+        allow create: if pWriter(s) && d().status == 'open' && (pBoss(s) || d().openedById == request.auth.uid);
+        allow update: if pWriter(s) && resource.data.status == 'open' && (pBoss(s) || (
           d().diff(resource.data).affectedKeys().hasOnly(['noSale', 'status', 'closedAt', 'closedBy', 'closedById', 'counted', 'expected',
             'diff', 'note', 'z', 'usdExpected', 'usdCounted', 'usdDiff'])
           && (d().status == 'open' || (d().status == 'closed' && d().closedById == request.auth.uid))));
@@ -331,6 +409,33 @@ service cloud.firestore {
         allow read: if pReader(s);
         allow create: if pWriter(s) && request.resource.data.byId == request.auth.uid;
         allow delete: if pBoss(s);
+      }
+      // Internal chat, as at the root.
+      match /chat/{room}/msgs/{id} {
+        allow read: if sChatOk(s, room);
+        allow create: if sChatOk(s, room) && sPosCan(s, 'chat') && d().id == id && d().by == request.auth.uid
+          && d().byName == get(sPosPath(s)).data.name && d().at is number && d().at < request.time.toMillis() + 600000
+          && d().type in ['text', 'image', 'voice', 'price', 'approval'] && d().get('text', '') is string && d().get('text', '').size() <= 2000
+          && !('answer' in d().get('price', {})) && d().get('approval', {}).get('status', 'pending') == 'pending';
+        allow update: if sChatOk(s, room) && ((sPosBoss(s) && d().diff(resource.data).affectedKeys().hasOnly(['price', 'approval']))
+          || (resource.data.by == request.auth.uid && resource.data.type == 'approval' && resource.data.approval.status == 'pending'
+            && d().diff(resource.data).affectedKeys().hasOnly(['approval']) && d().approval.status == 'cancelled'));
+        allow delete: if sPosBoss(s);
+      }
+      match /chatFiles/{id} {
+        allow read: if sChatOk(s, resource.data.room);
+        allow create: if d().id == id && sChatOk(s, d().room) && sPosCan(s, 'chat') && d().by == request.auth.uid
+          && d().keys().hasOnly(['id', 'room', 'by', 'at', 'data', 'kind']) && d().data is string && d().data.size() < 1048000
+          && d().data.matches('^data:(image/(jpeg|webp|png)|audio/(webm|ogg|mp4|mpeg|aac)(;codecs=[a-z0-9.]+)?);base64,[A-Za-z0-9+/=]+$');
+        allow delete: if sPosBoss(s);
+      }
+      match /chatReads/{uid} {
+        allow read, write: if sPosMe(s) && request.auth.uid == uid;
+      }
+      match /posStaff/{uid} {
+        allow read: if pBoss(s) || (posEmail() && request.auth.uid == uid);
+        allow create, update: if pBoss(s);
+        allow delete: if sBoss(s);
       }
       // Its workers: the shop's owner makes their accounts (or approves one that asks), as at the root.
       match /users/{uid} {

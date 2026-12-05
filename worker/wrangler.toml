@@ -68,6 +68,13 @@ name = "LOG_LIMIT"
 namespace_id = "1008"
 simple = { limit = 20, period = 60 }
 
+# Cashier logins (src/pos.js): at most 20 sign-in tries a minute per address, and unlock-code tries per worker; five
+# wrong PINs in a row also hold that username for 5 minutes.
+[[ratelimits]]
+name = "POS_LIMIT"
+namespace_id = "1009"
+simple = { limit = 20, period = 60 }
+
 # Keep the worker's logs (JSON lines from src/log.js) in Cloudflare: Workers & Pages > shahm-ai > Logs. Free plan: 200,000 a day, 3 days kept.
 [observability]
 enabled = true
@@ -142,6 +149,11 @@ simple = { limit = 30, period = 60 }
 [[env.staging.ratelimits]]
 name = "LOG_LIMIT"
 namespace_id = "2008"
+simple = { limit = 20, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "POS_LIMIT"
+namespace_id = "2009"
 simple = { limit = 20, period = 60 }
 
 [[env.staging.durable_objects.bindings]]

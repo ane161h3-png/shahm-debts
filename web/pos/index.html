@@ -618,6 +618,72 @@ s.was{color:var(--muted);font-weight:500;font-size:12px}
 .menu{display:flex;flex-direction:column;gap:6px}
 .menu .btn{justify-content:flex-start}
 .toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:30;font-size:14px;box-shadow:var(--shadow);max-width:calc(100% - 32px);display:flex;align-items:center;gap:10px}
+/* ---------- internal chat (floating button + drawer; the invoice underneath stays as it is) ---------- */
+.ch-fab{position:fixed;inset-inline-end:16px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:12;width:54px;height:54px;border-radius:50%;border:0;background:var(--navy);color:var(--navy-ink);box-shadow:var(--shadow-fab);display:grid;place-items:center;cursor:pointer}
+.ch-fab svg{width:26px;height:26px}
+.ch-fab .badge{position:absolute;top:-4px;inset-inline-start:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--debt);color:var(--paper);font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--paper)}
+.ch-fab .badge[hidden]{display:none}
+.ch-fab.ping{animation:chPing .9s var(--ease-pop,ease) 2}
+@keyframes chPing{0%,100%{transform:scale(1)}40%{transform:scale(1.14)}}
+@media (max-width:700px){.ch-fab{bottom:calc(228px + env(safe-area-inset-bottom,0px));width:50px;height:50px}}
+body.npad-on .ch-fab,body.show-cart .ch-fab,body.side-open .ch-fab,body.ch-open .ch-fab{display:none}
+.ch-box{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(400px,100%);z-index:18;background:var(--bg);border-inline-start:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.22);display:flex;flex-direction:column}
+.ch-box[hidden]{display:none}
+@media (max-width:620px){.ch-box{top:auto;height:92dvh;width:100%;border-radius:18px 18px 0 0;border-inline-start:0}}
+.ch-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--navy);color:var(--navy-ink)}
+.ch-hd .ch-tt{flex:1;min-width:0}.ch-hd b{font-family:var(--f-display);font-size:17px;display:block}.ch-hd small{color:var(--navy-muted);font-size:12.5px}
+.ch-ic{width:40px;height:40px;flex:none;border-radius:50%;border:0;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.ch-ic svg{width:22px;height:22px}
+.ch-hd .ch-ic:hover{background:var(--navy-2)}
+.ch-rooms{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--paper);scrollbar-width:none}
+.ch-rooms button{flex:none;border:1px solid var(--line);background:var(--paper-2);color:var(--ink);border-radius:99px;padding:6px 12px;font-family:var(--f-display);font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.ch-rooms button svg{width:16px;height:16px;flex:none}
+.ch-rooms button{white-space:nowrap}
+.ch-rooms button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ch-rooms .n{background:var(--debt);color:var(--paper);border-radius:99px;font-size:11.5px;padding:0 6px;line-height:18px}
+.ch-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.ch-msgs .empty{margin:auto;color:var(--muted);text-align:center;font-size:14px}
+.ch-m{max-width:84%;align-self:flex-end;background:var(--paper);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:7px 11px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:5px}
+.ch-m.mine{align-self:flex-start;background:var(--accent-soft);border-color:transparent;border-radius:14px 14px 4px 14px}
+.ch-m.card{max-width:92%;width:92%}
+.ch-m p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55}
+.ch-who{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.ch-who b{color:var(--ink);font-size:12.5px}
+.ch-who time{margin-inline-start:auto}
+.ch-role{background:var(--paper-2);border:1px solid var(--line);border-radius:99px;padding:0 7px;font-size:11px;line-height:17px}
+.ch-role.boss{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.ch-img{border:0;padding:0;background:var(--paper-2);border-radius:10px;overflow:hidden;cursor:zoom-in;min-height:90px;display:block}
+.ch-img img{display:block;max-width:100%;max-height:260px;border-radius:10px}
+.ch-voice{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:6px 12px 6px 8px;cursor:pointer;font-family:var(--f-display);font-weight:700}
+.ch-voice svg{width:20px;height:20px;color:var(--accent)}
+.ch-voice.on{border-color:var(--accent);background:var(--accent-soft)}
+.ch-q{display:flex;align-items:center;gap:6px;font-family:var(--f-display);color:var(--accent)}.ch-q svg{width:18px;height:18px}
+.ch-q.apv{color:var(--warn)}
+.ch-qn b{font-size:16px}.ch-qn span{margin-inline-start:8px;color:var(--muted);font-size:13px}
+.ch-m small{color:var(--muted);font-size:12.5px}
+.ch-ans{background:var(--paid-soft);color:var(--paid);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.ch-ans b{font-family:var(--f-display);font-size:24px}
+.ch-ans small{color:inherit;opacity:.85}
+.ch-acts{display:flex;gap:6px;flex-wrap:wrap}
+.ch-acts .btn{flex:1 1 auto}
+.ch-acts input{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:var(--r-ctl);padding:8px 10px;font-size:16px;background:var(--paper);color:var(--ink)}
+.ch-in{display:flex;align-items:flex-end;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--paper)}
+.ch-in textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);border-radius:20px;padding:9px 14px;font:inherit;font-size:15px;max-height:120px;background:var(--paper-2);color:var(--ink)}
+.ch-in .ch-ic{color:var(--muted)}
+.ch-in .send{background:var(--accent);color:var(--accent-ink)}
+.ch-in .mic{background:var(--navy);color:var(--navy-ink);touch-action:none;user-select:none;-webkit-user-select:none}
+.ch-in .mic.rec{background:var(--debt);animation:chPing 1s ease infinite}
+.ch-rec{flex:1;align-self:center;color:var(--debt);font-weight:700;font-size:14px}
+.ch-rec small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.ch-pop{position:absolute;bottom:calc(64px + env(safe-area-inset-bottom,0px));inset-inline-start:8px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:2}
+.ch-pop[hidden]{display:none}
+.ch-pop button{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer;font-family:var(--f-display);font-weight:700;text-align:start}
+.ch-pop button:hover{background:var(--accent-soft)}
+.ch-pop svg{width:20px;height:20px;color:var(--accent)}
+.ch-full{display:block;max-width:100%;max-height:75vh;margin:0 auto;border-radius:12px}
+.ch-pv{display:block;max-width:100%;max-height:180px;border-radius:10px}
+.ch-radio{display:flex;flex-direction:column;gap:6px}
+.ch-radio label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);padding:10px 12px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -660,6 +726,23 @@ const THEME_KEY="shahm-theme",CART_KEY="shahm-pos-cart",COUNT_KEY="shahm-pos-cou
 const ROLE_LABEL={owner:"المدير",editor:"محرر",viewer:"مشاهد"};
 const DOMAIN="shahm-debts.app",OWNER_USER="admin";
 const emailOf=u=>u+"@"+DOMAIN;
+/* Cashier accounts (worker/src/pos.js): the manager makes each worker's username and PIN inside the cashier. They sign in to
+   Firebase as <id>@pos.shahm-debts.app with a password only the server knows, have a profile posStaff/{uid} (role owner|staff,
+   status, perms), and can't open the debt book: its customers and debts reach the cashier only through the server (/pos/*). */
+const POS_DOMAIN="pos.shahm-debts.app",POS_T_KEY="shahm-pos-tenant",KICK_KEY="shahm-pos-kick";
+const isPosAcc=e=>String(e||"").toLowerCase().endsWith("@"+POS_DOMAIN);
+const isStaff=()=>!!(S.me&&S.me.pos);
+// What a cashier account may do (its manager may do everything); debt-book accounts keep what their role gives them.
+const can=k=>!!S.me&&(!S.me.pos||S.me.role==="owner"||!!(S.me.perms&&S.me.perms[k]===true));
+async function posApi(path,body,opt){opt=opt||{};
+  if(!window.AI_URL)throw Object.assign(new Error("السيرفر مو مربوط بعد."),{status:0});
+  const h={"Content-Type":"application/json"};if(!opt.noAuth&&auth&&auth.currentUser)h.Authorization="Bearer "+await auth.currentUser.getIdToken();
+  let r;try{r=await fetch(window.AI_URL.replace(/\/$/,"")+"/pos/"+path,{method:body?"POST":"GET",headers:h,...(body?{body:JSON.stringify(body)}:{})})}
+  catch(e){throw Object.assign(new Error("لا يوجد اتصال بالإنترنت."),{status:0})}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||"تعذّر الاتصال بالسيرفر."),{status:r.status,data:j});
+  return j;
+}
 // Same logins as the debt book (web/index.html): an account may have moved to a real e-mail; the username still works
 // on a device that has seen it (shared localStorage), and the owner is the uid in settings/owner.
 const isFakeEmail=e=>(e||"").endsWith("@"+DOMAIN);
@@ -735,10 +818,10 @@ const MARKET_CATS=["مواد غذائية","رز وطحين وسكر","زيوت 
 const cats=()=>{const base=Array.isArray(S.settings.categories)&&S.settings.categories.length?S.settings.categories:DEFAULT_CATS;
   return [...new Set([...base,...MARKET_CATS,...[...S.products.values()].map(p=>p.category).filter(Boolean)])]};
 const isAdmin=()=>S.me&&S.me.role==="owner";
-const canSell=()=>S.me&&(S.me.role==="owner"||S.me.role==="editor");
+const canSell=()=>!!S.me&&(S.me.role==="owner"||S.me.role==="editor")&&can("sell");
 // The owner can trust an editor with the items and prices («يدير المواد», users/{uid}.items, set only by the owner): that
 // editor gets the items tab (add, edit, prices, photos, receiving, stocktake) but nothing else of the owner's.
-const canItems=()=>isAdmin()||!!(S.me&&S.me.role==="editor"&&S.me.items);
+const canItems=()=>isAdmin()||!!(S.me&&S.me.role==="editor"&&(S.me.pos?can("items"):S.me.items));
 const isSup=c=>c&&c.kind==="supplier";
 const qtyText=q=>Number.isInteger(q)?String(q):String(Math.round(q*1000)/1000);
 const waNumber=p=>{let d=normDigits(p).replace(/\D/g,"");if(!d)return "";if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("0"))d="964"+d.slice(1);else if(d.length===10&&d.startsWith("7"))d="964"+d;return d};
@@ -757,7 +840,15 @@ function custScore(c,q){
   return matchScore(c.name,q,(c.note||"")+" "+(c.aliases||[]).join(" "));
 }
 // null until that customer's records have loaded (watchTxns starts loading them).
-function balanceOf(id){watchTxns(id);if(!txnLoaded.has(id))return null;let b=0;for(const t of S.txns.values())if(t.customerId===id)b+=t.type==="debt"?Number(t.amount)||0:-(Number(t.amount)||0);return b}
+// A cashier account gets a customer's lock state (and balance, with «يشوف الرصيد») from the server, kept half a minute.
+const posAcc=new Map(),posAccBusy=new Set();
+function posAccount(id){
+  const h=posAcc.get(id);if(h&&Date.now()-h.at<30e3)return h;
+  if(id&&!posAccBusy.has(id)&&can("debt")){posAccBusy.add(id);
+    posApi("customer?id="+encodeURIComponent(id)).then(r=>{posAcc.set(id,{...r,at:Date.now()});refresh("cust")})
+      .catch(e=>{posAcc.set(id,{lock:null,at:Date.now(),err:e.message});refresh("cust")}).finally(()=>posAccBusy.delete(id))}
+  return h||null}
+function balanceOf(id){if(isStaff()){const h=posAccount(id);return h&&typeof h.bal==="number"?h.bal:null}watchTxns(id);if(!txnLoaded.has(id))return null;let b=0;for(const t of S.txns.values())if(t.customerId===id)b+=t.type==="debt"?Number(t.amount)||0:-(Number(t.amount)||0);return b}
 const I={
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg>',
@@ -798,7 +889,14 @@ Object.assign(I,{
   pause:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
   bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
-  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/></svg>'
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.5 2.4 3.5 5.2"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4 3 11l7 2.5L12.5 21z"/><path d="m20 4-10 9.5"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>',
+  image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>'
 });
 function toast(msg,ms){
   document.querySelectorAll(".toast").forEach(t=>t.remove());
@@ -824,7 +922,7 @@ function openModal(html,onMount,cls){
 }
 function closeModal(){padHide(true);if(modalCleanup){const f=modalCleanup;modalCleanup=null;try{f()}catch(e){}}$("#modalRoot").innerHTML=""}
 const modalOpen=()=>!!$("#modalRoot").innerHTML;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(modalOpen())closeModal();else document.body.classList.remove("show-cart")}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(modalOpen())closeModal();else if(CH.open)chatClose();else document.body.classList.remove("show-cart")}});
 
 /* ---------- writes ---------- */
 function writeFail(e){console.warn(e);toast(e&&e.code==="permission-denied"?"ما عندك صلاحية لهذا العمل، أو قواعد قاعدة البيانات ما انشرت بعد.":"تعذّر الحفظ. تحقق من الإنترنت وحاول مرة ثانية.",4500)}
@@ -843,8 +941,38 @@ function authMsg(e){const c=(e&&e.code)||"";
   if(c==="auth/network-request-failed")return "لا يوجد اتصال بالإنترنت.";
   return "صار خطأ: "+(c||(e&&e.message)||"غير معروف");
 }
+// The cashier's own sign-in: the username and PIN the manager gave. No sign-up here: the manager adds workers inside the cashier.
 function showLogin(msg){
-  gateCard({sub:"نفس حسابك بدفتر الديون",body:`
+  // Why the last account was signed out (frozen, deleted): kept for this tab until the next sign-in, past the page reload.
+  if(!msg)try{msg=sessionStorage.getItem(KICK_KEY)||""}catch(e){}
+  gateCard({sub:"ادخل باسم المستخدم والرمز اللي أعطاك ياهم المدير",body:`
+    ${msg?`<div class="banner bad">${esc(msg)}</div>`:""}
+    <form id="sf" class="field" style="gap:12px" novalidate>
+      <div class="field"><label for="sUser">اسم المستخدم</label><input id="sUser" autocomplete="username" autocapitalize="none" spellcheck="false" style="direction:ltr;text-align:right"></div>
+      <div class="field"><label for="sPin">الرمز</label><div class="pw"><input id="sPin" type="password" inputmode="numeric" autocomplete="current-password"><button type="button" data-showpw="sPin">إظهار</button></div></div>
+      <p class="err" id="sErr"></p>
+      <button class="btn primary block" type="submit" id="sGo">دخول</button>
+    </form>
+    <div class="gate-foot">نسيت الرمز؟ المدير يغيّره لك من «إدارة العمال».</div>
+    <div class="gate-foot"><a href="#" id="sBook">صاحب الدفتر؟ ادخل بحساب دفتر الديون</a></div>`,
+  mount:g=>{
+    g.querySelectorAll("[data-showpw]").forEach(b=>b.addEventListener("click",()=>{const i=document.getElementById(b.dataset.showpw);const s=i.type==="password";i.type=s?"text":"password";b.textContent=s?"إخفاء":"إظهار"}));
+    g.querySelector("#sBook").onclick=e=>{e.preventDefault();showBookLogin()};
+    g.querySelector("#sf").addEventListener("submit",async e=>{
+      e.preventDefault();const u=normDigits($("#sUser").value).trim().toLowerCase(),p=normDigits($("#sPin").value);const err=$("#sErr"),btn=$("#sGo");
+      if(!u||!p){err.textContent="اكتب اسم المستخدم والرمز.";return}
+      if(!/^[a-z0-9_.]{3,30}$/.test(u)){err.textContent="اسم المستخدم أو الرمز غير صحيح.";return}
+      btn.disabled=true;btn.textContent="جارِ الدخول…";err.textContent="";try{sessionStorage.removeItem(KICK_KEY)}catch(x){}
+      try{const r=await posApi("login",{username:u,pin:p},{noAuth:true});
+        try{localStorage.setItem(POS_T_KEY+":"+r.uid,r.tenant)}catch(x){}
+        await auth.signInWithEmailAndPassword(r.email,r.password)}
+      catch(x){err.textContent=x&&x.code?authMsg(x):(x&&x.message)||"تعذّر الدخول.";btn.disabled=false;btn.textContent="دخول"}
+    });
+    setTimeout(()=>$("#sUser")&&$("#sUser").focus(),30);
+  }});
+}
+function showBookLogin(msg){
+  gateCard({sub:"دخول صاحب الدفتر بحساب دفتر الديون",body:`
     ${msg?`<div class="banner bad">${esc(msg)}</div>`:""}
     <form id="lf" class="field" style="gap:12px" novalidate>
       <div class="field"><label for="lUser">رقم الهاتف أو اسم المستخدم أو الإيميل</label><input id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" style="direction:ltr;text-align:right"></div>
@@ -853,8 +981,9 @@ function showLogin(msg){
       <button class="btn primary block" type="submit" id="lGo">دخول</button>
     </form>
     <div class="gate-foot"><a href="${DEBTS_URL}#forgot">نسيت كلمة المرور؟</a></div>
-    <div class="gate-foot">ما عندك حساب؟ سوّيه من <a href="${DEBTS_URL}">دفتر الديون</a> والمدير يفعّله.</div>`,
+    <div class="gate-foot"><a href="#" id="lStaff">رجوع لدخول العمال</a></div>`,
   mount:g=>{
+    g.querySelector("#lStaff").onclick=e=>{e.preventDefault();showLogin()};
     g.querySelectorAll("[data-showpw]").forEach(b=>b.addEventListener("click",()=>{const i=document.getElementById(b.dataset.showpw);const s=i.type==="password";i.type=s?"text":"password";b.textContent=s?"إخفاء":"إظهار"}));
     g.querySelector("#lf").addEventListener("submit",async e=>{
       e.preventDefault();const raw=normDigits($("#lUser").value).trim().toLowerCase(),u=/^[+\d\s()-]+$/.test(raw)&&raw.replace(/\D/g,"").length>=10?phoneId(raw):raw,p=$("#lPw").value;const err=$("#lErr"),btn=$("#lGo");
@@ -897,14 +1026,19 @@ function readFail(e){console.warn(e);if(e&&e.code==="resource-exhausted"&&!quota
 function stopData(){
   unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];if(salesUnsub){salesUnsub();salesUnsub=null}dataOn=false;custOn=custReady=d1All=false;d1Cust.run=(d1Cust.run||0)+1;txnWatch.clear();txnLoaded.clear();
   S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;S.prices=null;PW.clear();deniedShown=false;renderApprovals();
+  if(CH.on)chatStop();
 }
 function startData(){
   if(dataOn)return;dataOn=true;
   unsubs.push(db.collection(P("products")).onSnapshot(s=>{priceWatch(s);S.products=new Map(s.docs.map(d=>[d.id,d.data()]));S.ready.p=true;refresh()},readFail));
-  unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
+  if(isStaff())posInfo();
+  else unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
   // Cashier settings (the dollar rate) live next to the debt book's settings, in their own document.
   watchPrices();
-  unsubs.push(db.doc(P("settings/pos")).onSnapshot(s=>{S.pos=s.exists?{...s.data()}:{};refresh()},readFail));
+  unsubs.push(db.doc(P("settings/pos")).onSnapshot(s=>{S.pos=s.exists?{...s.data()}:{};
+    // The manager turned off debt-book logins in the cashier: only the book's owner still gets in that way.
+    if(S.me&&!isStaff()&&!S.isOwner&&S.pos.legacyLogin===false){stopData();S.me=null;showWaiting("الدخول للكاشير صار بحسابات الكاشير. اطلب اسم مستخدم ورمز من المدير، واطلع وادخل بيهم.","warn");return}
+    refresh()},readFail));
   // The open shift (if any), for everyone; pending discount requests, for the owner.
   unsubs.push(db.collection(P("shifts")).where("status","==","open").onSnapshot(s=>{
     S.shift=s.docs.map(d=>d.data()).sort((a,b)=>b.openedAt-a.openedAt)[0]||null;S.ready.sh=true;refresh()},e=>{S.ready.sh=true;readFail(e)}));
@@ -912,12 +1046,22 @@ function startData(){
     S.approvals=new Map(s.docs.map(d=>[d.id,d.data()]));renderApprovals()},readFail));
   watchToday();
   renderUnsent();setTimeout(()=>unsentRetry(false),3000);d1Later(4000);
+  if(isStaff())setTimeout(debtFlush,2500);
+}
+// The shop's details the cashier shows (name, address, categories, debt message), from the server for cashier accounts.
+const INFO_KEY="shahm-pos-info";
+function posInfo(){
+  try{const c=JSON.parse(localStorage.getItem(TK(INFO_KEY))||"null");if(c)S.settings=c}catch(e){}
+  posApi("info").then(x=>{const st={...x,lockCode:x.hasLockCode?{server:true}:null};S.settings=st;try{localStorage.setItem(TK(INFO_KEY),JSON.stringify(st))}catch(e){}
+    if(S.me&&S.isOwner&&x.ownerName&&!S.me.name)S.me.name=x.ownerName;refresh()}).catch(e=>console.warn("pos info",e&&e.message));
 }
 /* Customers load only when needed (a sale on credit, suppliers, a receipt), and debt records only for the customer in hand.
    Reading every customer and every record on each open was most of the daily free Firestore reads. */
 let custOn=false,custReady=false,d1All=false;const txnWatch=new Set(),txnLoaded=new Set();
 function needCust(){
   if(custOn||!dataOn)return;custOn=true;
+  if(isStaff()){posApi("customers").then(r=>{if(!dataOn)return;S.customers=new Map((r.customers||[]).map(c=>[c.id,c]));custReady=true;refresh("cust")})
+    .catch(e=>{custOn=false;toast(e.message,5000)});return}
   const fs=()=>unsubs.push(db.collection(P("customers")).onSnapshot(s=>{S.customers=new Map(s.docs.map(d=>[d.id,d.data()]));custReady=true;refresh("cust")},e=>{custOn=false;readFail(e)}));
   if(!window.AI_URL||!auth.currentUser){fs();return}
   d1Cust().then(on=>{if(!on&&dataOn&&custOn&&!d1All)fs()},()=>{if(dataOn&&custOn&&!d1All)fs()});
@@ -1006,14 +1150,16 @@ async function lockHash(code,salt){
 }
 let lockTries=0,lockWait=0;
 // undefined while the customer's records are still loading.
-function custLock(c){const cc=S.customers.get(c.id)||c,n=lockDaysOf(cc);if(!cc.lockNow&&!n&&!limitOf(cc)&&!monthLock())return null;if(balanceOf(c.id)==null)return cc.lockNow?lockOf(cc,[],0):undefined;
+function custLock(c){if(isStaff()){const h=posAccount(c.id);return h?h.lock||null:undefined}const cc=S.customers.get(c.id)||c,n=lockDaysOf(cc);if(!cc.lockNow&&!n&&!limitOf(cc)&&!monthLock())return null;if(balanceOf(c.id)==null)return cc.lockNow?lockOf(cc,[],0):undefined;
   return lockOf(cc,[...S.txns.values()].filter(t=>t.customerId===c.id).sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0))),n)}
 function unlockCust(c,how){
+  if(isStaff()){posApi("unlock",{customerId:c.id}).then(()=>{posAcc.delete(c.id);toast("انفتح حساب "+c.name);refresh("cust")}).catch(e=>toast(e.message,5000));return}
   const day=todayISO(),at=Date.now(),{lockNow,lockAt,...rest}=S.customers.get(c.id)||c;S.customers.set(c.id,{...rest,lockReset:day,lockResetAt:at});d1Queue("customers",c.id,{...rest,lockReset:day,lockResetAt:at});
   try{db.collection(P("customers")).doc(c.id).set(stamped({lockReset:day,lockResetAt:at,lockNow:firebase.firestore.FieldValue.delete(),lockAt:firebase.firestore.FieldValue.delete()}),{merge:true}).catch(writeFail)}catch(e){writeFail(e)}
   log("edit","lock",{customerName:c.name,detail:`فتح قفل حساب ${c.name}${how?" "+how:""}`});toast("انفتح حساب "+c.name);
 }
 function watchTxns(id){
+  if(isStaff())return;
   if(d1All&&id){txnLoaded.add(id);return}
   if(!id||txnWatch.has(id)||!dataOn)return;txnWatch.add(id);
   unsubs.push(db.collection(P("txns")).where("customerId","==",id).onSnapshot(s=>{
@@ -1208,12 +1354,13 @@ function setWhole(v){
 }
 
 /* ---------- shell ---------- */
-const NAV=()=>[["home","الرئيسية",I.home],["sell","البيع",I.cart],["sales","المبيعات",I.chart],...(canItems()?[["products","المواد",I.box]]:[])];
+const NAV=()=>[...(can("reports")?[["home","الرئيسية",I.home]]:[]),["sell","البيع",I.cart],["sales","المبيعات",I.chart],...(canItems()?[["products","المواد",I.box]]:[])];
 function showApp(){$("#gate").hidden=true;$("#gate").innerHTML="";$("#app").hidden=false;render()}
 function go(v){S.view=v;S.rvPend=null;S.rvNewName=null;document.body.classList.remove("show-cart");if(v==="sales"&&!S.repDay)S.repDay=todayISO();render();window.scrollTo(0,0)}
 function render(){
   if(!S.me||$("#app").hidden)return;
   if((S.view==="products"||S.view==="count"||S.view==="recv")&&!canItems())S.view="sell";
+  if(S.view==="home"&&!can("reports"))S.view="sell";
   renderHeader();
   const v=$("#view");
   if(render.last!==S.view){render.last=S.view;if(motionOn()){v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")}}
@@ -1838,7 +1985,7 @@ function checkout(resume){
         needCust();
         if(st.cust){const c=S.customers.get(st.cust.id)||st.cust;const bal=balanceOf(c.id),debt=t.total-(st.mode==="part"?st.cashPart:0);
           const over=bal!=null&&Number(c.limit)>0&&bal+debt>Number(c.limit);const L=custLock(c),lc=S.settings.lockCode;
-          box.innerHTML=`<div class="picked"><span class="avatar">${initial(c.name)}</span><div class="m"><b>${esc(c.name)}</b><span>${bal==null?"جارِ قراءة رصيده…":`رصيده الحالي <span class="num">${fmt(bal)}</span> ← يصير <span class="num">${fmt(bal+Math.max(0,debt))}</span> ${CUR}`}</span></div><button class="btn sm" type="button" id="coChg">تغيير</button></div>
+          box.innerHTML=`<div class="picked"><span class="avatar">${initial(c.name)}</span><div class="m"><b>${esc(c.name)}</b><span>${bal==null?(isStaff()&&!can("balance")?"":"جارِ قراءة رصيده…"):`رصيده الحالي <span class="num">${fmt(bal)}</span> ← يصير <span class="num">${fmt(bal+Math.max(0,debt))}</span> ${CUR}`}</span></div><button class="btn sm" type="button" id="coChg">تغيير</button></div>
             ${over?`<div class="banner warn" style="margin-top:8px">ينتبه: يتجاوز سقف الدين (<span class="num">${fmt(c.limit)}</span> ${CUR}).</div>`:""}
             ${L&&L.locked?`<div class="banner bad" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"><span><i class="lk">${I.lock}</i> <b>الحساب مقفول:</b> ${L.manual?`قفله المدير من ${esc(dayName(L.since))}. ما ينكتب عليه دين حتى يسدد كامل أو ينفتح`:L.month?`ما سدد حساب الشهر الماضي (باقي منه <span class="num">${fmt(L.owe)}</span>). ما ينكتب عليه دين حتى يسدد الباقي${S.isOwner||lc?"":"، أو يفتحه المدير"}`:L.limit?`تجاوز حد الدين (<span class="num">${fmt(L.lim)}</span>) من ${esc(dayName(L.since))}. ما ينكتب عليه دين حتى يسدد الحساب كامل${S.isOwner||lc?"":"، أو يفتحه المدير"}`:`عليه دين من ${esc(dayName(L.since))} وما تسدد كامل خلال <b class="num">${L.n}</b> يوم. ما ينكتب عليه دين حتى يسدد${S.isOwner||lc?"":"، أو يفتحه المدير"}`}.</span>
               ${S.isOwner?`<button class="btn sm" type="button" id="coUnlock" style="align-self:flex-start">فتح القفل</button>`:lc?`<div style="display:flex;gap:8px"><input id="coLk" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="رمز الفتح" aria-label="رمز الفتح" style="flex:1;min-width:0;direction:ltr;text-align:right"><button class="btn sm" type="button" id="coUnlock">فتح</button></div><span id="coLkErr"></span>`:""}</div>`:""}`;
@@ -1847,6 +1994,7 @@ function checkout(resume){
             if(S.isOwner){unlockCust(c,"");drawCust();return}
             const er=box.querySelector("#coLkErr");if(Date.now()<lockWait){er.textContent="محاولات كثيرة. انتظر دقيقة.";return}
             const v=box.querySelector("#coLk").value;if(!normDigits(v).trim()){er.textContent="اكتب الرمز.";return}
+            if(isStaff()){try{await posApi("unlock",{customerId:c.id,code:v});lockTries=0;posAcc.delete(c.id);toast("انفتح حساب "+c.name);drawCust()}catch(x){er.textContent=x.message}return}
             let ok=false;try{ok=await lockHash(v,lc.salt)===lc.hash}catch(x){}
             if(ok){lockTries=0;unlockCust(c,"بالرمز");drawCust();return}
             if(++lockTries>=5){lockTries=0;lockWait=Date.now()+60000}
@@ -1860,7 +2008,7 @@ function checkout(resume){
           const arr=[...S.customers.values()].filter(c=>!isSup(c)).map(c=>({c,s:custScore(c,q.value)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.c.name.localeCompare(b.c.name,"ar")).slice(0,40);
           // The balance shows once a customer is picked: reading every listed customer's records would cost too many reads.
           list.innerHTML=arr.map(({c})=>`<li><button type="button" data-cid="${esc(c.id)}"><span>${esc(c.name)}</span>${c.phone?`<span class="hint num" dir="ltr">${esc(c.phone)}</span>`:""}</button></li>`).join("")
-            +(q.value.trim()?`<li><button type="button" class="new" data-newc="1">+ زبون جديد: ${esc(q.value.trim())}</button></li>`:"")
+            +(q.value.trim()&&can("newCustomer")?`<li><button type="button" class="new" data-newc="1">+ زبون جديد: ${esc(q.value.trim())}</button></li>`:"")
             +(!arr.length&&!q.value.trim()?`<li class="empty">ماكو زبائن بعد. اكتب اسم الزبون حتى تضيفه.</li>`:"")};
         q.addEventListener("input",fill);fill();
         list.addEventListener("click",e=>{const b=e.target.closest("[data-cid]");if(b){st.cust=S.customers.get(b.dataset.cid);drawCust();return}
@@ -1917,6 +2065,9 @@ function newCustomer(name,st){
       const nm=m.querySelector("#ncName").value.trim();if(!nm){m.querySelector("#ncErr").textContent="اكتب اسم الزبون.";return}
       if([...S.customers.values()].some(c=>!isSup(c)&&foldAr(c.name)===foldAr(nm))){m.querySelector("#ncErr").textContent="هذا الاسم موجود. ارجع واختاره من القائمة.";return}
       const c={id:uid(),name:nm,phone:normDigits(m.querySelector("#ncPhone").value).trim(),kind:"customer",limit:0,note:"",createdAt:Date.now(),by:S.me.name};
+      if(isStaff()){const go=m.querySelector("[type=submit]");go.disabled=true;
+        posApi("customers",{id:c.id,name:c.name,phone:c.phone,kind:"customer"}).then(r=>{S.customers.set(r.customer.id,r.customer);checkout({mode:st.mode,cashPart:st.cashPart,cust:r.customer})})
+          .catch(x=>{go.disabled=false;m.querySelector("#ncErr").textContent=x.message});return}
       S.customers.set(c.id,c);d1Queue("customers",c.id,c);
       try{db.collection(P("customers")).doc(c.id).set(stamped(c)).catch(writeFail)}catch(x){writeFail(x)}
       log("add","customer",{customerName:nm});
@@ -1944,7 +2095,12 @@ function saveSale(pay){
     ...(S.whole?{wholesale:true}:{}),...(S.shift?{shiftId:S.shift.id}:{}),...(S.approval&&t.disc>0?{approvalId:S.approval.id}:{}),...(pay.received?{received:pay.received,change:pay.received-t.total}:{}),
     ...(pay.usd?{usd:pay.usd,rate:pay.rate,usdIqd:pay.usdIqd,...(pay.usdIqd>t.total?{change:pay.usdIqd-t.total}:{}),...(pay.usdIqd<t.total?{topUp:t.total-pay.usdIqd}:{})}:{}),by:S.me.name,byId:S.me.id,status:"done"};
   const b=db.batch(),core=[];
-  if(pay.debt>0){
+  if(pay.debt>0&&isStaff()){
+    const c=pay.customer;
+    const note=`فاتورة كاشير #${no}: ${itemsText(items,160)}${pay.cash>0?` (دفع ${fmt(pay.cash)} كاش من ${fmt(t.total)})`:""}${t.disc?` خصم ${fmt(t.disc)}`:""}`;
+    Object.assign(sale,{customerId:c.id,customerName:c.name,customerPhone:c.phone||"",txnId:"pos_"+id,debtStatus:"pending"});
+    debtQueue({saleId:id,customerId:c.id,customerName:c.name,amount:pay.debt,note,date:sale.date,no,at:now});posAcc.delete(c.id);
+  }else if(pay.debt>0){
     const c=pay.customer;
     const note=`فاتورة كاشير #${no}: ${itemsText(items,160)}${pay.cash>0?` (دفع ${fmt(pay.cash)} كاش من ${fmt(t.total)})`:""}${t.disc?` خصم ${fmt(t.disc)}`:""}`;
     const txn={id:uid(),customerId:c.id,type:"debt",amount:pay.debt,note,date:sale.date,createdAt:now,by:S.me.name,source:"pos",saleId:id};
@@ -1969,6 +2125,28 @@ function saveSale(pay){
   S.cart=[];S.discount=0;S.whole=false;S.approval=null;S.invCust=null;saveCart();document.body.classList.remove("show-cart");refresh("cart");
   return sale;
 }
+/* Debts of cashier-account sales: kept on this device (localStorage) until the server has put them in the debt book, then
+   the sale is marked debtStatus sent (or failed, with the reason, when the book refused it: the manager sees it). */
+const DEBT_KEY="shahm-pos-debtout";
+const debtBox=()=>{try{const l=JSON.parse(localStorage.getItem(TK(DEBT_KEY))||"[]");return Array.isArray(l)?l:[]}catch(e){return []}};
+const debtKeep=l=>{try{if(l.length)localStorage.setItem(TK(DEBT_KEY),JSON.stringify(l));else localStorage.removeItem(TK(DEBT_KEY))}catch(e){}};
+function debtQueue(x){const l=debtBox();l.push(x);debtKeep(l);setTimeout(debtFlush,300)}
+function debtMark(x,st,err){debtKeep(debtBox().filter(y=>y.saleId!==x.saleId));
+  try{db.collection(P("sales")).doc(x.saleId).update({debtStatus:st,...(err?{debtErr:String(err).slice(0,200)}:{})}).catch(e=>console.warn("debt mark",e&&e.code))}catch(e){}
+  const sl=S.sales.get(x.saleId);if(sl)sl.debtStatus=st}
+async function debtFlush(){
+  if(debtFlush.run||!isStaff()||!auth.currentUser)return;
+  const l=debtBox();if(!l.length)return;
+  if(!navigator.onLine){clearTimeout(debtFlush.t);debtFlush.t=setTimeout(debtFlush,60e3);return}
+  debtFlush.run=true;let later=false;
+  try{for(const x of l){
+    try{await posApi("debt",x);debtMark(x,"sent")}
+    catch(e){if(!e.status||e.status>=500||e.status===429||e.status===401){later=true;break}
+      debtMark(x,"failed",e.message);toast(`دين فاتورة #${x.no} (${x.customerName||""}) ما انكتب بدفتر الديون: ${e.message} بلّغ المدير.`,9000)}}}
+  finally{debtFlush.run=false}
+  if(later){clearTimeout(debtFlush.t);debtFlush.t=setTimeout(debtFlush,60e3)}
+}
+addEventListener("online",()=>setTimeout(debtFlush,1500));
 /* Invoices the server refused stay on this device (localStorage) until they are sent: retried on every start, when the
    internet comes back, and from the red bar under the header. */
 const UNSENT_KEY="shahm-pos-unsent";
@@ -1983,12 +2161,13 @@ const d1Box=()=>{try{return JSON.parse(localStorage.getItem(TK(D1_KEY))||"{}")||
 const d1Keep=o=>{try{if(Object.keys(o).length)localStorage.setItem(TK(D1_KEY),JSON.stringify(o));else localStorage.removeItem(TK(D1_KEY))}catch(e){}};
 function d1Later(ms){clearTimeout(d1Later.t);d1Later.t=setTimeout(d1Flush,ms)}
 function d1Queue(coll,id,data){
+  if(isStaff())return;
   if((coll!=="txns"&&coll!=="customers")||!window.AI_URL)return;
   let d=null;if(data){d=JSON.parse(JSON.stringify(data));delete d._u}
   const o=d1Box();o[coll+"|"+id]=[coll,id,d];d1Keep(o);d1Later(1500);
   if(d1All){const m=coll==="customers"?S.customers:S.txns;if(d)m.set(id,d);else m.delete(id)}}
 async function d1Flush(){
-  const o=d1Box(),keys=Object.keys(o).slice(0,400);if(!keys.length||!window.AI_URL||!auth.currentUser||!canSell())return;
+  const o=d1Box(),keys=Object.keys(o).slice(0,400);if(!keys.length||!window.AI_URL||!auth.currentUser||!canSell()||isStaff())return;
   if(!navigator.onLine){d1Later(60e3);return}
   try{const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/db/push?tenant="+encodeURIComponent(SHOP||"main"),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify({ops:keys.map(k=>o[k])})});
     // Sent, or never going to be taken (turned off, refused): drop it; the debt book's daily check catches anything missed.
@@ -2199,7 +2378,7 @@ let HW={...HW_DEF};
    three-note beep when a sale is saved, so payment sounds different; a low double buzz for a code that is not on any item.
    Per device, switched off from «الطابعة والدرج والميزان»; the item beep can go off alone when the scanner beeps by itself. */
 let AC=null;
-const SOUNDS={add:[[1900,0,.07]],paid:[[1760,0,.08],[2217,.11,.08],[2637,.22,.2]],err:[[330,0,.12],[330,.17,.12]]};
+const SOUNDS={msg:[[880,0,.09],[1175,.11,.14]],add:[[1900,0,.07]],paid:[[1760,0,.08],[2217,.11,.08],[2637,.22,.2]],err:[[330,0,.12],[330,.17,.12]]};
 function sound(k,force){
   if(!force&&(!HW.sound||k==="add"&&!HW.sadd))return;
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
@@ -2641,29 +2820,35 @@ function saleDetail(id){
       ${sale.debt>0?`<div class="ln" style="color:var(--debt)"><span>دين على ${esc(sale.customerName||"")}</span><span class="num">${fmt(sale.debt)}</span></div>`:""}
       ${sale.status==="void"?`<div class="ln" style="color:var(--muted)"><span>ألغاها ${esc(sale.voidBy||"")}</span><span>${sale.voidAt?hm12(sale.voidAt):""}</span></div>`:""}</div>
     <div class="foot">${canPrint()?`<button class="btn" type="button" id="sdPrint">${I.print}طباعة</button>`:""}<button class="btn" type="button" id="sdPdf">${I.pdf}وصل PDF</button><button class="btn wa" type="button" id="sdWa">${I.wa}واتساب</button>
-      ${isAdmin()&&sale.status!=="void"?`<button class="btn ghost danger-text" type="button" id="sdVoid">${I.trash}إلغاء الفاتورة</button>`:""}<button class="btn" type="button" data-close>إغلاق</button></div>`,m=>{
+      ${isAdmin()&&sale.status!=="void"?`<button class="btn ghost danger-text" type="button" id="sdVoid">${I.trash}إلغاء الفاتورة</button>`:""}${!isAdmin()&&CH.on&&sale.status!=="void"?`<button class="btn ghost" type="button" id="sdAsk">${I.chat}طلب إرجاع أو إلغاء</button>`:""}<button class="btn" type="button" data-close>إغلاق</button></div>`,m=>{
+    const ak=m.querySelector("#sdAsk");if(ak)ak.onclick=()=>chatVoidAsk(sale);
     m.querySelector("#sdPdf").onclick=()=>receiptPdf(sale);m.querySelector("#sdWa").onclick=()=>shareWhatsApp(sale);
     const sp=m.querySelector("#sdPrint");if(sp)sp.onclick=()=>printReceipt(sale,{ask:true});
     const vb=m.querySelector("#sdVoid");if(vb)vb.onclick=()=>voidSale(sale);
   });
 }
 /* Owner only: cancel a sale. The sale stays (marked void) for the record; its debt is removed from the customer's account. */
-function voidSale(sale){
+function voidSale(sale,opt){
+  opt=opt||{};
   openModal(`<h3>إلغاء فاتورة #<span class="num">${esc(sale.no)}</span>؟</h3>
     <p class="hint">تبقى بالسجل بعلامة «ملغية» وما تنحسب بالمبيعات، وموادها ترجع للمخزن.${sale.debt>0?` والدين (<span class="num">${fmt(sale.debt)}</span>) ينشال من حساب ${esc(sale.customerName||"")}.`:""}</p>
+    ${opt.why?`<p class="banner warn" style="margin:0">${esc(opt.why)}</p>`:""}
     <div class="foot"><button class="btn debt" type="button" id="vGo">إلغاء الفاتورة</button><button class="btn" type="button" data-close>رجوع</button></div>`,m=>{
     m.querySelector("#vGo").onclick=()=>{
       const b=db.batch(),now=Date.now();
       const upd={status:"void",voidAt:now,voidBy:S.me.name};
       b.update(db.collection(P("sales")).doc(sale.id),upd);
-      if(sale.txnId){b.delete(db.collection(P("txns")).doc(sale.txnId));goneNote("txns",sale.txnId);d1Queue("txns",sale.txnId,null);
+      if(sale.txnId&&isStaff()){
+        if(debtBox().some(x=>x.saleId===sale.id))debtKeep(debtBox().filter(x=>x.saleId!==sale.id));
+        else posApi("debt/void",{saleId:sale.id,txnId:sale.txnId,no:sale.no}).then(()=>toast("انشال الدين من دفتر الديون")).catch(e=>toast("الفاتورة انلغت، بس دينها ما انشال من دفتر الديون: "+e.message,9000))}
+      else if(sale.txnId){b.delete(db.collection(P("txns")).doc(sale.txnId));goneNote("txns",sale.txnId);d1Queue("txns",sale.txnId,null);
         const a=activityDoc("delete","debt",{customerName:sale.customerName||"",amount:sale.debt,detail:`إلغاء فاتورة كاشير #${sale.no}`});b.set(db.collection(P("activity")).doc(a.id),a)}
       for(const [pid,q] of stockMoves(sale.items||[]))b.update(db.collection(P("products")).doc(pid),{stock:firebase.firestore.FieldValue.increment(q)});
       b.commit().catch(writeFail);
       Object.assign(sale,upd);
       for(const cached of S.repCache.values()){if(!cached)continue;const i=cached.findIndex(s=>s.id===sale.id);if(i>=0)cached[i]={...cached[i],...upd}}
       if(sale.date&&sale.date!==todayISO())dayForget(sale.date);
-      closeModal();renderSales();toast("انلغت الفاتورة");
+      closeModal();renderSales();toast("انلغت الفاتورة");if(opt.after)opt.after();
     };
   });
 }
@@ -2880,7 +3065,12 @@ async function zPdf(x){
    The approval is tied to the invoice total it was asked for; changing the invoice drops it. The rules enforce the same. */
 function requestApproval(amount,sub){
   const a={id:uid(),kind:"discount",amount,subtotal:sub,items:itemsText(S.cart,120),by:S.me.name,byId:S.me.id,at:Date.now(),status:"pending"};
+  // A cashier worker's request also lands in their private chat with the manager, who can answer it from there.
+  const cm=CH.on&&!isAdmin()?{id:uid(),room:S.me.id}:null;if(cm)a.chat=cm;
   try{db.collection(P("approvals")).doc(a.id).set(a).catch(writeFail)}catch(e){writeFail(e);return}
+  if(cm)db.collection(P("chat/"+cm.room+"/msgs")).doc(cm.id).set({id:cm.id,room:cm.room,by:S.me.id,byName:S.me.name,byRole:"staff",at:a.at,type:"approval",
+    approval:{kind:"discount",amount,subtotal:sub,approvalId:a.id,note:a.items,status:"pending"}}).catch(e=>console.warn(e));
+  const cmDone=st=>{if(cm)db.collection(P("chat/"+cm.room+"/msgs")).doc(cm.id).update({"approval.status":st}).catch(()=>{})};
   openModal(`<h3>بانتظار موافقة المدير</h3><p class="hint">طلبت خصم <b class="num">${fmt(amount)}</b> على فاتورة <b class="num">${fmt(sub)}</b>. أول ما يوافق المدير من جهازه ينطبق الخصم هنا.</p>
     <div class="spinner" aria-hidden="true"></div>
     <div class="foot"><button class="btn" type="button" data-close>إلغاء الطلب</button></div>`,()=>{
@@ -2892,7 +3082,7 @@ function requestApproval(amount,sub){
       else if(d.status==="denied"){un();modalCleanup=null;closeModal();toast("المدير رفض الخصم.",3500)}
     },e=>console.warn(e));
     // Leaving the wait withdraws the request, so the owner never approves something nobody is waiting for.
-    modalCleanup=()=>{un();ref.update({status:"cancelled"}).catch(()=>{})};
+    modalCleanup=()=>{un();ref.update({status:"cancelled"}).catch(()=>{});cmDone("cancelled")};
   });
 }
 function renderApprovals(){
@@ -2908,6 +3098,7 @@ function decideApproval(id,ok){
   const upd={status:ok?"approved":"denied",decidedBy:S.me.name,decidedAt:Date.now()};
   S.approvals.set(id,{...a,...upd});renderApprovals();
   try{db.collection(P("approvals")).doc(id).update(upd).catch(writeFail)}catch(e){writeFail(e)}
+  if(a.chat&&a.chat.room&&a.chat.id)db.collection(P("chat/"+a.chat.room+"/msgs")).doc(a.chat.id).update({"approval.status":upd.status,"approval.decidedBy":upd.decidedBy,"approval.decidedAt":upd.decidedAt}).catch(e=>console.warn(e));
   log(ok?"add":"delete","discount",{amount:a.amount,detail:`${ok?"وافق على":"رفض"} خصم ${fmt(a.amount)} على فاتورة ${fmt(a.subtotal)} طلبه ${a.by}`});
 }
 
@@ -4313,6 +4504,9 @@ function supForm(s){
       if(same){m.querySelector("#spErr").textContent=`أكو مجهّز بنفس الاسم «${same.name}».`;return}
       // The same shape the debt book saves for a supplier.
       const obj=isNew?{id:uid(),name,kind:"supplier",visit:[],limit:0,phone,note,createdAt:Date.now(),by:S.me.name}:{...s,name,phone,note};
+      const after=()=>{if(isNew||(S.rv&&S.rv.supId===obj.id)){rvSetSup(obj.id);closeModal();toast(isNew?`انضاف المجهّز «${name}»`:"انحفظ",2000)}else supPicker()};
+      if(isStaff()){posApi("customers",{id:obj.id,name,phone,note,kind:"supplier"}).then(r=>{S.customers.set(r.customer.id,{...obj,...r.customer});after()})
+        .catch(x=>{m.querySelector("#spErr").textContent=x.message});return}
       S.customers.set(obj.id,obj);d1Queue("customers",obj.id,obj);
       try{db.collection(P("customers")).doc(obj.id).set(stamped(obj)).catch(writeFail)}catch(x){writeFail(x)}
       log(isNew?"add":"edit","customer",{customerName:name});
@@ -5038,12 +5232,14 @@ function accountMenu(){
   let th="system";try{th=localStorage.getItem(THEME_KEY)||"system"}catch(e){}
   openModal(`<h3>${esc(S.me.name)} <span class="role">${ROLE_LABEL[S.me.role]}${S.me.role==="editor"&&S.me.items?" · يدير المواد":""}</span></h3>
     <div class="menu">
-      <a class="btn" href="${DEBTS_URL}">${I.book}فتح دفتر الديون</a>
+      ${isStaff()?"":`<a class="btn" href="${DEBTS_URL}">${I.book}فتح دفتر الديون</a>`}
+      ${isStaff()&&isAdmin()?`<button class="btn" type="button" id="mStaff">${I.user||""}إدارة العمال</button>`:""}
+      ${!isStaff()&&S.isOwner?`<button class="btn" type="button" id="mSetup">${I.user||""}${S.pos.staffLogin?"حسابات الكاشير مفعّلة":"تجهيز حسابات الكاشير"}</button>`:""}
       ${supOn()?`<button class="btn" type="button" id="mSup">💬 الدعم الفني</button>`:""}
       ${canSell()?`<button class="btn" type="button" data-act="hw">${I.print}الطابعة والدرج والميزان</button>`:""}
       <button class="btn" type="button" data-act="prices">${I.bell}تغييرات الأسعار${prNew().length?` <span class="chip warn">جديد <span class="num">${prNew().length}</span></span>`:""}</button>
       <button class="btn keys-only" type="button" data-act="keys">${I.keypad}اختصارات الكيبورد${kbd("F1")}</button>
-      ${isAdmin()?`<button class="btn" type="button" id="mItems">${I.box}صلاحية المواد للمستخدمين</button>`:""}
+      ${isAdmin()&&!isStaff()?`<button class="btn" type="button" id="mItems">${I.box}صلاحية المواد للمستخدمين</button>`:""}
       ${isAdmin()?`<button class="btn" type="button" id="mRate">$ سعر الدولار${usdRate()?`: <span class="num">$100 = ${fmt(usdRate()*100)}</span>`:" (ما محدد)"}</button>`:""}
       <div class="seg" role="group" aria-label="المظهر">${[["system","تلقائي"],["light","فاتح"],["dark","ليلي"]].map(([k,l])=>`<button type="button" data-th="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div>
       <button class="btn danger-text" type="button" id="mOut">${I.out}تسجيل الخروج</button>
@@ -5054,7 +5250,113 @@ function accountMenu(){
     m.querySelector("#mOut").onclick=()=>{closeModal();signOut()};
     const mr=m.querySelector("#mRate");if(mr)mr.onclick=()=>rateForm();
     const mi=m.querySelector("#mItems");if(mi)mi.onclick=()=>itemsPermForm();
+    const mst=m.querySelector("#mStaff");if(mst)mst.onclick=()=>staffPanel();
+    const mse=m.querySelector("#mSetup");if(mse)mse.onclick=()=>staffSetup();
     const ms=m.querySelector("#mSup");if(ms)ms.onclick=()=>{closeModal();supOpen()};
+  });
+}
+/* ---------- cashier accounts: setup and «إدارة العمال» ---------- */
+// What the manager can turn on or off for each worker (the rest of posStaff.perms is for later features and keeps its default).
+const PERM_UI=[["sell","البيع"],["debt","البيع بالدين وإرسال الدين"],["newCustomer","إضافة زبون جديد"],["balance","يشوف رصيد الزبون"],["items","يدير المواد والأسعار"],["reports","الرئيسية والإحصائيات"],["chat","المحادثة الداخلية"]];
+const PERM_DEF={sell:true,debt:true,newCustomer:true,balance:false,items:false,reports:false,chat:true};
+const newPin=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000+a[0]%900000)};
+const POS_URL="https://shahm-debts.app/pos/";
+function credText(name,user,pin){return `${shopName()} · الكاشير\nالعامل: ${name}\nالرابط: ${POS_URL}\nاسم المستخدم: ${user}\nالرمز: ${pin}`}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast("انتسخت بيانات الدخول");return}catch(e){}
+  const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");toast("انتسخت بيانات الدخول")}catch(e){toast("ما انتسخت. اكتبها يدوي.")}ta.remove()}
+// The debt book's owner, signed in with the book's login, makes the cashier's link to the book and the manager's login, once.
+function staffSetup(){
+  if(S.pos.staffLogin){openModal(`<h3>حسابات الكاشير مفعّلة</h3><p class="hint">العمال يدخلون بأسماء ورموز يسويها المدير من «إدارة العمال». اطلع وادخل بحساب المدير حتى تديرهم.</p>
+    <div class="foot"><button class="btn primary" type="button" id="suOut">${I.out}اطلع وادخل بحساب المدير</button><button class="btn" type="button" data-close>إغلاق</button></div>`,m=>{m.querySelector("#suOut").onclick=()=>{closeModal();signOut()}});return}
+  const pin=newPin();
+  openModal(`<h3>تجهيز حسابات الكاشير</h3><p class="hint">من هنا وطالع يدخل كل عامل بالكاشير باسم مستخدم ورمز تسويهم إنت، وما يكدر يفتح دفتر الديون. الدين يوصل للدفتر من السيرفر بس. سوِّ هسه حساب المدير اللي تدخل بيه للكاشير.</p>
+    <form id="suf" class="field" style="gap:12px" novalidate>
+      <div class="field"><label for="suName">اسمك</label><input id="suName" maxlength="60" value="${esc(S.settings.ownerName||S.me.name||"المدير")}"></div>
+      <div class="field"><label for="suUser">اسم المستخدم (إنجليزي)</label><input id="suUser" maxlength="30" autocapitalize="none" spellcheck="false" style="direction:ltr;text-align:right" placeholder="manager"></div>
+      <div class="field"><label for="suPin">الرمز</label><div style="display:flex;gap:8px"><input id="suPin" class="num" inputmode="numeric" maxlength="32" style="flex:1;direction:ltr;text-align:right" value="${pin}"><button class="btn sm" type="button" id="suGen">رمز جديد</button></div></div>
+      <p class="err" id="suErr"></p>
+      <div class="foot"><button class="btn primary" type="submit" id="suGo">تجهيز</button><button class="btn" type="button" data-close>رجوع</button></div>
+    </form>`,m=>{
+    m.querySelector("#suGen").onclick=()=>{m.querySelector("#suPin").value=newPin()};
+    m.querySelector("#suf").addEventListener("submit",async e=>{e.preventDefault();
+      const name=m.querySelector("#suName").value.trim(),username=m.querySelector("#suUser").value.trim().toLowerCase(),p=normDigits(m.querySelector("#suPin").value).trim(),err=m.querySelector("#suErr"),go=m.querySelector("#suGo");
+      if(!name){err.textContent="اكتب اسمك.";return}
+      if(!/^[a-z0-9_.]{3,30}$/.test(username)){err.textContent="اسم المستخدم: 3 إلى 30 حرف إنجليزي صغير أو رقم.";return}
+      if(p.length<4){err.textContent="الرمز 4 خانات على الأقل.";return}
+      go.disabled=true;go.textContent="جارِ التجهيز…";err.textContent="";
+      try{await posApi("setup",{tenant:SHOP||"main",name,username,pin:p});
+        openModal(`<h3>تمام، انجهزت حسابات الكاشير</h3><p class="hint">احفظ بيانات دخولك، وبعدها اطلع وادخل بيها. من «إدارة العمال» تضيف العمال.</p>
+          <div class="banner" style="white-space:pre-line;direction:rtl">${esc(credText(name,username,p))}</div>
+          <div class="foot"><button class="btn" type="button" id="suCopy">نسخ بيانات الدخول</button><button class="btn primary" type="button" id="suOut2">${I.out}اطلع وادخل بالحساب الجديد</button></div>`,m2=>{
+          m2.querySelector("#suCopy").onclick=()=>copyText(credText(name,username,p));
+          m2.querySelector("#suOut2").onclick=()=>{closeModal();signOut()}});
+      }catch(x){err.textContent=x.message;go.disabled=false;go.textContent="تجهيز"}
+    });
+  });
+}
+// The manager's list of workers: add, edit, new PIN, freeze / unfreeze. Every change goes through the server (posApi).
+function staffPanel(){
+  if(!isStaff()||!isAdmin())return;
+  let list=[],off=null;
+  openModal(`<h3>إدارة العمال</h3><p class="hint">كل عامل يدخل باسمه ورمزه، وكل فاتورة ودين يتسجل باسمه. الإيقاف يطلّعه فوراً من كل الأجهزة وتبقى فواتيره.</p>
+    <button class="btn primary block" type="button" id="stAdd">+ إضافة عامل</button>
+    <ul class="rows" id="stList" style="margin-top:10px"><li class="empty"><div class="spinner" aria-hidden="true"></div></li></ul>
+    <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="stLegacy" ${S.pos.legacyLogin===false?"":"checked"}> السماح بالدخول بحسابات دفتر الديون القديمة (مؤقت)</label>
+    <div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`,m=>{
+    const el=m.querySelector("#stList");
+    const draw=()=>{const l=list.slice().sort((a,b)=>(a.role==="owner"?0:1)-(b.role==="owner"?0:1)||(a.status==="active"?0:1)-(b.status==="active"?0:1)||(a.name||"").localeCompare(b.name||"","ar"));
+      el.innerHTML=l.map(u=>`<li class="ip-row"><span class="avatar">${initial(u.name||u.username||"?")}</span><div class="m"><b>${esc(u.name||"")}${u.role==="owner"?` <span class="chip">المدير</span>`:""}${u.status!=="active"?` <span class="chip warn">موقوف</span>`:""}</b><small dir="ltr" style="text-align:right">@${esc(u.username||"")}</small></div>
+        ${u.id===S.me.id?"":`<button class="btn sm" type="button" data-st="${esc(u.id)}">تعديل</button>`}</li>`).join("")||`<li class="empty">ماكو عمال بعد.</li>`};
+    off=db.collection(P("posStaff")).onSnapshot(s=>{list=s.docs.map(d=>({...d.data(),id:d.id}));draw()},e=>{console.warn(e);el.innerHTML=`<li class="empty">تعذّر قراءة العمال. تحقق من الإنترنت أو انشر القواعد الجديدة.</li>`});
+    modalCleanup=()=>{if(off)off()};
+    m.querySelector("#stAdd").onclick=()=>{if(off)off();staffForm(null)};
+    el.addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(!b)return;const u=list.find(x=>x.id===b.dataset.st);if(u){if(off)off();staffForm(u)}});
+    m.querySelector("#stLegacy").onchange=e=>{const v=e.target.checked;
+      try{db.doc(P("settings/pos")).set({legacyLogin:v},{merge:true}).catch(writeFail)}catch(x){writeFail(x)}
+      log("edit","settings",{detail:`${v?"سمح":"منع"} الدخول للكاشير بحسابات دفتر الديون`});toast(v?"الحسابات القديمة تكدر تدخل":"الدخول صار بحسابات الكاشير بس")};
+  });
+}
+function staffForm(u){
+  const isNew=!u,perms={...PERM_DEF,...((u&&u.perms)||{})},frozen=u&&u.status!=="active";
+  openModal(`<h3>${isNew?"عامل جديد":"تعديل "+esc(u.name||"")}</h3>
+    <form id="stf" class="field" style="gap:12px" novalidate>
+      <div class="field"><label for="stName">اسم العامل</label><input id="stName" maxlength="60" value="${esc(u?u.name:"")}" placeholder="مثلاً: علي"></div>
+      <div class="field"><label for="stUser">اسم المستخدم (إنجليزي)</label><input id="stUser" maxlength="30" autocapitalize="none" spellcheck="false" style="direction:ltr;text-align:right" value="${esc(u?u.username:"")}" placeholder="ali"></div>
+      <div class="field"><label for="stPin">${isNew?"الرمز":"رمز جديد (اتركه فارغ حتى يبقى القديم)"}</label><div style="display:flex;gap:8px"><input id="stPin" class="num" inputmode="numeric" maxlength="32" style="flex:1;direction:ltr;text-align:right" value="${isNew?newPin():""}"><button class="btn sm" type="button" id="stGen">توليد رمز</button></div></div>
+      <div class="field"><label>الصلاحيات</label>${PERM_UI.map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-perm="${k}" ${perms[k]?"checked":""}> ${l}</label>`).join("")}
+        <p class="hint">إلغاء الفواتير، الخصم بدون موافقة، إدارة العمال وأرباح المحل تبقى للمدير بس.</p></div>
+      <p class="err" id="stErr"></p>
+      <div class="foot"><button class="btn primary" type="submit" id="stGo">${isNew?"إضافة":"حفظ"}</button>
+        ${isNew?"":`<button class="btn ${frozen?"":"debt"}" type="button" id="stFreeze">${frozen?"تفعيل الحساب":"إيقاف الحساب"}</button>`}
+        <button class="btn" type="button" id="stBack">رجوع</button></div>
+    </form>`,m=>{
+    const err=m.querySelector("#stErr");
+    m.querySelector("#stBack").onclick=()=>staffPanel();
+    m.querySelector("#stGen").onclick=()=>{m.querySelector("#stPin").value=newPin()};
+    const fz=m.querySelector("#stFreeze");
+    if(fz)fz.onclick=async()=>{fz.disabled=true;
+      try{await posApi("staff/update",{uid:u.id,status:frozen?"active":"disabled"});log("edit","account",{detail:`${frozen?"فعّل":"أوقف"} حساب الكاشير لـ ${u.name}`});toast(frozen?"انفعّل الحساب":"انوقف الحساب وطلع من كل الأجهزة");staffPanel()}
+      catch(x){err.textContent=x.message;fz.disabled=false}};
+    m.querySelector("#stf").addEventListener("submit",async e=>{e.preventDefault();
+      const name=m.querySelector("#stName").value.trim(),username=m.querySelector("#stUser").value.trim().toLowerCase(),pin=normDigits(m.querySelector("#stPin").value).trim(),go=m.querySelector("#stGo");
+      const pm={...perms};m.querySelectorAll("[data-perm]").forEach(c=>pm[c.dataset.perm]=c.checked);
+      if(!name){err.textContent="اكتب اسم العامل.";return}
+      if(!/^[a-z0-9_.]{3,30}$/.test(username)){err.textContent="اسم المستخدم: 3 إلى 30 حرف إنجليزي صغير أو رقم.";return}
+      if((isNew||pin)&&pin.length<4){err.textContent="الرمز 4 خانات على الأقل.";return}
+      go.disabled=true;err.textContent="";
+      try{
+        if(isNew)await posApi("staff",{name,username,pin,perms:pm});
+        else await posApi("staff/update",{uid:u.id,name,perms:pm,...(username!==u.username?{username}:{}),...(pin?{pin}:{})});
+        log(isNew?"add":"edit","account",{detail:`${isNew?"أضاف":"عدّل"} حساب الكاشير لـ ${name}`});
+        if(isNew||pin){const t=credText(name,username,pin);
+          openModal(`<h3>${isNew?"انضاف "+esc(name):"تغيّر رمز "+esc(name)}</h3><p class="hint">أرسل له بيانات الدخول.${isNew?"":" الرمز القديم بطل، وطلع من أجهزته."}</p>
+            <div class="banner" style="white-space:pre-line">${esc(t)}</div>
+            <div class="foot"><button class="btn primary" type="button" id="cpGo">نسخ بيانات الدخول</button><button class="btn" type="button" id="cpBack">رجوع للعمال</button></div>`,m2=>{
+            m2.querySelector("#cpGo").onclick=()=>copyText(t);m2.querySelector("#cpBack").onclick=()=>staffPanel()})}
+        else{toast("انحفظ");staffPanel()}
+      }catch(x){err.textContent=x.message;go.disabled=false}
+    });
   });
 }
 /* Support chat (الدعم الفني, ../support.js): a shop's owner writes to this app's owner; the messages live in Cloudflare D1
@@ -5075,7 +5377,7 @@ function itemsPermForm(){
         return `<li class="ip-row"><span class="avatar">${initial(u.name||u.username||"?")}</span><div class="m"><b>${esc(u.name||u.username||"")}</b><small>${ed?(on?"يدير المواد":"بيع بس"):"مشاهد: غيّره لمحرر من دفتر الديون أول"}</small></div>
           ${ed?`<button class="btn sm${on?" primary":""}" type="button" data-ip="${esc(u.id)}" aria-pressed="${on}">${on?"شغّالة":"مطفية"}</button>`:""}</li>`}).join("")
         :`<li class="empty"><b>ماكو مستخدمين بعد</b>الحسابات تنسجل وتنقبل من دفتر الديون.</li>`};
-    db.collection(P("users")).get().then(s=>{users=s.docs.map(d=>({...d.data(),id:d.id}));draw()}).catch(e=>{console.warn(e);el.innerHTML=`<li class="empty">تعذّر قراءة المستخدمين. تحقق من الإنترنت.</li>`});
+    db.collection(P("users")).get().then(s=>{users=s.docs.map(d=>({...d.data(),id:d.id})).filter(u=>!u.bridge);draw()}).catch(e=>{console.warn(e);el.innerHTML=`<li class="empty">تعذّر قراءة المستخدمين. تحقق من الإنترنت.</li>`});
     el.addEventListener("click",e=>{const b=e.target.closest("[data-ip]");if(!b)return;const u=users.find(x=>x.id===b.dataset.ip);if(!u)return;
       const v=!(u.items===true);u.items=v;draw();
       try{db.collection(P("users")).doc(u.id).set({items:v},{merge:true}).catch(writeFail)}catch(x){writeFail(x)}
@@ -5307,7 +5609,7 @@ function enterShop(u,uname){
       S.me={id:u.uid,name:S.settings.ownerName||x.ownerName||"المدير",role:"owner",username:x.username||uname};
       rememberLogin(S.me.username,u.email);
       
-      startData();if(first||$("#app").hidden)showApp();else render();
+      startData();chatSync();if(first||$("#app").hidden)showApp();else render();
       return;
     }
     S.isOwner=false;
@@ -5328,11 +5630,379 @@ function watchProfile(u,uname){
     const first=!S.me;
     S.me={id:u.uid,name:p.name||uname,role:p.role==="editor"?"editor":"viewer",username:p.username||uname,items:p.role==="editor"&&p.items===true};
     rememberLogin(S.me.username,u.email);
-    startData();if(first||$("#app").hidden)showApp();else render();
+    startData();chatSync();if(first||$("#app").hidden)showApp();else render();
   },e=>{console.warn(e);
     // Already open from the device's copy: keep selling and say why it isn't updating, rather than locking people out.
     if(S.me&&!$("#app").hidden){toast(readErrMsg(e),7000);return}
     showWaiting(readErrMsg(e),"bad",true)});
+}
+
+// A cashier account: opens while its profile is active; frozen or deleted, it is signed out at once.
+function watchStaff(u){
+  return db.collection(P("posStaff")).doc(u.uid).onSnapshot({includeMetadataChanges:true},s=>{
+    const kick=msg=>{stopData();S.me=null;try{sessionStorage.setItem(KICK_KEY,msg)}catch(e){}signOut()};
+    if(!s.exists){if(s.metadata.fromCache)return;kick("هذا الحساب انحذف. راجع المدير.");return}
+    const p=s.data();
+    if(p.status!=="active"){kick("تم إيقاف حسابك. راجع المدير.");return}
+    const first=!S.me,boss=p.role==="owner",perms=p.perms||{};
+    S.isOwner=boss;
+    S.me={id:u.uid,name:p.name||p.username,role:boss?"owner":"editor",username:p.username,pos:true,perms,items:boss||perms.items===true};
+    startData();chatSync();if(first||$("#app").hidden)showApp();else render();
+  },e=>{console.warn(e);
+    if(S.me&&!$("#app").hidden){toast(readErrMsg(e),7000);return}
+    showWaiting(readErrMsg(e),"bad",true)});
+}
+
+/* ---------- internal chat ----------
+   For cashier accounts (posStaff) with the «المحادثة» perm; the manager always has it. A floating button opens a drawer
+   beside the invoice (nothing in the cart moves): the team room, plus one private room between the manager and each worker
+   (its id is the worker's uid). Messages: text, a photo, a voice note (hold the mic), a price enquiry (the manager answers;
+   the worker adds it to the invoice or saves it on the item), and approval requests (discount, cancelling or returning an
+   invoice) that the manager approves or refuses right in the message. Photos and voice notes live in chatFiles, each loaded
+   only when its message is on screen. Who read up to where is kept per person in chatReads/{uid}, for the unread count. */
+const CH={on:false,un:[],rooms:new Map(),reads:{},since:0,open:false,room:"team",staff:new Map(),files:new Map(),rec:null,hold:false,readT:0,audio:null,playing:null};
+const chatOn=()=>!!S.me&&isStaff()&&can("chat");
+const chatMine=m=>!!S.me&&m.by===S.me.id;
+function chatRoomName(r){if(r==="team")return "الفريق";if(!isAdmin())return "المدير";const p=CH.staff.get(r);return p?p.name||p.username:"عامل"}
+function chatRoomList(){
+  if(!isAdmin())return ["team",S.me.id];
+  return ["team",...[...CH.staff.values()].filter(p=>p.id!==S.me.id&&p.role!=="owner").sort((a,b)=>(a.status==="active"?0:1)-(b.status==="active"?0:1)||String(a.name).localeCompare(String(b.name),"ar")).map(p=>p.id)];
+}
+function chatSync(){if(chatOn()&&dataOn){if(!CH.on)chatStart()}else if(CH.on)chatStop()}
+function chatStart(){
+  CH.on=true;CH.rooms=new Map();CH.reads={};CH.since=0;CH.room="team";
+  chatDom();
+  const me=S.me.id;
+  CH.un.push(db.doc(P("chatReads/"+me)).onSnapshot(s=>{
+    if(!s.exists){if(!s.metadata.fromCache&&!CH.since){CH.since=Date.now();db.doc(P("chatReads/"+me)).set({since:CH.since,rooms:{}},{merge:true}).catch(()=>{})}}
+    else{const d=s.data()||{};CH.since=Number(d.since)||CH.since||1;const r=d.rooms||{};for(const k in r)if(!(CH.reads[k]>=r[k]))CH.reads[k]=r[k]}
+    chatBadge();if(CH.open)chatDrawRooms()},e=>console.warn(e)));
+  chatListen("team");
+  if(isAdmin()){
+    const seen=new Set();
+    CH.un.push(db.collection(P("posStaff")).onSnapshot(s=>{
+      CH.staff=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
+      for(const r of chatRoomList())if(!seen.has(r)){seen.add(r);if(r!=="team")chatListen(r)}
+      chatBadge();if(CH.open)chatDrawRooms()},e=>console.warn(e)));
+  }else chatListen(me);
+}
+function chatStop(){
+  CH.un.forEach(u=>{try{u()}catch(e){}});CH.un=[];CH.on=false;CH.rooms=new Map();CH.staff=new Map();CH.files.clear();CH.open=false;
+  if(CH.rec)recStop(true);chatPlayStop();document.body.classList.remove("ch-open");
+  const f=$("#chFab"),b=$("#chBox");if(f)f.remove();if(b)b.remove();
+}
+function chatListen(room){
+  const st={id:room,msgs:[],ready:false};CH.rooms.set(room,st);
+  CH.un.push(db.collection(P("chat/"+room+"/msgs")).orderBy("at","desc").limit(60).onSnapshot(s=>{
+    const fresh=[];
+    if(st.ready)s.docChanges().forEach(c=>{if(c.type!=="added")return;const m=c.doc.data();if(!chatMine(m)&&m.at>chatReadAt(room)&&m.at>Date.now()-5*60e3)fresh.push(m)});
+    st.msgs=s.docs.map(d=>d.data()).reverse();st.ready=true;
+    const here=CH.open&&CH.room===room&&!document.hidden;
+    if(here)chatSeen(room);
+    if(fresh.length)chatNotify(room,fresh,here);
+    chatBadge();if(CH.open){chatDrawRooms();if(CH.room===room)chatDrawMsgs()}
+  },e=>{console.warn(e);readFail(e)}));
+}
+const chatReadAt=r=>Math.max(CH.reads[r]||0,CH.since||0);
+const chatUnread=r=>{const st=CH.rooms.get(r);if(!st||!CH.since)return 0;const t=chatReadAt(r);return st.msgs.filter(m=>!chatMine(m)&&m.at>t).length};
+function chatSeen(room){
+  const st=CH.rooms.get(room);if(!st||!st.msgs.length)return;
+  const last=Math.max(...st.msgs.map(m=>m.at||0));if(last<=(CH.reads[room]||0))return;
+  CH.reads[room]=last;clearTimeout(CH.readT);
+  CH.readT=setTimeout(()=>{if(!CH.on)return;db.doc(P("chatReads/"+S.me.id)).set({rooms:{...CH.reads}},{merge:true}).catch(e=>console.warn(e))},1200);
+}
+function chatNotify(room,msgs,here){
+  sound("msg");
+  if(here)return;
+  const f=$("#chFab");if(f){f.classList.remove("ping");void f.offsetWidth;f.classList.add("ping")}
+  const m=msgs[msgs.length-1],what={image:"أرسل صورة",voice:"أرسل رسالة صوتية",price:"يستفسر عن سعر",approval:"يطلب موافقة"}[m.type];
+  if(isAdmin()&&(m.type==="price"||m.type==="approval"))toast(`${m.byName} ${what}`,3500);
+  else if(!CH.open)toast(`${m.byName}: ${what||String(m.text||"").slice(0,60)}`,2500);
+}
+function chatBadge(){
+  const f=$("#chFab");if(!f)return;
+  const n=[...CH.rooms.keys()].reduce((t,r)=>t+chatUnread(r),0),b=f.querySelector(".badge");
+  b.hidden=!n;b.textContent=n>99?"99+":String(n);f.setAttribute("aria-label",n?`المحادثة، ${n} رسالة جديدة`:"المحادثة");
+}
+function chatDom(){
+  if($("#chFab"))return;
+  const f=document.createElement("button");f.id="chFab";f.className="ch-fab";f.type="button";f.title="المحادثة الداخلية";
+  f.innerHTML=`${I.chat}<span class="badge num" hidden></span>`;f.onclick=()=>chatOpen();
+  const b=document.createElement("aside");b.id="chBox";b.className="ch-box";b.hidden=true;b.setAttribute("aria-label","المحادثة الداخلية");
+  b.innerHTML=`<header class="ch-hd"><div class="ch-tt"><b id="chTitle">المحادثة</b><small id="chSub"></small></div><button class="ch-ic" type="button" id="chX" aria-label="إغلاق المحادثة">${I.close}</button></header>
+    <div class="ch-rooms" id="chRooms" role="tablist" aria-label="الغرف"></div>
+    <div class="ch-msgs" id="chMsgs" aria-live="polite"></div>
+    <div class="ch-pop" id="chPop" hidden>
+      <button type="button" data-chp="cam">${I.camera}تصوير</button>
+      <button type="button" data-chp="pic">${I.image}صورة من الجهاز</button>
+      <button type="button" data-chp="price">${I.tag}استفسار سعر</button>
+    </div>
+    <form class="ch-in" id="chForm" autocomplete="off">
+      <button class="ch-ic" type="button" id="chPlus" aria-label="إرفاق صورة أو استفسار سعر">${I.plus}</button>
+      <textarea id="chText" rows="1" maxlength="2000" placeholder="اكتب رسالة…" aria-label="الرسالة"></textarea>
+      <div class="ch-rec" id="chRec" hidden></div>
+      <button class="ch-ic mic" type="button" id="chMic" aria-label="اضغط مطولاً وسجّل رسالة صوتية" title="اضغط مطولاً وتكلّم">${I.mic}</button>
+      <button class="ch-ic send" type="submit" id="chSend" aria-label="إرسال" hidden>${I.send}</button>
+    </form>
+    <input type="file" id="chCam" accept="image/*" capture="environment" hidden><input type="file" id="chPic" accept="image/*" hidden>`;
+  document.body.append(f,b);
+  b.querySelector("#chX").onclick=chatClose;
+  b.querySelector("#chRooms").onclick=e=>{const x=e.target.closest("[data-room]");if(x)chatRoom(x.dataset.room)};
+  const ta=b.querySelector("#chText"),fit=()=>{ta.style.height="auto";ta.style.height=Math.min(120,ta.scrollHeight)+"px";const t=!!ta.value.trim();b.querySelector("#chSend").hidden=!t;b.querySelector("#chMic").hidden=t};
+  ta.addEventListener("input",fit);
+  ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();b.querySelector("#chForm").requestSubmit()}});
+  b.querySelector("#chForm").onsubmit=e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;ta.value="";fit();chatPost(CH.room,"text",{text:t.slice(0,2000)})};
+  const pop=b.querySelector("#chPop");
+  b.querySelector("#chPlus").onclick=e=>{e.stopPropagation();pop.querySelector('[data-chp="price"]').hidden=isAdmin();pop.hidden=!pop.hidden};
+  b.addEventListener("click",e=>{if(!pop.hidden&&!e.target.closest("#chPop,#chPlus"))pop.hidden=true});
+  pop.onclick=e=>{const x=e.target.closest("[data-chp]");if(!x)return;pop.hidden=true;const k=x.dataset.chp;
+    if(k==="cam")b.querySelector("#chCam").click();else if(k==="pic")b.querySelector("#chPic").click();else chatPriceAsk()};
+  const pick=inp=>inp.onchange=async()=>{const file=inp.files&&inp.files[0];inp.value="";if(!file)return;
+    try{const img=await shrinkImage(file,1280,.72);chatSendFile(CH.room,"image",img.url,{})}catch(e){toast("تعذّر قراءة الصورة.")}};
+  pick(b.querySelector("#chCam"));pick(b.querySelector("#chPic"));
+  // Voice: hold to record, let go to send; let go away from the button to cancel.
+  const mic=b.querySelector("#chMic");
+  mic.addEventListener("pointerdown",e=>{e.preventDefault();try{mic.setPointerCapture(e.pointerId)}catch(x){}CH.hold=true;recStart()});
+  const up=e=>{if(!CH.hold)return;CH.hold=false;const r=mic.getBoundingClientRect(),pad=40;
+    const away=e.type==="pointercancel"||e.clientX<r.left-pad||e.clientX>r.right+pad||e.clientY<r.top-pad||e.clientY>r.bottom+pad;recStop(away)};
+  mic.addEventListener("pointerup",up);mic.addEventListener("pointercancel",up);
+  mic.addEventListener("contextmenu",e=>e.preventDefault());
+  mic.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat&&!CH.hold){e.preventDefault();CH.hold=true;recStart()}});
+  mic.addEventListener("keyup",e=>{if((e.key===" "||e.key==="Enter")&&CH.hold){e.preventDefault();CH.hold=false;recStop(false)}});
+  b.querySelector("#chMsgs").addEventListener("click",chatClick);
+  b.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modalOpen()){e.stopPropagation();chatClose()}});
+  chatBadge();
+}
+function chatOpen(room){
+  if(!CH.on)return;const b=$("#chBox");if(!b)return;
+  CH.open=true;b.hidden=false;document.body.classList.add("ch-open");
+  if(room)CH.room=room;else if(!CH.rooms.has(CH.room))CH.room="team";
+  // Opening goes to the room with something new, the private one first.
+  if(!room&&!chatUnread(CH.room)){const r=chatRoomList().slice().reverse().find(r=>chatUnread(r));if(r)CH.room=r}
+  chatDrawRooms();chatDrawMsgs();chatSeen(CH.room);chatBadge();
+  if(hasKeys())setTimeout(()=>{const t=$("#chText");if(t)t.focus()},50);
+}
+function chatClose(){const b=$("#chBox");CH.open=false;if(b)b.hidden=true;document.body.classList.remove("ch-open");if(CH.rec)recStop(true);chatPlayStop()}
+function chatRoom(r){CH.room=r;chatDrawRooms();chatDrawMsgs();chatSeen(r);chatBadge()}
+function chatDrawRooms(){
+  const el=$("#chRooms");if(!el)return;
+  el.innerHTML=chatRoomList().map(r=>{const n=chatUnread(r),p=CH.staff.get(r),off=p&&p.status!=="active";
+    return `<button type="button" role="tab" data-room="${esc(r)}" aria-pressed="${CH.room===r}">${r==="team"?I.users:I.user}${esc(chatRoomName(r))}${off?" (موقوف)":""}${n?`<span class="n num">${n}</span>`:""}</button>`}).join("");
+  $("#chTitle").textContent=CH.room==="team"?"محادثة الفريق":"خاص: "+chatRoomName(CH.room);
+  $("#chSub").textContent=CH.room==="team"?"يشوفها كل العمال والمدير":isAdmin()?"بينك وبين "+chatRoomName(CH.room)+" فقط":"بينك وبين المدير فقط";
+}
+function chatDrawMsgs(){
+  const el=$("#chMsgs");if(!el)return;
+  const st=CH.rooms.get(CH.room),atEnd=el.scrollHeight-el.scrollTop-el.clientHeight<80;
+  if(!st||!st.ready){el.innerHTML=`<div class="spinner" aria-hidden="true" style="margin:auto"></div>`;return}
+  el.innerHTML=st.msgs.length?st.msgs.map(chatMsgHtml).join(""):`<div class="empty">ماكو رسائل بعد.<br>${CH.room==="team"?"اكتب للفريق كله.":"اكتب، أو أرسل صورة أو استفسار سعر."}</div>`;
+  el.querySelectorAll("img[data-file]").forEach(img=>chatFile(img.dataset.file).then(u=>{const v=safeImg(u);if(v)img.src=v;else img.alt="الصورة ما توصل"}));
+  if(atEnd||!chatDrawMsgs.room||chatDrawMsgs.room!==CH.room)el.scrollTop=el.scrollHeight;
+  chatDrawMsgs.room=CH.room;
+}
+const secs=n=>{n=Math.max(0,Math.round(Number(n)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
+function chatMsgHtml(m){
+  const boss=m.byRole==="owner",card=m.type==="price"||m.type==="approval";let body="";
+  if(m.type==="image")body=`<button class="ch-img" type="button" data-img="${esc(m.file)}" aria-label="فتح الصورة"><img data-file="${esc(m.file)}" alt="صورة"></button>`;
+  else if(m.type==="voice")body=`<button class="ch-voice${CH.playing===m.file?" on":""}" type="button" data-voice="${esc(m.file)}">${CH.playing===m.file?I.stop:I.play}<span>رسالة صوتية</span><span class="num">${secs(m.dur)}</span></button>`;
+  else if(m.type==="price")body=chatPriceHtml(m);
+  else if(m.type==="approval")body=chatApvHtml(m);
+  if(m.text&&m.type!=="approval")body+=`<p>${esc(m.text)}</p>`;
+  return `<div class="ch-m${chatMine(m)?" mine":""}${card?" card":""}" data-mid="${esc(m.id)}"><div class="ch-who"><b>${esc(m.byName)}</b><span class="ch-role${boss?" boss":""}">${boss?"المدير":"عامل"}</span><time>${esc(hm12(m.at))}</time></div>${body}</div>`;
+}
+function chatPriceHtml(m){
+  const q=m.price||{},a=q.answer,p=q.pid&&S.products.get(q.pid);
+  let h=`<div class="ch-q">${I.tag}<b>استفسار سعر</b></div>`;
+  if(q.file)h+=`<button class="ch-img" type="button" data-img="${esc(q.file)}" aria-label="فتح الصورة"><img data-file="${esc(q.file)}" alt="صورة المادة"></button>`;
+  h+=`<div class="ch-qn"><b>${esc(q.name||"مادة بدون اسم")}</b>${q.code?`<span class="num" dir="ltr">${esc(q.code)}</span>`:""}</div>`;
+  h+=p?`<small>سعرها بالنظام: <span class="num">${fmt(p.price)}</span></small>`:`<small>${q.pid?"المادة انحذفت من القائمة":"مو مسجّلة بالمواد"}</small>`;
+  if(a){
+    h+=`<div class="ch-ans"><span>السعر</span><b class="num">${fmt(a.price)}</b><small>أكّده ${esc(a.by)} · ${esc(hm12(a.at))}${a.saved?" · انحفظ بالنظام":""}</small></div>`;
+    const acts=[];
+    if(canSell())acts.push(`<button class="btn sm primary" type="button" data-qadd="${esc(m.id)}">${I.cart}إضافة للسلة فوراً</button>`);
+    if(canItems()&&!(p&&Number(p.price)===Number(a.price)))acts.push(`<button class="btn sm" type="button" data-qsave="${esc(m.id)}">${I.check}${p?"تحديث السعر بالنظام":"حفظ المادة بالنظام"}</button>`);
+    if(acts.length)h+=`<div class="ch-acts">${acts.join("")}</div>`;
+  }else if(isAdmin()){
+    h+=`<div class="ch-acts"><input type="text" inputmode="numeric" data-qin="${esc(m.id)}" placeholder="السعر بالدينار" aria-label="السعر" value="${p?esc(String(p.price)):""}">
+      <button class="btn sm paid" type="button" data-qok="${esc(m.id)}">${I.check}تأكيد السعر</button>
+      <button class="btn sm" type="button" data-qok="${esc(m.id)}" data-save="1">تأكيد وحفظ بالنظام</button></div>`;
+  }else h+=`<small>بانتظار المدير يأكّد السعر…</small>`;
+  return h;
+}
+const APV_K={discount:"خصم على فاتورة",void:"إلغاء فاتورة",return:"إرجاع مواد فاتورة"};
+const APV_S={pending:["warn","بانتظار المدير"],approved:["paid","تمت الموافقة"],denied:["debt","مرفوض"],cancelled:["zero","انسحب الطلب"]};
+function chatApvHtml(m){
+  const a=m.approval||{},st=APV_S[a.status]||APV_S.pending;
+  let h=`<div class="ch-q apv">${I.bell}<b>طلب موافقة: ${esc(APV_K[a.kind]||"")}</b></div>`;
+  if(a.kind==="discount")h+=`<div>خصم <b class="num">${fmt(a.amount)}</b> على فاتورة <b class="num">${fmt(a.subtotal)}</b></div>`;
+  else h+=`<div>فاتورة #<b class="num">${esc(a.no||"")}</b> بمبلغ <b class="num">${fmt(a.total)}</b></div>`;
+  if(a.note)h+=`<small>${esc(a.note)}</small>`;
+  h+=`<div><span class="chip ${st[0]}">${st[1]}</span>${a.decidedBy?` <small>${esc(a.decidedBy)} · ${esc(hm12(a.decidedAt))}</small>`:""}</div>`;
+  if(a.status==="pending"){
+    if(isAdmin())h+=`<div class="ch-acts"><button class="btn sm paid" type="button" data-aok="${esc(m.id)}">${I.check}موافقة</button><button class="btn sm" type="button" data-ano="${esc(m.id)}">رفض</button></div>`;
+    else if(chatMine(m)&&a.kind!=="discount")h+=`<div class="ch-acts"><button class="btn sm" type="button" data-acancel="${esc(m.id)}">سحب الطلب</button></div>`;
+  }
+  return h;
+}
+function chatMsg(id){const st=CH.rooms.get(CH.room);return st&&st.msgs.find(m=>m.id===id)}
+const chatRef=m=>db.collection(P("chat/"+(m.room||CH.room)+"/msgs")).doc(m.id);
+function chatClick(e){
+  const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.img){chatFile(d.img).then(u=>{const v=safeImg(u);if(v)openModal(`<img class="ch-full" alt="صورة" src="${v}"><div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`)});return}
+  if(d.voice){chatPlay(d.voice);return}
+  if(d.qadd){const m=chatMsg(d.qadd);if(m)chatAddPrice(m);return}
+  if(d.qsave){const m=chatMsg(d.qsave);if(m)chatSavePrice(m,m.price.answer.price);return}
+  if(d.qok){const m=chatMsg(d.qok),inp=$(`#chMsgs [data-qin="${CSS.escape(d.qok)}"]`),v=parseAmt(inp&&inp.value);
+    if(!m)return;if(!(v>0)){toast("اكتب السعر.");if(inp)inp.focus();return}
+    const ans={price:v,by:S.me.name,at:Date.now()};
+    if(d.save&&!chatSavePrice(m,v))return;
+    if(d.save)ans.saved=true;
+    chatRef(m).update({"price.answer":ans}).catch(writeFail);return}
+  if(d.aok||d.ano){const m=chatMsg(d.aok||d.ano);if(m)chatDecide(m,!!d.aok);return}
+  if(d.acancel){const m=chatMsg(d.acancel);if(m)chatRef(m).update({"approval.status":"cancelled"}).catch(writeFail)}
+}
+// A confirmed price on the invoice: the item itself when its price in the system is the same, otherwise a line at that price.
+function chatAddPrice(m){
+  if(!canSell())return;
+  const q=m.price||{},a=q.answer;if(!a)return;const p=q.pid&&S.products.get(q.pid);
+  if(p&&p.active!==false&&!isWeighed(p)&&Number(p.price)===Number(a.price)&&!S.whole)addToCart(p);
+  else{const l={key:"c-"+uid(),pid:null,name:String(q.name||"مادة").slice(0,80),price:Number(a.price),qty:1,cat:(p&&p.category)||cats()[0]||"",note:"سعر أكّده "+a.by};
+    S.cart.push(l);markAdd(l.key,true,l.name);S.lastSale=null;saveCart();refresh("cart");sound("add")}
+  toast("انضافت للفاتورة: "+(q.name||"مادة")+" بـ "+fmt(a.price),2200);
+}
+// Puts the confirmed price on the item (the price log records who changed it); an item not in the list opens the new-item form.
+function chatSavePrice(m,price){
+  if(!canItems()){toast("حفظ الأسعار للمدير أو لمن عنده صلاحية المواد.");return false}
+  const q=m.price||{},p=q.pid&&S.products.get(q.pid);
+  if(p){if(Number(p.price)!==Number(price)){db.collection(P("products")).doc(p.id).update({price:Number(price)}).catch(writeFail);toast(`تحدّث سعر ${p.name}: ${fmt(price)}`,2500)}
+    if(isAdmin()&&q.answer&&!q.answer.saved)chatRef(m).update({"price.answer.saved":true}).catch(()=>{});return true}
+  productForm({__new:true,name:String(q.name||"").slice(0,80),barcode:q.code||"",price:Number(price),category:lastCat(),active:true,unit:"حبة",packs:[]});
+  return true;
+}
+function chatDecide(m,ok){
+  const a=m.approval||{};if(!isAdmin()||a.status!=="pending")return;
+  const done=()=>chatRef(m).update({"approval.status":ok?"approved":"denied","approval.decidedBy":S.me.name,"approval.decidedAt":Date.now()}).catch(writeFail);
+  if(a.kind==="discount"){
+    const x=S.approvals.get(a.approvalId);
+    if(x&&x.status==="pending")decideApproval(a.approvalId,ok);  // updates this message too
+    else{toast("هذا الطلب انتهى: العامل سحبه أو انحسم من قبل.",3500);chatRef(m).update({"approval.status":"cancelled"}).catch(()=>{})}
+    return}
+  if(!ok){done();log("delete","approval",{detail:`رفض ${APV_K[a.kind]} #${a.no} طلبه ${m.byName}`});return}
+  db.collection(P("sales")).doc(a.saleId).get().then(s=>{
+    const sale=s.exists?s.data():null;
+    if(!sale){toast("الفاتورة ما موجودة.");return}
+    if(sale.status==="void"){toast("هاي الفاتورة ملغية من قبل.");done();return}
+    voidSale(sale,{why:`${APV_K[a.kind]} بطلب ${m.byName}${a.note?": "+a.note:""}`,after:done});
+  }).catch(writeFail);
+}
+function chatPost(room,type,extra){
+  const m={id:uid(),room,by:S.me.id,byName:S.me.name,byRole:isAdmin()?"owner":"staff",at:Date.now(),type,...extra};
+  db.collection(P("chat/"+room+"/msgs")).doc(m.id).set(m).catch(writeFail);
+  return m;
+}
+// The file and its message go in one write, so a message never points at a file that did not arrive.
+function chatSendFile(room,kind,data,extra,type){
+  const fid=uid(),now=Date.now(),b=db.batch();
+  const m={id:uid(),room,by:S.me.id,byName:S.me.name,byRole:isAdmin()?"owner":"staff",at:now,type:type||kind,...(type?{}:{file:fid}),...extra};
+  if(type==="price")m.price={...m.price,file:fid};
+  b.set(db.collection(P("chatFiles")).doc(fid),{id:fid,room,by:S.me.id,at:now,kind,data});
+  b.set(db.collection(P("chat/"+room+"/msgs")).doc(m.id),m);
+  CH.files.set(fid,Promise.resolve(data));
+  b.commit().catch(writeFail);return m;
+}
+function chatFile(id){
+  if(!CH.files.has(id))CH.files.set(id,db.collection(P("chatFiles")).doc(id).get().then(s=>(s.data()||{}).data||"").catch(e=>{console.warn(e);CH.files.delete(id);return ""}));
+  return CH.files.get(id);
+}
+function chatPlayStop(){if(CH.audio){try{CH.audio.pause()}catch(e){}URL.revokeObjectURL(CH.audio.src);CH.audio=null}const was=CH.playing;CH.playing=null;if(was&&CH.open)chatDrawMsgs()}
+async function chatPlay(fid){
+  if(CH.playing===fid){chatPlayStop();return}
+  chatPlayStop();
+  const u=await chatFile(fid),mm=/^data:(audio\/(?:webm|ogg|mp4|mpeg|aac))(?:;codecs=[a-z0-9.]+)?;base64,([A-Za-z0-9+/=]+)$/.exec(u||"");
+  if(!mm){toast("الرسالة الصوتية ما توصل.");return}
+  const bin=atob(mm[2]),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  // Played from a blob: the page's security policy allows media only from the site itself or blob: addresses.
+  const au=new Audio(URL.createObjectURL(new Blob([arr],{type:mm[1]})));CH.audio=au;CH.playing=fid;
+  au.onended=au.onerror=()=>{if(CH.audio===au)chatPlayStop()};
+  au.play().catch(e=>{console.warn(e);toast("الجهاز ما يشغّل هذا الصوت.");chatPlayStop()});chatDrawMsgs();
+}
+async function recStart(){
+  if(CH.rec||CH.recBusy)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){CH.hold=false;toast("هذا الجهاز ما يدعم تسجيل الصوت.");return}
+  CH.recBusy=true;let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){CH.recBusy=false;CH.hold=false;toast(NATIVE?"اسمح للتطبيق باستخدام المايك من إعدادات الجهاز.":"اسمح للمتصفح باستخدام المايك (من رمز القفل جنب العنوان).",5000);return}
+  CH.recBusy=false;
+  // Let go while the browser was still asking for the mic: nothing recorded yet.
+  if(!CH.hold||!CH.open){stream.getTracks().forEach(t=>t.stop());toast("اضغط على المايك مطولاً وتكلّم، واتركه حتى ترسل.",3000);return}
+  const type=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4","audio/aac","audio/webm"].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||"";
+  let r;try{r=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:24000})}catch(e){stream.getTracks().forEach(t=>t.stop());toast("تعذّر تشغيل التسجيل.");return}
+  const x={r,stream,chunks:[],t0:Date.now(),cancel:false,room:CH.room};CH.rec=x;
+  x.limit=setTimeout(()=>recStop(false),60000);x.tick=setInterval(chatRecUi,500);
+  r.ondataavailable=e=>{if(e.data&&e.data.size)x.chunks.push(e.data)};
+  r.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(x.limit);clearInterval(x.tick);if(CH.rec===x)CH.rec=null;chatRecUi();
+    if(x.cancel)return;const dur=(Date.now()-x.t0)/1000;if(dur<0.8){toast("التسجيل قصير. اضغط مطولاً وتكلّم.",2500);return}
+    const blob=new Blob(x.chunks,{type:(r.mimeType||type||"audio/webm").replace(/\s/g,"")});
+    const fr=new FileReader();fr.onload=()=>{const data=String(fr.result||"").replace(/^data:([^;,]+);(?:codecs=([a-z0-9.]+);)?base64,/i,(_,t,c)=>`data:${t.toLowerCase()}${c?";codecs="+c.toLowerCase():""};base64,`);
+      if(!/^data:audio\/(webm|ogg|mp4|mpeg|aac)(;codecs=[a-z0-9.]+)?;base64,/.test(data)){toast("نوع التسجيل بهذا الجهاز ما ينقبل.");return}
+      if(data.length>1040000){toast("التسجيل طويل. سجّل أقصر.");return}
+      chatSendFile(x.room,"voice",data,{dur:Math.round(dur)})};
+    fr.readAsDataURL(blob)};
+  r.start(250);sound("add",true);chatRecUi();
+}
+function recStop(cancel){const x=CH.rec;if(!x)return;x.cancel=!!cancel;try{x.r.stop()}catch(e){}if(cancel)toast("انلغى التسجيل",1500)}
+function chatRecUi(){
+  const rec=$("#chRec"),ta=$("#chText"),mic=$("#chMic"),plus=$("#chPlus");if(!rec)return;const on=!!CH.rec;
+  rec.hidden=!on;ta.hidden=on;plus.hidden=on;mic.classList.toggle("rec",on);
+  if(on)rec.innerHTML=`● جارِ التسجيل <span class="num">${secs((Date.now()-CH.rec.t0)/1000)}</span><small>اترك الزر حتى ترسل، أو اسحب إصبعك بعيد حتى تلغي</small>`;
+}
+// The worker asks the manager the price of something: its name, its barcode and a photo, all optional but one.
+function chatPriceAsk(){
+  let photo=null;
+  openModal(`<h3>استفسار سعر</h3><p class="hint">يوصل للمدير بالخاص. أول ما يأكّد السعر تكدر تضيفه للفاتورة بضغطة.</p>
+    <form id="pqF" class="field" style="gap:12px" novalidate>
+      <div class="field"><label for="pqName">اسم المادة</label><input id="pqName" maxlength="80" placeholder="مثال: بسكت أبو الهيل"></div>
+      <div class="field"><label for="pqCode">الباركود (إذا موجود)</label><input id="pqCode" inputmode="numeric" maxlength="40" dir="ltr" data-code></div>
+      <small id="pqHit" class="hint" hidden></small>
+      <div id="pqPv"></div>
+      <button class="btn" type="button" id="pqCam">${I.camera}صوّر المادة</button><input type="file" id="pqFile" accept="image/*" capture="environment" hidden>
+      <div class="foot"><button class="btn primary" type="submit">${I.send}إرسال للمدير</button><button class="btn" type="button" data-close>رجوع</button></div>
+    </form>`,m=>{
+    const nm=m.querySelector("#pqName"),cd=m.querySelector("#pqCode"),hit=m.querySelector("#pqHit");let found=null;
+    const look=()=>{const c=normDigits(cd.value).trim();const f=c.length>=4?findCode(c):null;found=f&&f.p;
+      hit.hidden=!found;if(found){hit.textContent=`موجودة بالمواد: ${found.name} (${fmt(found.price)})`;if(!nm.value.trim())nm.value=found.name}};
+    cd.addEventListener("input",look);cd.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();look();nm.focus()}});
+    m.querySelector("#pqCam").onclick=()=>m.querySelector("#pqFile").click();
+    m.querySelector("#pqFile").onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+      try{photo=(await shrinkImage(f,1024,.7)).url;m.querySelector("#pqPv").innerHTML=`<img class="ch-pv" alt="صورة المادة" src="${safeImg(photo)}">`}catch(x){toast("تعذّر قراءة الصورة.")}};
+    m.querySelector("#pqF").onsubmit=e=>{e.preventDefault();
+      const name=nm.value.trim(),code=normDigits(cd.value).trim();
+      if(!name&&!code&&!photo){toast("اكتب الاسم أو الباركود، أو صوّر المادة.");return}
+      if(!found&&code){const f=findCode(code);found=f&&f.p}
+      if(!found&&name){found=productList().find(p=>foldAr(p.name)===foldAr(name))||null}
+      const price={name:(name||(found&&found.name)||"").slice(0,80),code:code.slice(0,40),...(found?{pid:found.id}:{})};
+      const room=S.me.id;
+      if(photo)chatSendFile(room,"image",photo,{price},"price");else chatPost(room,"price",{price});
+      closeModal();chatOpen(room);
+    };
+    setTimeout(()=>nm.focus(),50);
+  });
+}
+// From an invoice: a worker who cannot cancel it asks the manager to cancel it or take its items back.
+function chatVoidAsk(sale){
+  openModal(`<h3>طلب من المدير: فاتورة #<span class="num">${esc(sale.no)}</span></h3>
+    <p class="hint">بمبلغ <b class="num">${fmt(sale.total)}</b>. يوصل الطلب للمدير بالمحادثة، وأول ما يوافق تنلغي الفاتورة وترجع موادها للمخزن.</p>
+    <div class="field"><label>شنو تريد؟</label><div class="ch-radio" role="radiogroup">
+      <label><input type="radio" name="vk" value="return" checked> إرجاع المواد (الزبون رجّعها)</label>
+      <label><input type="radio" name="vk" value="void"> إلغاء الفاتورة (غلط)</label></div></div>
+    <div class="field"><label for="vkNote">السبب</label><input id="vkNote" maxlength="200" placeholder="مثال: الزبون رجّع البيبسي"></div>
+    <div class="foot"><button class="btn primary" type="button" id="vkGo">${I.send}إرسال الطلب</button><button class="btn" type="button" data-close>رجوع</button></div>`,m=>{
+    m.querySelector("#vkGo").onclick=()=>{
+      const kind=(m.querySelector('input[name="vk"]:checked')||{}).value||"void";
+      chatPost(S.me.id,"approval",{approval:{kind,saleId:sale.id,no:String(sale.no||""),total:Number(sale.total)||0,note:m.querySelector("#vkNote").value.trim().slice(0,200),status:"pending"}});
+      closeModal();chatOpen(S.me.id);toast("انرسل الطلب للمدير");
+    };
+  });
 }
 
 /* ---------- boot ---------- */
@@ -5341,7 +6011,7 @@ function watchProfile(u,uname){
   const cfg=window.FIREBASE_CONFIG;
   if(!window.firebase){showError("تعذّر تحميل ملفات البرنامج.");return}
   if(!cfg||!cfg.apiKey||/^PUT/.test(cfg.apiKey)){showError("لم يتم ربط قاعدة البيانات (Firebase) بعد.");return}
-  firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();
+  const app=firebase.initializeApp(cfg,"pos");auth=app.auth();db=app.firestore();
   try{db.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
   if(window.FIREBASE_EMULATOR){auth.useEmulator("http://127.0.0.1:9099",{disableWarnings:true});db.useEmulator("127.0.0.1",8080)}
   try{await db.enablePersistence({synchronizeTabs:true})}catch(e){console.warn("offline cache off",e&&e.code)}
@@ -5353,6 +6023,10 @@ function watchProfile(u,uname){
     if(profUnsub){profUnsub();profUnsub=null}
     const seq=++authSeq;
     if(!u){stopData();S.me=null;S.isOwner=false;S.shop=null;setShop(null);showLogin();return}
+    if(isPosAcc(u.email)){
+      let t=null;try{t=localStorage.getItem(POS_T_KEY+":"+u.uid)}catch(e){}
+      if(!t||!(t==="main"||/^[A-Za-z0-9]{10,40}$/.test(t))){auth.signOut();return}
+      setShop(t==="main"?null:t);profUnsub=watchStaff(u);return}
     const fake=isFakeEmail(u.email),uname=fake?u.email.split("@")[0]:"";
     gateCard({sub:"جارِ التحقق من الحساب…",body:`<div class="spinner" aria-hidden="true"></div>`});
     // A shop's account opens that shop's cashier (if the shop has it); the others open this shop's, as before.

@@ -2423,7 +2423,8 @@ function startData(){
   unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};
     if(SHOP&&S.isOwner&&S.shop&&!s.exists&&!s.metadata.fromCache)saveSettings({shopName:S.shop.name,ownerName:S.shop.ownerName,phone:S.shop.phone||""});try{if(shopName())localStorage.setItem(GATE_NAME_KEY,shopName());localStorage.setItem(GATE_TENANT_KEY,SHOP?"1":"0")}catch(e){}if(S.me&&S.me.role==="owner")S.me.name=S.settings.ownerName||"المدير";S.ready.s=true;render()},fail));
   if(S.isOwner){
-    unsubs.push(db.collection(P("users")).onSnapshot(s=>{S.accounts=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));S.ready.a=true;render();if(!s.metadata.fromCache)staffSync()},fail));
+    // The cashier's link to this book (a nameless editor made by «تجهيز حسابات الكاشير», bridge: true) is not a worker: not listed.
+    unsubs.push(db.collection(P("users")).onSnapshot(s=>{S.accounts=new Map(s.docs.filter(d=>!d.data().bridge).map(d=>[d.id,{...d.data(),id:d.id}]));S.ready.a=true;render();if(!s.metadata.fromCache)staffSync()},fail));
     if(S.superOwner)unsubs.push(db.doc("meta/trial").onSnapshot(s=>{S.trialDays=s.exists?Number(s.data().days)||0:0;if(S.view==="settings")render()},()=>{}));
     if(S.superOwner){stopShops.u=db.collection("shops").onSnapshot(s=>{S.shops=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render();subTick()},fail);unsubs.push(stopShops.u)}
     setTimeout(async()=>{try{const old=await db.collection(P("activity")).where("at","<",Date.now()-120*864e5).limit(100).get();for(const d of old.docs)d.ref.delete().catch(()=>{})}catch(e){}},8000);

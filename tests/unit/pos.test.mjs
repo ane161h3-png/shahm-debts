@@ -1,0 +1,66 @@
+// worker/src/pos.js pure parts: perms, logins, Firestore values and the account-lock rules the bridge applies.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cleanPerms, can, validUser, validPin, isPosEmail, pinHash, sameStr, enc, dec, decDoc, lockOf, balanceOf, lockHash, setW, DEFAULT_PERMS } from "../../worker/src/pos.js";
+
+test("perms: only known keys, booleans, defaults for the rest", () => {
+  const p = cleanPerms({ sell: false, items: true, admin: true, debt: "yes" });
+  assert.equal(p.sell, false); assert.equal(p.items, true); assert.equal(p.debt, DEFAULT_PERMS.debt);
+  assert.ok(!("admin" in p));
+  assert.ok(can({ boss: true, perms: {} }, "void"));
+  assert.ok(!can({ boss: false, perms: { void: false } }, "void"));
+  assert.ok(!can(null, "sell"));
+});
+
+test("usernames, PINs and cashier e-mails", () => {
+  for (const u of ["ali", "ali_2", "a.b.c"]) assert.ok(validUser(u), u);
+  for (const u of ["al", "Ali", "علي", "a b", "x".repeat(31), 5]) assert.ok(!validUser(u), String(u));
+  assert.ok(validPin("1234")); assert.ok(!validPin("123")); assert.ok(!validPin(1234));
+  assert.ok(isPosEmail("abc@pos.shahm-debts.app")); assert.ok(isPosEmail("ABC@POS.SHAHM-DEBTS.APP"));
+  assert.ok(!isPosEmail("admin@shahm-debts.app")); assert.ok(!isPosEmail("x@pos.shahm-debts.app.evil.com"));
+});
+
+test("PIN hash is salted and compared in full", async () => {
+  const a = await pinHash("1234", "s1", 1000), b = await pinHash("1234", "s2", 1000);
+  assert.equal(a.length, 64); assert.notEqual(a, b);
+  assert.ok(sameStr(a, await pinHash("1234", "s1", 1000)));
+  assert.ok(!sameStr(a, b)); assert.ok(!sameStr(a, a.slice(1)));
+});
+
+test("unlock code hashed like the apps' lockHash (Arabic digits too)", async () => {
+  assert.equal(await lockHash("١٢٣٤", "salt"), await lockHash(" 1234 ", "salt"));
+});
+
+test("Firestore values round trip", () => {
+  const o = { s: "x", n: 5, f: 1.5, b: true, z: null, a: [1, "y"], m: { k: { q: 2 } } };
+  assert.deepEqual(decDoc({ fields: enc(o).mapValue.fields }), o);
+  assert.equal(dec({ integerValue: "7" }), 7);
+  const w = setW({ FIREBASE_PROJECT: "p" }, "customers/c1", { lockNow: null, lockReset: "2026-12-01" }, { merge: true, stamp: true });
+  assert.deepEqual(Object.keys(w.update.fields), ["lockReset"]);
+  assert.deepEqual(w.updateMask.fieldPaths, ["`lockNow`", "`lockReset`"]);
+  assert.equal(w.updateTransforms[0].fieldPath, "_u");
+});
+
+const d = (date, amount, type = "debt", extra = {}) => ({ date, amount, type, createdAt: Date.parse(date + "T10:00:00Z"), ...extra });
+test("locks: days, limit, manual, month, and opened accounts", () => {
+  const today = "2026-12-20";
+  // Owes since Dec 1, 10 days allowed: locked.
+  assert.equal(lockOf({ lockDays: 10 }, { id: "c" }, [d("2026-12-01", 5000)], today).locked, true);
+  assert.equal(lockOf({ lockDays: 30 }, { id: "c" }, [d("2026-12-01", 5000)], today).locked, false);
+  // Paid off in full: no lock.
+  assert.equal(lockOf({ lockDays: 10 }, { id: "c" }, [d("2026-12-01", 5000), d("2026-12-02", 5000, "pay")], today), null);
+  // Over the limit.
+  const L = lockOf({}, { id: "c", limit: 10000 }, [d("2026-12-18", 8000), d("2026-12-19", 4000)], today);
+  assert.equal(L.locked, true); assert.equal(L.limit, true);
+  // Opened after the debt that went over: open.
+  assert.equal(lockOf({}, { id: "c", limit: 10000, lockReset: "2026-12-19", lockResetAt: Date.parse("2026-12-19T12:00:00Z") }, [d("2026-12-18", 8000), d("2026-12-19", 4000)], today), null);
+  // Locked by hand until opened.
+  assert.equal(lockOf({}, { id: "c", lockNow: "2026-12-10" }, [], today).manual, true);
+  // Month start lock: owes from last month after the 5th.
+  const M = lockOf({ lockMonth: 5 }, { id: "c" }, [d("2026-11-20", 3000)], today);
+  assert.equal(M.month, true); assert.equal(M.owe, 3000);
+  // Suppliers and «بدون قفل» customers never lock.
+  assert.equal(lockOf({ lockDays: 1 }, { id: "s", kind: "supplier" }, [d("2026-12-01", 5000)], today), null);
+  assert.equal(lockOf({ lockDays: 1 }, { id: "c", noLock: true }, [d("2026-12-01", 5000)], today), null);
+  assert.equal(balanceOf([d("2026-12-01", 5000), d("2026-12-02", 1500, "pay")]), 3500);
+});
