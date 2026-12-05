@@ -43,6 +43,11 @@ service cloud.firestore {
     function rWriter() { return (writer() && legacyOk()) || posCan('sell'); }
     function rItems() { return (itemsMgr() && legacyOk()) || posCan('items'); }
     function rBoss() { return (isOwner() && ownerPosOk()) || posBoss(); }
+    // Purchase prices: the manager, and a cashier account given «يشوف سعر الشراء والربح» (perms.cost).
+    function rCost() { return rBoss() || posCan('cost'); }
+    // An item never gets a purchase price back inside it (it lives in productCosts): a write may only keep the old one or drop it.
+    function costKept() { return request.resource == null || !('cost' in request.resource.data)
+      || (resource != null && resource.data.get('cost', null) == request.resource.data.cost); }
     // A cashier account signs what it writes with its own uid.
     function posSigned() { return !posEmail() || d().get('byId', '') == request.auth.uid; }
 
@@ -115,7 +120,7 @@ service cloud.firestore {
     // only the owner cancels a sale. A sale lowers the stock of what it sold, so editors may change the stock field.
     match /products/{id}  {
       allow read: if rReader();
-      allow write: if rItems();
+      allow write: if rItems() && (rBoss() || costKept());
       allow update: if rWriter() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']) && d().stock is number;
     }
     // One small photo per item (id = the item's id): everyone signed in sees them, whoever manages the items changes them.
@@ -169,14 +174,26 @@ service cloud.firestore {
     }
     // Stocktakes: whoever manages the items saves a count of the shelves; everyone who can read the cashier can see the record.
     match /stocktakes/{id} {
-      allow read: if rReader();
+      allow read: if rItems();
       allow create: if rItems();
       allow update, delete: if rBoss();
     }
     // Deliveries received (استلام المواد): the items, quantities and purchase prices, with the supplier.
     match /receipts/{id} {
-      allow read: if rReader();
+      allow read: if rItems();
       allow create: if rItems();
+      allow update, delete: if rBoss();
+    }
+    // Purchase prices, apart from the items so that a worker's device never receives one: one per item (id = the item's id),
+    // and the line costs of each sale (id = the sale's id), written in the same batch as the sale by a device allowed to see them.
+    match /productCosts/{id} {
+      allow read: if rCost();
+      allow create, update: if rCost() && rItems() && d().keys().hasOnly(['cost', 'at', 'by']) && d().cost is number && d().cost >= 0;
+      allow delete: if rBoss();
+    }
+    match /saleCosts/{id} {
+      allow read: if rCost();
+      allow create: if rCost() && rWriter() && d().keys().hasOnly(['id', 'date', 'at', 'c']) && d().id == id && d().c is list && d().c.size() <= 500;
       allow update, delete: if rBoss();
     }
     // Price changes: whoever changes a price records it under their own account; the record is never edited.
@@ -301,6 +318,7 @@ service cloud.firestore {
     function pWriter(s) { return posOn(s) && (((sOwner(s) || (sMember(s) && sProf(s).role == 'editor')) && sLegacyOk(s)) || sPosCan(s, 'sell')); }
     function pItems(s) { return posOn(s) && (((sOwner(s) || (sMember(s) && sProf(s).role == 'editor' && sProf(s).get('items', false) == true)) && sLegacyOk(s)) || sPosCan(s, 'items')); }
     function pBoss(s) { return posOn(s) && ((sOwner(s) && sOwnerPosOk(s)) || (sPosMe(s) && get(sPosPath(s)).data.role == 'owner')); }
+    function pCost(s) { return pBoss(s) || (posOn(s) && sPosCan(s, 'cost')); }
 
     // ---------- Cashier-only shops (the cashier sold on its own) ----------
     // A shop signs up from the cashier (worker/src/pos.js /pos/signup): its manager's cashier account creates shops/{its uid}
@@ -416,7 +434,7 @@ service cloud.firestore {
       // Its cashier: the same collections and checks as the root cashier above.
       match /products/{id} {
         allow read: if pReader(s);
-        allow write: if pItems(s);
+        allow write: if pItems(s) && (pBoss(s) || costKept());
         allow update: if pWriter(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']) && d().stock is number;
       }
       match /itemPhotos/{id} {
@@ -451,13 +469,23 @@ service cloud.firestore {
         allow delete: if pBoss(s);
       }
       match /stocktakes/{id} {
-        allow read: if pReader(s);
+        allow read: if pItems(s);
         allow create: if pItems(s);
         allow update, delete: if pBoss(s);
       }
       match /receipts/{id} {
-        allow read: if pReader(s);
+        allow read: if pItems(s);
         allow create: if pItems(s);
+        allow update, delete: if pBoss(s);
+      }
+      match /productCosts/{id} {
+        allow read: if pCost(s);
+        allow create, update: if pCost(s) && pItems(s) && d().keys().hasOnly(['cost', 'at', 'by']) && d().cost is number && d().cost >= 0;
+        allow delete: if pBoss(s);
+      }
+      match /saleCosts/{id} {
+        allow read: if pCost(s);
+        allow create: if pCost(s) && pWriter(s) && d().keys().hasOnly(['id', 'date', 'at', 'c']) && d().id == id && d().c is list && d().c.size() <= 500;
         allow update, delete: if pBoss(s);
       }
       match /prices/{id} {
