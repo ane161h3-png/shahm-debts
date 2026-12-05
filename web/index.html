@@ -3501,6 +3501,19 @@ function setAcc(k){
     pn.classList.add("closing");setTimeout(done,200);return}
   S.setPage=k;S.setAnim=k;render();accFocus();
 }
+/* A cashier that runs on its own (web/pos/, signed up there) sells on credit into this book once linked: the owner makes a
+   one-time 8-digit code here (worker/src/pos.js /pos/link/code), and the cashier's manager enters it in the cashier. */
+async function posLinkCode(){
+  openModal(`<h3>ربط كاشير بهذا الدفتر</h3><p class="hint">مدير الكاشير يفتح الكاشير ← القائمة ← «ربط بدفتر ديون» ويكتب هذا الرمز. بعدها البيع بالدين من الكاشير ينكتب هنا، والكاشير يشوف زبائنك ومورديك. الرمز يخلص بعد ربع ساعة.</p>
+    <div id="plBox"><div class="spinner" aria-hidden="true"></div></div><div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`,async m=>{
+    const box=m.querySelector("#plBox");
+    try{const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/pos/link/code",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify({tenant:SHOP||"main"})});
+      const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"تعذّر الاتصال بالسيرفر.");
+      box.innerHTML=`<p class="num" style="font-size:32px;letter-spacing:6px;text-align:center;direction:ltr;margin:12px 0"><b>${esc(j.code.replace(/(\d{4})(\d{4})/,"$1 $2"))}</b></p>`;
+      log("edit","settings",{detail:"سوّى رمز ربط كاشير بالدفتر"})}
+    catch(e){box.innerHTML=`<div class="banner bad">${esc(e.message||"تعذّر")}</div>`}
+  });
+}
 function settingsView(){
   const pages=SET_PAGES.filter(p=>(!p[3]||isAdmin())&&(p[0]!=="shops"||S.superOwner)&&(p[0]!=="sub"||(SHOP&&S.shop))&&(p[0]!=="support"||supOn())&&(p[0]!=="panel"||(MULTI&&!SHOP&&S.isOwner)));
   if(S.setPage&&!pages.some(p=>p[0]===S.setPage))S.setPage=null;
@@ -3627,6 +3640,7 @@ function setPage(k){
   if(k==="account")return `<h2>حسابي</h2>
     <div class="user-row"><span class="avatar">${initial(S.me.name)}</span><div class="meta"><b>${esc(S.me.name)}</b><span class="num">@${esc(S.me.username||"")}</span></div><span class="role">${ROLE_LABEL[S.me.role]}</span></div>
     <div><button class="btn" type="button" data-set="security">${I.lock}الأمان والخصوصية: رقمك، إيميلك وكلمة المرور</button></div>
+    ${S.isOwner&&window.AI_URL?`<div><button class="btn" type="button" data-act="poslink">${I.link||""}ربط كاشير بهذا الدفتر</button></div>`:""}
     <div><button class="btn" type="button" data-act="logout" style="color:var(--debt)">${I.out}تسجيل الخروج</button></div>`;
   if(k==="security")return securityPage();
   if(k==="sub")return subPage();
@@ -5244,6 +5258,7 @@ document.addEventListener("click",e=>{
     case "daybackup":if(isAdmin())dailyBackup(b.dataset.prev?prevShopDay():shopDay());break;
     case "bkrootreset":kv.set("backupRoot",null).then(()=>toast("بالمرة الجاية يسألك وين مجلد النسخ بالفلاش."));break;
     case "pastebackup":if(isAdmin())pasteBackup();break;
+    case "poslink":if(S.isOwner)posLinkCode();break;
     case "gobackup":S.view="settings";S.setPage="backup";render();window.scrollTo(0,0);break;
     case "addphone":if(canWrite()&&c)phoneForm(c);break;
     case "wamode":if(canWrite()&&c){const on=b.dataset.v==="1";if(!!c.autoWa!==on){put("customers",{...c,autoWa:on});log("edit","customer",{customerName:c.name,detail:on?"واتساب تلقائي":"واتساب يدوي"});toast(on?"صار الإرسال تلقائي لـ"+c.name:"صار الإرسال يدوي لـ"+c.name)}}break;

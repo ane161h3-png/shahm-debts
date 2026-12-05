@@ -64,3 +64,21 @@ test("locks: days, limit, manual, month, and opened accounts", () => {
   assert.equal(lockOf({ lockDays: 1 }, { id: "c", noLock: true }, [d("2026-12-01", 5000)], today), null);
   assert.equal(balanceOf([d("2026-12-01", 5000), d("2026-12-02", 1500, "pay")]), 3500);
 });
+
+test("cashier-only shops: sign-up shape, reserved names, phones, open or closed", async () => {
+  const { shopDocs, reservedUser, cleanPhone, shopOpen, TRIAL_DAYS } = await import("../../worker/src/pos.js");
+  const now = 1_800_000_000_000, [s, p] = shopDocs({ FIREBASE_PROJECT: "p" }, "u1", { shop: "ماركت", name: "حسن", phone: "0770", username: "hasan" }, now);
+  const f = decDoc({ fields: s.update.fields }), g = decDoc({ fields: p.update.fields });
+  assert.ok(s.update.name.endsWith("/documents/shops/u1")); assert.ok(p.update.name.endsWith("/documents/shops/u1/posStaff/u1"));
+  assert.equal(f.kind, "pos"); assert.equal(f.book, false); assert.equal(f.trial, true); assert.equal(f.until, now + TRIAL_DAYS * 864e5);
+  assert.equal(TRIAL_DAYS, 14); assert.equal(g.role, "owner"); assert.equal(g.status, "active");
+  for (const u of ["admin", "admin2", "shahm", "pos.x", "support_1"]) assert.ok(reservedUser(u), u);
+  for (const u of ["hasan", "administrator", "alnoor"]) assert.ok(!reservedUser(u), u);
+  assert.equal(cleanPhone("٠٧٧٠ ١٢٣-٤٥٦٧"), "07701234567");
+  assert.ok(shopOpen({ status: "active", pos: true, until: now + 1 }, now));
+  assert.ok(shopOpen({ status: "active", pos: true }, now));
+  assert.ok(!shopOpen({ status: "active", pos: true, until: now }, now));
+  assert.ok(!shopOpen({ status: "disabled", pos: true }, now));
+  assert.ok(!shopOpen({ status: "active", pos: false }, now));
+  assert.ok(!shopOpen(null, now));
+});

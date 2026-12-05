@@ -34,12 +34,15 @@ service cloud.firestore {
     function posCan(k) { return posMe() && (get(posPath()).data.role == 'owner' || get(posPath()).data.get('perms', {}).get(k, false) == true); }
     // Debt-book accounts keep opening the cashier until the manager turns that off (settings/pos.legacyLogin == false).
     function posSetPath() { return /databases/$(database)/documents/settings/pos; }
-    function legacyOk() { return isOwner() || !exists(posSetPath()) || get(posSetPath()).data.get('legacyLogin', true) != false; }
+    // The book's owner keeps the cashier too, until the cashier's manager turns that off (settings/pos.ownerAccess == false):
+    // then the cashier is run by its own accounts only. The owner can still write settings/pos and turn it back on.
+    function ownerPosOk() { return !exists(posSetPath()) || get(posSetPath()).data.get('ownerAccess', true) != false; }
+    function legacyOk() { return isOwner() ? ownerPosOk() : (!exists(posSetPath()) || get(posSetPath()).data.get('legacyLogin', true) != false); }
     // The cashier's collections: debt-book accounts as before (while allowed), or a cashier account by its perms.
     function rReader() { return (active() && legacyOk()) || posMe(); }
     function rWriter() { return (writer() && legacyOk()) || posCan('sell'); }
     function rItems() { return (itemsMgr() && legacyOk()) || posCan('items'); }
-    function rBoss() { return isOwner() || posBoss(); }
+    function rBoss() { return (isOwner() && ownerPosOk()) || posBoss(); }
     // A cashier account signs what it writes with its own uid.
     function posSigned() { return !posEmail() || d().get('byId', '') == request.auth.uid; }
 
@@ -218,8 +221,8 @@ service cloud.firestore {
     }
     // Cashier accounts' profiles: the server writes them for the manager; each worker reads their own.
     match /posStaff/{uid} {
-      allow read: if isOwner() || posBoss() || (posEmail() && request.auth.uid == uid);
-      allow create, update: if isOwner() || posBoss();
+      allow read: if (isOwner() && ownerPosOk()) || posBoss() || (posEmail() && request.auth.uid == uid);
+      allow create, update: if (isOwner() && ownerPosOk()) || posBoss();
       allow delete: if isOwner();
     }
     match /users/{uid} {
@@ -287,11 +290,53 @@ service cloud.firestore {
     function sChatOk(s, room) { return posOn(s) && sPosMe(s) && (room == 'team' || room == request.auth.uid || sPosBoss(s)); }
     function sPosCan(s, k) { return sPosMe(s) && (get(sPosPath(s)).data.role == 'owner' || get(sPosPath(s)).data.get('perms', {}).get(k, false) == true); }
     function sPosSet(s) { return /databases/$(database)/documents/shops/$(s)/settings/pos; }
-    function sLegacyOk(s) { return sOwner(s) || !exists(sPosSet(s)) || get(sPosSet(s)).data.get('legacyLogin', true) != false; }
+    function sOwnerPosOk(s) { return !exists(sPosSet(s)) || get(sPosSet(s)).data.get('ownerAccess', true) != false; }
+    function sLegacyOk(s) { return sOwner(s) ? sOwnerPosOk(s) : (!exists(sPosSet(s)) || get(sPosSet(s)).data.get('legacyLogin', true) != false); }
     function pReader(s) { return posOn(s) && (((sOwner(s) || sMember(s)) && sLegacyOk(s)) || sPosMe(s)); }
     function pWriter(s) { return posOn(s) && (((sOwner(s) || (sMember(s) && sProf(s).role == 'editor')) && sLegacyOk(s)) || sPosCan(s, 'sell')); }
     function pItems(s) { return posOn(s) && (((sOwner(s) || (sMember(s) && sProf(s).role == 'editor' && sProf(s).get('items', false) == true)) && sLegacyOk(s)) || sPosCan(s, 'items')); }
-    function pBoss(s) { return posOn(s) && (sOwner(s) || (sPosMe(s) && get(sPosPath(s)).data.role == 'owner')); }
+    function pBoss(s) { return posOn(s) && ((sOwner(s) && sOwnerPosOk(s)) || (sPosMe(s) && get(sPosPath(s)).data.role == 'owner')); }
+
+    // ---------- Cashier-only shops (the cashier sold on its own) ----------
+    // A shop signs up from the cashier (worker/src/pos.js /pos/signup): its manager's cashier account creates shops/{its uid}
+    // of kind 'pos' (no debt book) with a free trial of at most 14 days by the server clock, and its own owner profile, in one
+    // write. After the trial the manager enters an activation code this app's owner made (posCodes/{code}): the same write adds
+    // the code's days to the shop's end date and marks the code used, so a code opens one shop once.
+    function posShopNew(s) {
+      return posEmail() && request.auth.uid == s
+        && d().keys().hasOnly(['id', 'owner', 'kind', 'name', 'ownerName', 'phone', 'username', 'status', 'trial', 'until', 'pos', 'book', 'createdAt'])
+        && d().id == s && d().owner == s && d().kind == 'pos' && nameOk(d().name) && nameOk(d().ownerName) && str(d().phone, 30)
+        && str(d().username, 40) && d().status == 'active' && d().trial == true && d().pos == true && d().book == false
+        && d().createdAt is number && d().until is number && d().until > request.time.toMillis()
+        && d().until <= request.time.toMillis() + 14 * 86400000 + 3600000
+        && getAfter(/databases/$(database)/documents/shops/$(s)/posStaff/$(s)).data.role == 'owner';
+    }
+    function posOwnerNew(s, uid) {
+      return posEmail() && request.auth.uid == uid && uid == s && !exists(shopPath(s))
+        && getAfter(shopPath(s)).data.kind == 'pos' && getAfter(shopPath(s)).data.owner == uid
+        && d().keys().hasOnly(['id', 'name', 'username', 'role', 'status', 'perms', 'createdAt', 'by'])
+        && d().id == uid && d().role == 'owner' && d().status == 'active' && nameOk(d().name) && str(d().username, 40);
+    }
+    function codePath(c) { return /databases/$(database)/documents/posCodes/$(c); }
+    function codeBase() { return resource.data.get('until', 0) > request.time.toMillis() ? resource.data.until : request.time.toMillis(); }
+    function redeemOk(s) {
+      return resource.data.get('kind', '') == 'pos' && sPosBoss(s)
+        && d().diff(resource.data).affectedKeys().hasOnly(['until', 'trial', 'code', 'paidAt'])
+        && d().code is string && exists(codePath(d().code)) && get(codePath(d().code)).data.used == false
+        && getAfter(codePath(d().code)).data.shop == s && d().trial == false && d().paidAt is number
+        && d().until is number && d().until >= codeBase() + get(codePath(d().code)).data.days * 86400000 - 3600000
+        && d().until <= codeBase() + get(codePath(d().code)).data.days * 86400000 + 3600000;
+    }
+    match /posCodes/{c} {
+      // A manager reads one code by its id (the code itself is the secret: 12+ random characters) to learn its days.
+      allow get: if isAdmin() || posEmail();
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin() && d().keys().hasOnly(['id', 'days', 'note', 'used', 'at']) && d().id == c && c.size() >= 12
+        && d().days is int && d().days >= 1 && d().days <= 800 && d().used == false && str(d().get('note', ''), 100);
+      allow update: if resource.data.used == false && d().diff(resource.data).affectedKeys().hasOnly(['used', 'shop', 'usedAt'])
+        && d().used == true && d().shop is string && d().usedAt is number && sPosBoss(d().shop)
+        && getAfter(shopPath(d().shop)).data.get('code', '') == c;
+    }
     function sApPath(s, aid) { return /databases/$(database)/documents/shops/$(s)/approvals/$(aid); }
     function sDiscountOk(s, d) {
       return !('discount' in d) || d.discount == 0 || pBoss(s) || (('approvalId' in d) && d.approvalId is string
@@ -317,11 +362,16 @@ service cloud.firestore {
       allow create: if sOwner(s) && d().keys().hasOnly(['id', 'owner', 'name', 'ownerName', 'phone', 'username', 'status', 'createdAt', 'trial', 'until'])
         && d().id == s && d().owner == s && nameOk(d().name) && nameOk(d().ownerName) && str(d().phone, 30)
         && str(d().username, 40) && d().createdAt is number
-        && ((d().status == 'pending' && !('trial' in d()) && !('until' in d())) || (d().status == 'active' && d().trial == true && trialOk(d().until)));
+        && ((d().status == 'pending' && !('trial' in d()) && !('until' in d())) || (d().status == 'active' && d().trial == true && trialOk(d().until)))
+        || posShopNew(s);
       allow update: if isAdmin() || (sOwner(s) && d().diff(resource.data).affectedKeys().hasOnly(['name', 'ownerName', 'phone', 'username'])
         && nameOk(d().name) && nameOk(d().ownerName) && str(d().phone, 30) && str(d().username, 40))
         // How many workers it has (the owner's panel shows the number, never who they are), kept by the shop's owner.
-        || (sOwner(s) && d().diff(resource.data).affectedKeys().hasOnly(['staff']) && d().staff is int && d().staff >= 0 && d().staff <= 500);
+        || (sOwner(s) && d().diff(resource.data).affectedKeys().hasOnly(['staff']) && d().staff is int && d().staff >= 0 && d().staff <= 500)
+        // A cashier-only shop: its manager edits its name and phone, and activates it with a code.
+        || (resource.data.get('kind', '') == 'pos' && sPosBoss(s) && d().diff(resource.data).affectedKeys().hasOnly(['name', 'ownerName', 'phone'])
+          && nameOk(d().name) && nameOk(d().ownerName) && str(d().phone, 30))
+        || redeemOk(s);
       allow delete: if isAdmin();
 
       match /customers/{id} {
@@ -434,7 +484,8 @@ service cloud.firestore {
       }
       match /posStaff/{uid} {
         allow read: if pBoss(s) || (posEmail() && request.auth.uid == uid);
-        allow create, update: if pBoss(s);
+        allow create: if pBoss(s) || posOwnerNew(s, uid);
+        allow update: if pBoss(s);
         allow delete: if sBoss(s);
       }
       // Its workers: the shop's owner makes their accounts (or approves one that asks), as at the root.

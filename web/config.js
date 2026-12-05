@@ -12,3 +12,7 @@ window.FIREBASE_CONFIG = {
 // Address of the small server that reads ledger photos (worker/). Empty until it is deployed.
 window.AI_URL = "https://shahm-ai.hydrzyd83.workers.dev";
 
+
+// Cloudflare Turnstile site key for the cashier's «حساب محل جديد» form (public by design; its secret lives only in the
+// worker as TURNSTILE_SECRET). Empty = no check on the form; the server's sign-up limits still apply.
+window.TURNSTILE_SITEKEY = "";

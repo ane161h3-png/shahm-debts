@@ -380,7 +380,7 @@ function card(x){
       <div><span>تاريخ التسجيل</span><b class="num">${x.createdAt?dmy(x.createdAt):"—"}</b></div>
       <div><span>${x.trial?"التجربة":"الاشتراك"} الباقي</span>${leftHtml(x)}</div>
       <div><span>ينتهي</span><b class="num">${x.until&&s!=="pending"?dmy(x.until):"—"}</b></div>
-      <div><span>الكاشير</span><b>${x.pos?`<span class="chip info">مفعّل</span>`:`<span class="chip mute">مطفّى</span>`}</b></div>
+      <div><span>الكاشير</span><b>${x.kind==="pos"?`<span class="chip info">كاشير فقط</span>`:x.pos?`<span class="chip info">مفعّل</span>`:`<span class="chip mute">مطفّى</span>`}</b></div>
       <div><span>الرسائل</span><b>${u?`<span class="chip debt">${u} غير مقروءة</span>`:t&&t.n?(t.status==="solved"?`<span class="chip paid">محلولة</span>`:`<span class="chip mute">مفتوحة</span>`):`<span class="ro-note">ما كو</span>`}</b></div>
     </div>
     ${barHtml(x)}
@@ -411,6 +411,11 @@ function settingsView(){
       <form class="row" id="trialF" novalidate><div class="field" style="flex:0 1 160px"><label for="trialN">عدد أيام آخر</label><input id="trialN" inputmode="numeric" maxlength="2" placeholder="0 - 90" value="${opts.includes(td)?"":td}"></div>
         <button class="btn" type="submit" style="align-self:flex-end">حفظ</button></form>
       <p class="ro-note">هسه: <b>${td?td+" يوم تجربة":"بدون تجربة"}</b>.</p></section>
+    <section class="panel"><h2>رموز تفعيل الكاشير</h2>
+      <p class="ro-note">المحل اللي سجّل من الكاشير ياخذ 14 يوم تجربة. لما يدفع، سوّيله رمز وأرسله إله: يكتبه بالكاشير وتنضاف المدة على اشتراكه. كل رمز يشتغل مرة وحدة لمحل واحد.</p>
+      <div class="chips" role="group" aria-label="مدة الرمز">${[[30,"شهر"],[90,"3 أشهر"],[180,"6 أشهر"],[365,"سنة"]].map(([n,l])=>`<button type="button" data-codedays="${n}" aria-pressed="${(S.codeDays||30)===n}">${l}</button>`).join("")}</div>
+      <form class="row" id="codeF" novalidate style="align-items:flex-end"><div class="field" style="flex:1 1 200px"><label for="codeNote">ملاحظة (اختياري)</label><input id="codeNote" maxlength="100" placeholder="مثال: ماركت النور، دفع زين كاش"></div>
+        <button class="btn primary" type="submit">سوّي رمز</button><button class="btn" type="button" data-codes="1">الرموز السابقة</button></form></section>
     <section class="panel"><h2>إشعارات الرسائل</h2>
       <p class="ro-note">لما يكتب صاحب محل، توصلك رسالة على بوت Telegram (نفس بوت النسخ الاحتياطي)، وإشعار على هذا الجهاز إذا فعّلته.</p>
       <div class="row">${ShahmSupport.pushOk()?(ShahmSupport.pushIsOn()?`<span class="chip paid">مفعّل على هذا الجهاز</span><button class="btn sm" type="button" data-push="off">إيقاف</button>`:`<button class="btn primary sm" type="button" data-push="on">${I.bell} تفعيل على هذا الجهاز</button>`):`<span class="ro-note">هذا المتصفح ما يدعم الإشعارات.</span>`}</div></section>
@@ -515,6 +520,8 @@ document.addEventListener("click",e=>{
   const a=t.closest("#view [data-a]");if(a){act(a.dataset.a,a.closest("[data-id]").dataset.id);return}
   const c=t.closest("[data-chat]");if(c){openChat(c.dataset.chat);return}
   const tr=t.closest("[data-trial]");if(tr){setTrial(Number(tr.dataset.trial));return}
+  const cd=t.closest("[data-codedays]");if(cd){S.codeDays=Number(cd.dataset.codedays);render();return}
+  if(t.closest("[data-codes]")){codesList();return}
   const p=t.closest("[data-push]");if(p){(p.dataset.push==="on"?ShahmSupport.pushOn(false).then(()=>toast("✓ تفعّلت الإشعارات على هذا الجهاز")):ShahmSupport.pushOff().then(()=>toast("توقفت الإشعارات على هذا الجهاز"))).catch(x=>toast(x.message)).finally(()=>{drawBell();render()});return}
 });
 document.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;render()}});
@@ -524,7 +531,33 @@ document.addEventListener("submit",async e=>{
     if(nw.length<8){er.textContent="الرمز الجديد 8 أحرف على الأقل.";return}
     try{const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,cur));await u.updatePassword(nw);$("#pwCur").value="";$("#pwNew").value="";toast("✓ تغيّر الرمز")}
     catch(x){er.textContent=/wrong-password|invalid-credential|invalid-login/.test(x&&x.code||"")?"الرمز الحالي غلط.":"ما تغيّر الرمز. حاول مرة ثانية."}return}
+  if(e.target.id==="codeF"){e.preventDefault();newCode(S.codeDays||30,$("#codeNote").value.trim().slice(0,100));return}
   if(e.target.id==="trialF"){e.preventDefault();const n=Number(normDigits($("#trialN").value));if(!Number.isInteger(n)||n<0||n>90){toast("اكتب رقم من 0 إلى 90.");return}setTrial(n)}});
+/* Activation codes for cashier-only shops (posCodes/{code}): 12 characters with no look-alikes, shown as XXXX-XXXX-XXXX. The shop's
+   manager enters it in the cashier; firestore.rules let that one write add exactly its days and mark it used. */
+const CODE_ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const codeShow=c=>c.replace(/(.{4})(?=.)/g,"$1-");
+function newCode(days,note){
+  const a=new Uint8Array(12);crypto.getRandomValues(a);const code=[...a].map(x=>CODE_ABC[x%CODE_ABC.length]).join("");
+  db.doc("posCodes/"+code).set({id:code,days,note,used:false,at:Date.now()}).then(()=>{
+    log(`سوّى رمز تفعيل كاشير ${days} يوم${note?" ("+note+")":""}`);
+    const txt=`رمز تفعيل كاشير الشهم (${days} يوم):\n${codeShow(code)}\nاكتبه بالكاشير من القائمة ← الاشتراك.`;
+    openModal(`<h2>رمز جديد · ${days} يوم</h2><p class="code-big num" style="font-size:26px;letter-spacing:3px;direction:ltr;text-align:center;margin:14px 0"><b>${codeShow(code)}</b></p>${note?`<p class="ro-note">${esc(note)}</p>`:""}
+      <div class="row"><button class="btn primary" type="button" id="cCopy">نسخ</button><button class="btn" type="button" id="cWa">إرسال على واتساب</button><button class="btn ghost" type="button" data-close>إغلاق</button></div>`,m=>{
+      m.querySelector("#cCopy").onclick=()=>navigator.clipboard.writeText(txt).then(()=>toast("✓ انتسخ"),()=>toast("ما انتسخ"));
+      m.querySelector("#cWa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank","noopener");
+    });$("#codeNote")&&($("#codeNote").value="");
+  },e=>{if(e&&e.code==="permission-denied")toast("انشر قواعد firestore.rules الجديدة أول.");else writeFail(e)});
+}
+function codesList(){
+  openModal(`<h2>رموز التفعيل</h2><div id="cl"><p class="ro-note">جارِ التحميل…</p></div><div class="row"><button class="btn ghost" type="button" data-close>إغلاق</button></div>`,m=>{
+    db.collection("posCodes").orderBy("at","desc").limit(60).get().then(q=>{const l=q.docs.map(d=>d.data());
+      m.querySelector("#cl").innerHTML=l.length?`<ul class="rows" style="list-style:none;padding:0;margin:0">${l.map(c=>{const sh=c.shop&&S.shops.get(c.shop);
+        return `<li style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span><b class="num" style="direction:ltr;display:inline-block">${codeShow(c.id)}</b> · <span class="num">${c.days}</span> يوم${c.note?` · ${esc(c.note)}`:""}</span>
+          ${c.used?`<span class="chip paid">استُعمل${sh?` · ${esc(sh.name)}`:""}</span>`:`<span class="chip info">ما استُعمل</span>`}</li>`}).join("")}</ul>`:`<p class="ro-note">ما كو رموز بعد.</p>`;
+    },e=>{m.querySelector("#cl").innerHTML=`<p class="err">تعذّر التحميل.</p>`;console.warn(e)});
+  },true);
+}
 function setTrial(n){db.doc("meta/trial").set({days:n,at:Date.now()}).then(()=>toast(n?`المحلات الجديدة تنفتح ${n} يوم تجربة`:"المحلات الجديدة تنتظر موافقتك"),writeFail)}
 $("#outBtn").addEventListener("click",()=>confirmBox("تسجيل الخروج","تطلع من لوحة المالك على هذا الجهاز.","خروج",()=>{stop();auth.signOut()},"primary"));
 $("#bellBtn").addEventListener("click",()=>{S.tab="settings";render()});
