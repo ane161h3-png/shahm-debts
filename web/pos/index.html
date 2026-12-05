@@ -461,6 +461,40 @@ s.was{color:var(--muted);font-weight:500;font-size:12px}
 .stat .k{font-size:12.5px;color:var(--muted)}
 .stat .v{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .tools-home{padding-bottom:6px}.tool-grp{padding:10px 14px 6px}.tool-grp h3{margin:0 0 8px;font:700 13px var(--f-display);color:var(--muted)}
+/* أسعار اليوم (price board) */
+.bd-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn)}
+.bd-note .bd-sun{font-size:22px}.bd-note .bd-t{flex:1;min-width:180px;display:flex;flex-direction:column}.bd-note small{color:var(--muted)}
+.bd-acts{display:flex;gap:6px}
+.bd-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.bd-head h3{margin:0}
+.bd-acks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);margin:8px 0}
+.bd-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.bd-tools .search{flex:1;min-width:180px}.bd-tools .chips{flex:1 1 260px}
+.bd-list{display:flex;flex-direction:column;gap:6px;max-height:min(56vh,560px);overflow:auto;padding:2px}
+.modal.bd-modal{max-width:min(1000px,96vw)}
+.bd-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 210px 84px 104px;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper)}
+.bd-row.is-ch{border-color:var(--warn);background:var(--warn-soft)}.bd-row.is-off{opacity:.62}
+.bd-n,.bd-ch{display:flex;align-items:center;gap:10px;min-width:0}.bd-n span,.bd-ch span{display:flex;flex-direction:column;min-width:0}
+.bd-n b,.bd-ch b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bd-n small,.bd-ch small{color:var(--muted);font-size:12px}
+.bd-n .avatar,.bd-ch .avatar{width:42px;height:42px;border-radius:12px}
+.bd-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);vertical-align:middle}
+.bd-was{display:flex;flex-direction:column;color:var(--muted);font-size:13px}.bd-was small{font-size:11px}
+.bd-step{display:flex;align-items:center;gap:6px}.bd-step input{width:100%;min-width:80px;text-align:center;font-family:var(--f-display);font-weight:800;font-size:18px;padding:7px 6px;border:2px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);direction:ltr}
+.bd-row.is-ch .bd-step input{border-color:var(--warn)}.bd-step input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+.bd-on{border:1px solid var(--debt);background:var(--debt-soft);color:var(--debt);border-radius:99px;padding:6px 10px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.bd-on.on{border-color:var(--paid);background:var(--paid-soft);color:var(--paid)}
+.bd-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:12px;border:2px solid var(--line);border-radius:var(--r);background:var(--paper);box-shadow:var(--shadow)}
+.bd-bar.is-ch{border-color:var(--accent)}.bd-bar .bd-bt{flex:1;min-width:200px;display:flex;flex-direction:column}.bd-bar small{color:var(--muted)}
+.bd-pills{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.bd-pill{display:flex;flex-direction:column;align-items:center;padding:6px 14px;border-radius:var(--r-ctl);border:1px solid var(--line)}
+.bd-pill small{font-size:11.5px;font-weight:700}.bd-pill b{font-family:var(--f-display);font-size:20px}
+.bd-pill.paid{background:var(--paid-soft);color:var(--paid)}.bd-pill.warn{background:var(--warn-soft);color:var(--warn)}.bd-pill.debt{background:var(--debt-soft);color:var(--debt)}
+.bd-cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bd-cta span{flex:1;min-width:180px}
+.bd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;max-height:min(58vh,620px);overflow:auto;padding:2px}
+.bd-card{display:flex;flex-direction:column;gap:8px;padding:12px;border:2px solid var(--line);border-radius:var(--r);background:var(--paper)}
+.bd-card.up{border-color:var(--debt)}.bd-card.down{border-color:var(--paid)}.bd-card.is-off{opacity:.62}
+.bd-st{display:flex;align-items:center;justify-content:space-between;gap:6px}.bd-st s{color:var(--muted);font-size:13px}
+.bd-big{display:flex;flex-direction:column;align-items:center;padding:10px;border-radius:var(--r-ctl);background:var(--paper-2)}
+.bd-big b{font-family:var(--f-display);font-weight:800;font-size:30px;line-height:1.1}.bd-big b.off{font-size:17px;color:var(--debt);padding:6px 0}.bd-big small{color:var(--muted);font-weight:700}
+.pc-prev{padding:10px 12px;border:1px dashed var(--line);border-radius:var(--r-ctl);margin:8px 0}.pc-prev ul{margin:6px 0 0;padding-inline-start:18px}
+@media (max-width:860px){.bd-row{grid-template-columns:1fr auto;grid-template-areas:"n on" "s s" "w df"}.bd-n{grid-area:n}.bd-on{grid-area:on}.bd-step{grid-area:s}.bd-was{grid-area:w;flex-direction:row;gap:6px}.bd-df{grid-area:df;justify-self:end}}
 .tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .tool-tile{display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--ink);text-align:start;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s,transform .15s}
 .tool-tile:hover{border-color:var(--accent);box-shadow:var(--shadow)}.tool-tile:active{transform:scale(.98)}.tool-tile:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring)}
@@ -1090,7 +1124,7 @@ function readFail(e){console.warn(e);if(e&&e.code==="resource-exhausted"&&!quota
   toast(SHOP?"الكاشير مو جاهز لمحلك بعد. تواصل ويا صاحب البرنامج.":isAdmin()?"قاعدة البيانات رفضت القراءة. انشر قواعد firestore.rules الجديدة من Firebase console.":"ما عندك صلاحية لقراءة بيانات الكاشير. راجع المدير.",7000)}}
 function stopData(){
   unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];if(salesUnsub){salesUnsub();salesUnsub=null}dataOn=false;custOn=custReady=d1All=false;d1Cust.run=(d1Cust.run||0)+1;txnWatch.clear();txnLoaded.clear();
-  posInfo.got=false;pwReady=false;S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;costReset();S.prices=null;PW.clear();deniedShown=false;renderApprovals();
+  posInfo.got=false;pwReady=false;S.products=new Map();S.customers=new Map();S.txns=new Map();S.sales=new Map();S.settings={};S.repCache=new Map();S.shift=null;S.shiftLog=null;S.approvals=new Map();S.ready={p:false,s:false,sh:false};S.pos={};S.takes=null;S.recvs=null;costReset();S.prices=null;BD.msg=null;BD.staff=null;PW.clear();deniedShown=false;renderApprovals();
   if(CH.on)chatStop();
 }
 /* ---------- purchase prices (سعر الشراء) ----------
@@ -1218,7 +1252,7 @@ function startData(){
   if(isStaff())posInfo();
   else unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
   // Cashier settings (the dollar rate) live next to the debt book's settings, in their own document.
-  watchPrices();
+  watchPrices();watchBoard();
   unsubs.push(db.doc(P("settings/pos")).onSnapshot(s=>{S.pos=s.exists?{...s.data()}:{};
     // The manager turned off debt-book logins in the cashier: only the book's owner still gets in that way.
     if(S.me&&!isStaff()&&!S.isOwner&&S.pos.legacyLogin===false){stopData();S.me=null;showWaiting("الدخول للكاشير صار بحسابات الكاشير. اطلب اسم مستخدم ورمز من المدير، واطلع وادخل بيهم.","warn");return}
@@ -1625,6 +1659,7 @@ function invView(){
       ${canSell()&&canKick()?`<button class="icon-btn" type="button" data-act="drawer" aria-label="فتح الدرج" title="فتح الدرج">${I.drawer}</button>`:""}
     </div>
     ${canSell()?"":`<div class="banner warn ro-note">حسابك «مشاهد»، تكدر تشوف المواد والمبيعات بس ما تكدر تبيع.</div>`}
+    <div id="bdNote">${bdNoteHtml()}</div>
     <div id="prNote">${prNoteHtml()}</div>
     <section class="pane ib-body" id="ibLines" aria-label="الفاتورة"></section>
     <div class="ib-foot" id="ibFoot"></div>
@@ -2916,6 +2951,8 @@ const TI={
   link:TS('<path d="M3.5 5v8M6 5v8M8.5 5v8M11 5v8"/><path d="M15.5 13.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7l-1.6 1.6a2.6 2.6 0 0 1-3.7 0"/><path d="M17 17.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7l1.6-1.6a2.6 2.6 0 0 1 3.7 0"/>'),
   labels:TS('<path d="M3.5 4.5h9l8 8-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1.3"/><path d="M10 12.5v4M12.5 11v6.5M15 13.5v3"/>'),
   bgen:TS('<path d="M4 6v12M7 6v12M10 6v12M13 6v7"/><path d="M18 13v7M14.5 16.5h7"/><path d="M4 6V4.5h3M20 9V4.5h-3"/>'),
+  board:TS('<circle cx="12" cy="7.5" r="3"/><path d="M12 1.8v1.4M6.6 4.1l1 1M17.4 4.1l-1 1M5 9.5h1.4M17.6 9.5H19"/><path d="M3.5 13.5h17l-1.6 6.2a1.5 1.5 0 0 1-1.5 1.1H6.6a1.5 1.5 0 0 1-1.5-1.1z"/><path d="M9 16.5h6"/>'),
+  pct:TS('<path d="M18.5 5.5l-13 13"/><circle cx="7" cy="7" r="2.3"/><circle cx="17" cy="17" r="2.3"/>'),
   card:TS('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7.5h16"/><rect x="6.5" y="10" width="4.5" height="4" rx=".8"/><rect x="13" y="10" width="4.5" height="4" rx=".8"/><rect x="6.5" y="15.5" width="4.5" height="3" rx=".8"/><rect x="13" y="15.5" width="4.5" height="3" rx=".8"/>'),
 };
 function toolsHome(){
@@ -2924,6 +2961,7 @@ function toolsHome(){
   const open=`<span class="chip warn">مفتوح</span>`;
   const grp=(h,tiles)=>`<div class="tool-grp"><h3>${h}</h3><div class="tool-grid">${tiles.join("")}</div></div>`;
   return `<section class="pane home tools-home"><div class="home-head"><h2>الأدوات</h2><span class="hint">المخزن، إضافة المواد، الباركود والطباعة</span></div>
+    ${grp("الأسعار",[t('data-act="board"',"board","أسعار اليوم","الخضرة والفواكه، نشر واحد للعمال",bdToday()?` <span class="chip paid">انشرت</span>`:""),t('data-act="pctprice"',"pct","تغيير بالنسبة","ارفع أو نزّل الأسعار %")])}
     ${grp("المخزن",[t('data-go="recv"',"recv","استلام المواد","فاتورة المورد تزيد المخزون",rvOpen()?open:""),t('data-go="count"',"count","جرد المخزن","عدّ الرفوف وصحّح الكميات",S.count?open:""),t('data-act="weighlist"',"weigh","مواد الوزن","الفواكه والخضرة والمواد بالكيلو")])}
     ${grp("إضافة المواد",[t('data-act="excel"',"excel","Excel","استيراد وتصدير المواد"),t('data-act="plist" id="plBtn"',"photo","قائمة من صورة","صوّر القائمة وتنضاف المواد",plLeft()?` <span class="chip warn">باقي <span class="num">${plLeft()}</span></span>`:""),t('data-act="catalog"',"ready","قائمة مواد جاهزة","مواد السوق العراقي بأسعارها"),t('data-act="webpics"',"web","صور من الإنترنت","صور حقيقية للمواد")])}
     ${grp("الباركود والطباعة",[t('data-act="linkscan"',"link","ربط باركود","امسح المادة واربطها"),t('data-act="codes"',"labels","ملصقات باركود","توليد وطباعة ملصقات"),t('data-act="bgen"',"bgen","مولد الباركود","باركودات جديدة للطباعة"),t('data-act="ccard"',"card","بطاقة الكاونتر","ورقة المواد بدون باركود")])}
@@ -4442,7 +4480,7 @@ function priceWatch(s){
     PW.set(id,n);
   }
   pwReady=true;
-  if(moved.length)chatAlertPost("price_alert",{kind:"price",items:moved.slice(0,60),n:moved.length});
+  if(moved.length&&!(Date.now()<BD.mute))chatAlertPost("price_alert",{kind:"price",items:moved.slice(0,60),n:moved.length});
   if(added.length)chatAlertPost("price_alert",{kind:"new",items:added.slice(0,60),n:added.length});
 }
 /* Price alerts (قناة تنبيهات الأسعار): the device that saved a price change, a new item or the dollar rate posts one message to
@@ -4485,6 +4523,196 @@ function shortageAdd(o){
   return db.collection(P("shortages")).doc(id).set(x).then(()=>x);
 }
 const shortageSet=(id,status)=>db.collection(P("shortages")).doc(id).update({status,statusBy:S.me.name,statusAt:Date.now()});
+/* ---------- today's fruit & veg prices (أسعار اليوم) ----------
+   The item manager sets every fruit and vegetable price in one table (±250 steps, yesterday's price beside it, available today
+   or not) and publishes once: the items are saved in one batch and a single «price_board» message goes to chat/alerts instead
+   of one alert per item. Every worker sees a banner on the selling screen until they tap «تم الاطلاع» (acks.{uid}), and the
+   manager sees who did. Nothing new in the rules: price_board and acks are the alerts room's own. */
+const BD={msg:null,mute:0,staff:null};
+const BD_STEP=250;
+function bdSec(p){const c=foldAr(p.category||""),n=foldAr(p.name);
+  if(/فواك|فاكه/.test(c))return "fruit";if(/خضر|خضار/.test(c))return FRUIT_RE.test(n)?"fruit":"veg";
+  if(!isWeighed(p))return "";const k=cardSec(p,S.pos&&S.pos.card)[0];return k==="fruit"||k==="veg"?k:""}
+const bdItems=()=>[...S.products.values()].filter(p=>bdSec(p)).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+const bdToday=()=>{const m=BD.msg;return m&&m.alert&&m.alert.date===todayISO()?m:null};
+const bdUnit=p=>isWeighed(p)?"للكيلو":"لكل "+(baseUnit(p)||"حبة");
+function watchBoard(){
+  BD.msg=null;
+  try{unsubs.push(db.collection(P("chat/alerts/msgs")).orderBy("at","desc").limit(20).onSnapshot(s=>{
+    const d=s.docs.map(x=>x.data()).find(x=>x.type==="price_board")||null;
+    const fresh=d&&(!BD.msg||BD.msg.id!==d.id)&&d.by!==(S.me&&S.me.id)&&Date.now()-d.at<6e5&&!(d.acks&&S.me&&d.acks[S.me.id]);
+    BD.msg=d;bdRefresh();
+    if(fresh){if(navigator.vibrate)navigator.vibrate([80,60,80]);toast(`☀️ أسعار الخضرة والفواكه لليوم جاهزة (${d.byName||""})`,6000)}
+  },e=>console.warn("board",e&&e.code)))}catch(e){console.warn(e)}
+}
+function bdRefresh(){const n=$("#bdNote");if(n)n.innerHTML=bdNoteHtml();const p=$("#prNote");if(p)p.innerHTML=prNoteHtml()}
+const bdPending=()=>{const m=bdToday();return !!(m&&S.me&&m.by!==S.me.id&&!(m.acks&&m.acks[S.me.id]))};
+function bdNoteHtml(){
+  if(!bdPending())return "";const m=bdToday(),a=m.alert||{};
+  return `<div class="banner bd-note"><span class="bd-sun" aria-hidden="true">☀️</span><span class="bd-t"><b>أسعار الخضرة والفواكه لليوم جاهزة</b>
+    <small>نشرها ${esc(m.byName||"")} الساعة ${esc(hm12(m.at))}${a.n?` · تغيّر سعر <b class="num">${fmt(a.n)}</b> مادة`:""}${a.off&&a.off.length?` · <b class="num">${fmt(a.off.length)}</b> غير متوفرة`:""}</small></span>
+    <span class="bd-acts"><button class="btn sm" type="button" data-act="board">شوف الأسعار</button><button class="btn sm primary" type="button" data-act="boardack">${I.check||""}تم الاطلاع</button></span></div>`;
+}
+function bdAck(){
+  const m=bdToday();if(!m||!S.me)return;
+  m.acks={...(m.acks||{}),[S.me.id]:Date.now()};chatAck("alerts",m.id);bdRefresh();
+  const k=$("#bdAck");if(k)k.outerHTML=`<div class="banner ok" id="bdAck">${I.check||""}سجّلنا اطلاعك على أسعار اليوم الساعة ${esc(hm12(Date.now()))}.</div>`;
+  toast("سجّلنا اطلاعك على أسعار اليوم ✓");
+}
+function boardOpen(){if(canItems())bdEditor();else bdView()}
+// Who has read today's board: the manager sees every active cashier account; another item manager sees the names it knows.
+async function bdStaff(){
+  if(BD.staff)return BD.staff;
+  if(CH.staff&&CH.staff.size)return [...CH.staff.values()];
+  if(!(isStaff()&&isAdmin()))return [];
+  try{const s=await db.collection(P("posStaff")).get();BD.staff=s.docs.map(d=>({...d.data(),id:d.id}));return BD.staff}catch(e){return []}
+}
+function bdAckHtml(list){
+  const m=bdToday();if(!m)return `<span class="hint">ما نشرت أسعار اليوم بعد.</span>`;
+  const acks=m.acks||{},people=list.filter(p=>p.id!==m.by&&p.status!=="disabled"&&p.role!=="owner");
+  const seen=Object.keys(acks).length;
+  return `<span class="hint">آخر نشر: <b>${esc(hm12(m.at))}</b> بيد ${esc(m.byName||"")}</span>`+(people.length?people.map(p=>{const t=acks[p.id];
+    return `<span class="chip ${t?"paid":"warn"}">${esc(p.name||p.username||"عامل")} ${t?"✓ "+esc(hm12(t)):"⏳ ما شاف"}</span>`}).join(""):`<span class="chip ${seen?"paid":"zero"}">اطّلع <span class="num">${fmt(seen)}</span></span>`);
+}
+function bdEditor(){
+  const items=bdItems();
+  if(!items.length){openModal(`<h3>أسعار الخضرة والفواكه لليوم</h3><p class="hint">ما عندك مواد خضرة أو فواكه بعد. ضيفها من «مواد الوزن» بالأدوات، أو حط صنفها «خضروات» أو «فواكه».</p>
+    <div class="foot"><button class="btn primary" type="button" id="bdW">مواد الوزن</button><button class="btn" type="button" data-close>رجوع</button></div>`,m=>{m.querySelector("#bdW").onclick=()=>weighListForm()});return}
+  const dr=new Map(items.map(p=>[p.id,{price:Math.round(Number(p.price)||0),on:p.active!==false}]));
+  const st={q:"",f:"all"};
+  const changed=p=>{const d=dr.get(p.id);return d.price!==Math.round(Number(p.price)||0)||d.on!==(p.active!==false)};
+  const row=p=>{const d=dr.get(p.id),was=Math.round(Number(p.price)||0),df=d.price-was,ch=changed(p);
+    return `<div class="bd-row${ch?" is-ch":""}${d.on?"":" is-off"}" data-bd="${esc(p.id)}">
+      <div class="bd-n">${hasPic(p)?picImg(p,"avatar pic-av"):`<span class="avatar">${initial(p.name)}</span>`}<span><b>${esc(p.name)}${ch?` <span class="bd-dot" title="تعديل ما انشر بعد"></span>`:""}</b><small>${bdSec(p)==="fruit"?"فواكه":"خضرة"} · ${esc(bdUnit(p))}${p.plu?` · ميزان <span class="num">${esc(p.plu)}</span>`:""}</small></span></div>
+      <div class="bd-was"><small>أمس</small><span class="num">${fmt(was)}</span></div>
+      <div class="bd-step"><button class="btn sm" type="button" data-bds="-${BD_STEP}" aria-label="أقل ${BD_STEP}">−${BD_STEP}</button>
+        <input inputmode="numeric" data-bdp value="${d.price?fmt(d.price):""}" aria-label="سعر ${esc(p.name)} اليوم"><button class="btn sm" type="button" data-bds="${BD_STEP}" aria-label="أكثر ${BD_STEP}">+${BD_STEP}</button></div>
+      <div class="bd-df">${df?`<span class="chip ${df>0?"debt":"paid"}">${df>0?"↑ +":"↓ "}${fmt(Math.abs(df))}</span>`:`<span class="chip zero">ثابت</span>`}</div>
+      <button class="bd-on ${d.on?"on":""}" type="button" data-bdo aria-pressed="${d.on}">${d.on?"متوفرة":"غير متوفرة"}</button></div>`};
+  const shown=()=>{const q=foldAr(st.q);return items.filter(p=>(st.f==="all"||(st.f==="ch"?changed(p):st.f==="off"?!dr.get(p.id).on:bdSec(p)===st.f))&&(!q||foldAr(p.name).includes(q)||String(p.plu||"").includes(q)))};
+  openModal(`<div class="bd-head"><h3>أسعار الخضرة والفواكه لليوم</h3><span class="hint">${esc(dayName(todayISO()))}</span></div>
+    <p class="hint">عدّل كل الأسعار هنا بدون ما يوصل تنبيه لكل مادة، وبالأخير اضغط «نشر أسعار اليوم» حتى يوصل للعمال تنبيه واحد ويأكدون اطلاعهم.</p>
+    <div class="bd-acks" id="bdAcks">${bdAckHtml([])}</div>
+    <div class="bd-tools"><label class="search">${I.search}<input id="bdQ" type="search" placeholder="ابحث بالاسم أو رقم الميزان…" autocomplete="off"></label>
+      <div class="chips" id="bdF"></div><button class="btn sm" type="button" id="bdPrev">شاشة العامل</button></div>
+    <div class="bd-list" id="bdL"></div>
+    <div class="bd-bar" id="bdBar"></div>`,m=>{
+    const L=m.querySelector("#bdL"),bar=m.querySelector("#bdBar"),F=m.querySelector("#bdF");
+    const nCh=()=>items.filter(changed).length;
+    const drawF=()=>{const off=items.filter(p=>!dr.get(p.id).on).length,c=nCh();
+      F.innerHTML=[["all",`الكل (${items.length})`],["fruit","فواكه"],["veg","خضرة"],["ch",`عدّلتها (${c})`],["off",`غير متوفرة (${off})`]].map(([k,t])=>`<button class="chip-btn" type="button" data-bdf="${k}" aria-pressed="${st.f===k}">${t}</button>`).join("")};
+    const drawBar=()=>{const c=nCh();bar.className="bd-bar"+(c?" is-ch":"");
+      bar.innerHTML=`<span class="bd-bt"><b>${c?`عندك <span class="num">${c}</span> تعديل جاهز للنشر`:"الأسعار نفس المنشورة"}</b><small>النشر يحدّث الكاشير فوراً ويوصل تنبيه واحد لكل العمال.</small></span>
+        ${c?`<button class="btn" type="button" id="bdUndo">تراجع</button>`:""}<button class="btn primary" type="button" id="bdGo">☀️ ${c?"نشر أسعار اليوم":"إعادة تنبيه العمال"}</button>`;
+      bar.querySelector("#bdGo").onclick=publish;const u=bar.querySelector("#bdUndo");if(u)u.onclick=()=>{items.forEach(p=>dr.set(p.id,{price:Math.round(Number(p.price)||0),on:p.active!==false}));draw()}};
+    const draw=()=>{const l=shown();L.innerHTML=l.length?l.map(row).join(""):`<p class="hint">ما اكو مواد بهذا الفلتر.</p>`;drawF();drawBar()};
+    const redrawRow=id=>{const p=S.products.get(id)||items.find(x=>x.id===id),el=L.querySelector(`[data-bd="${CSS.escape(id)}"]`);if(p&&el){el.outerHTML=row(p)}drawF();drawBar()};
+    L.addEventListener("click",e=>{const r=e.target.closest("[data-bd]");if(!r)return;const id=r.dataset.bd,d=dr.get(id);
+      const s=e.target.closest("[data-bds]");if(s){d.price=Math.max(0,d.price+Number(s.dataset.bds));redrawRow(id);return}
+      if(e.target.closest("[data-bdo]")){d.on=!d.on;redrawRow(id)}});
+    L.addEventListener("change",e=>{const i=e.target.closest("[data-bdp]");if(!i)return;const id=i.closest("[data-bd]").dataset.bd;dr.get(id).price=Math.max(0,Math.round(parseAmt(i.value))||0);redrawRow(id)});
+    L.addEventListener("keydown",e=>{const i=e.target.closest("[data-bdp]");if(i&&e.key==="Enter"){e.preventDefault();i.blur()}});
+    F.addEventListener("click",e=>{const b=e.target.closest("[data-bdf]");if(b){st.f=b.dataset.bdf;draw()}});
+    m.querySelector("#bdQ").addEventListener("input",e=>{st.q=e.target.value;draw()});
+    m.querySelector("#bdPrev").onclick=()=>bdView();
+    bdStaff().then(l=>{const a=m.querySelector("#bdAcks");if(a)a.innerHTML=bdAckHtml(l)});
+    function publish(){
+      const act=document.activeElement;if(act&&act.matches&&act.matches("[data-bdp]"))act.dispatchEvent(new Event("change",{bubbles:true}));
+      const ch=items.filter(changed),zero=ch.filter(p=>dr.get(p.id).on&&!dr.get(p.id).price);
+      if(zero.length){toast(`اكتب سعر «${zero[0].name}» أو خلّيها غير متوفرة.`,4000);return}
+      const now=Date.now(),meta={updatedAt:now,updatedBy:S.me.name},moved=[],off=[];
+      const b=db.batch();
+      for(const p of ch){const d=dr.get(p.id),was=Math.round(Number(p.price)||0);
+        b.update(db.collection(P("products")).doc(p.id),{price:d.price,active:d.on,...meta});
+        if(d.price!==was)moved.push({pid:p.id,name:String(p.name).slice(0,80),from:was,to:d.price});
+        S.products.set(p.id,{...p,price:d.price,active:d.on,...meta})}
+      for(const p of items)if(!dr.get(p.id).on)off.push(String(p.name).slice(0,60));
+      const a=activityDoc("edit","product",{detail:`نشر أسعار اليوم: ${moved.length} سعر${off.length?`، ${off.length} غير متوفرة`:""}`});
+      b.set(db.collection(P("activity")).doc(a.id),a);
+      BD.mute=now+20000;  // the board message below says it all; no extra per-item price alert from priceWatch
+      if(ch.length)b.commit().catch(writeFail);
+      const alert={kind:"board",date:todayISO(),items:moved.slice(0,80),n:moved.length,off:off.slice(0,60),avail:items.length-off.length};
+      const id=chatAlertPost("price_board",alert);
+      if(id)BD.msg={id,by:S.me.id,byName:S.me.name,byRole:S.me.role,at:now,type:"price_board",text:"",alert,acks:{}};
+      closeModal();render();
+      toast(id?`☀️ انشرت أسعار اليوم ووصل تنبيه للعمال${moved.length?` (${moved.length} سعر تغيّر)`:""}.`:"انحفظت الأسعار، بس التنبيه ما وصل. حاول مرة ثانية.",5000);
+    }
+    draw();
+  },"wide bd-modal");
+}
+// The workers' view: big clear prices, what went up or down since the last board, what isn't in today, and «نقص».
+function bdView(){
+  const m0=bdToday(),from=new Map(((m0&&m0.alert&&m0.alert.items)||[]).map(x=>[x.pid,x.from]));
+  const items=bdItems(),st={f:"all",q:""};
+  const diffOf=p=>from.has(p.id)?Math.round(Number(p.price)||0)-from.get(p.id):0;
+  const card=p=>{const on=p.active!==false,df=on?diffOf(p):0,pr=Math.round(Number(p.price)||0);
+    return `<div class="bd-card${on?"":" is-off"}${df>0?" up":df<0?" down":""}">
+      <div class="bd-ch">${hasPic(p)?picImg(p,"avatar pic-av"):`<span class="avatar">${initial(p.name)}</span>`}<span><b>${esc(p.name)}</b><small>${bdSec(p)==="fruit"?"فواكه":"خضرة"}${p.plu?` · ميزان <span class="num">${esc(p.plu)}</span>`:""}</small></span></div>
+      <div class="bd-st">${!on?`<span class="chip debt">غير متوفرة اليوم</span>`:df>0?`<span class="chip debt">ارتفع ↑ +${fmt(df)}</span>`:df<0?`<span class="chip paid">نزل ↓ ${fmt(-df)}</span>`:`<span class="chip zero">نفس السعر</span>`}
+        ${on&&df?`<s class="num">${fmt(from.get(p.id))}</s>`:""}</div>
+      <div class="bd-big">${on?`<b class="num">${fmt(pr)}</b><small>د.ع ${esc(bdUnit(p))}</small>`:`<b class="off">غير متوفرة</b>`}</div>
+      <button class="btn sm" type="button" data-bdsh="${esc(p.id)}">${I.bell||""}${on?"نقص":"الزبائن يطلبوها"}</button></div>`};
+  const pend=bdPending(),nCh=items.filter(p=>p.active!==false&&diffOf(p)).length,nOff=items.filter(p=>p.active===false).length;
+  openModal(`<div class="bd-head"><h3>أسعار الخضرة والفواكه — ${esc(dayName(todayISO()))}</h3>${m0?`<span class="hint">آخر تحديث ${esc(hm12(m0.at))} · ${esc(m0.byName||"")}</span>`:`<span class="hint">ما انشرت أسعار اليوم بعد</span>`}</div>
+    <div class="bd-pills"><span class="bd-pill paid"><small>متوفرة</small><b class="num">${fmt(items.length-nOff)}</b></span><span class="bd-pill warn"><small>تغيّر سعرها</small><b class="num">${fmt(nCh)}</b></span><span class="bd-pill debt"><small>غير متوفرة</small><b class="num">${fmt(nOff)}</b></span></div>
+    ${pend?`<div class="banner info bd-cta" id="bdAck"><span>راجع الأسعار الجديدة واضغط «تم الاطلاع» حتى يعرف المدير إنك شفتها.</span><button class="btn primary" type="button" id="bdOk">${I.check||""}تم الاطلاع على أسعار اليوم</button></div>`:(m0&&m0.acks&&S.me&&m0.acks[S.me.id]?`<div class="banner ok">${I.check||""}اطّلعت على أسعار اليوم الساعة ${esc(hm12(m0.acks[S.me.id]))}.</div>`:"")}
+    <div class="bd-tools"><div class="chips" id="bvF">${[["all","الكل"],["ch",`تغيّر سعرها (${nCh})`],["fruit","فواكه"],["veg","خضرة"],["off",`غير متوفرة (${nOff})`]].map(([k,t])=>`<button class="chip-btn" type="button" data-bvf="${k}" aria-pressed="${k==="all"}">${t}</button>`).join("")}</div>
+      <label class="search">${I.search}<input id="bvQ" type="search" placeholder="بحث بالاسم أو رقم الميزان…" autocomplete="off"></label></div>
+    <div class="bd-grid" id="bvL"></div>
+    <div class="foot"><button class="btn" type="button" data-close>رجوع</button></div>`,m=>{
+    const L=m.querySelector("#bvL");
+    const draw=()=>{const q=foldAr(st.q),l=items.filter(p=>{const on=p.active!==false;
+        if(q&&!foldAr(p.name).includes(q)&&!String(p.plu||"").includes(q))return false;
+        return st.f==="all"||(st.f==="ch"?on&&diffOf(p):st.f==="off"?!on:bdSec(p)===st.f)}).sort((a,b)=>(b.active!==false)-(a.active!==false));
+      L.innerHTML=l.length?l.map(card).join(""):`<p class="hint">ما اكو مواد بهذا الفلتر.</p>`;
+      m.querySelectorAll("[data-bvf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.bvf===st.f)))};
+    m.querySelector("#bvF").addEventListener("click",e=>{const b=e.target.closest("[data-bvf]");if(b){st.f=b.dataset.bvf;draw()}});
+    m.querySelector("#bvQ").addEventListener("input",e=>{st.q=e.target.value;draw()});
+    const ok=m.querySelector("#bdOk");if(ok)ok.onclick=bdAck;
+    L.addEventListener("click",e=>{const b=e.target.closest("[data-bdsh]");if(!b||b.disabled)return;const p=S.products.get(b.dataset.bdsh);if(!p)return;
+      b.disabled=true;shortageAdd({name:p.name,pid:p.id,text:p.active===false?"غير متوفرة والزبائن يطلبوها":"قربت تخلص"})
+        .then(()=>{b.textContent="انبلّغ ✓";toast(`وصل بلاغ نقص «${p.name}» للمدير`)}).catch(e=>{b.disabled=false;writeFail(e)})});
+    draw();
+  },"wide bd-modal");
+}
+
+/* ---------- change prices by a percentage (تغيير الأسعار بالنسبة) ----------
+   For packed goods when the dollar or a supplier moves everything: pick a category (or all), a percentage up or down and the
+   rounding; the sale, wholesale and pack prices move together. priceWatch then posts the usual price alert, one message. */
+function pctForm(){
+  if(!canItems())return;
+  const cats=[...new Set([...S.products.values()].filter(p=>p.active!==false).map(p=>p.category||"مشكل"))].sort((a,b)=>a.localeCompare(b,"ar"));
+  const st={cat:"all",pct:0,r:250,fv:false};
+  const rnd=(v,r)=>{if(!(v>0))return 0;const x=Math.round(v/r)*r;return x>0?x:r};
+  const pick=()=>[...S.products.values()].filter(p=>p.active!==false&&!p.est&&Number(p.price)>0&&(st.cat==="all"||(p.category||"مشكل")===st.cat)&&(st.fv||!bdSec(p)));
+  const nv=p=>{const f=1+st.pct/100;return {price:rnd(p.price*f,st.r),wprice:p.wprice>0?rnd(p.wprice*f,st.r):0,
+    packs:packsOf(p).map(k=>({...k,price:k.price>0?rnd(k.price*f,st.r):0,wprice:k.wprice>0?rnd(k.wprice*f,st.r):0}))}};
+  openModal(`<h3>تغيير الأسعار بالنسبة</h3><p class="hint">لما يتغيّر الدولار أو المورد يرفع كلشي: اختار الصنف والنسبة، وسعر المفرد والجملة والكارتون يتغيرون سوه ويتقربون لأقرب مبلغ تختاره.</p>
+    <div class="field"><label for="pcC">الصنف</label><select id="pcC"><option value="all">كل المواد</option>${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>
+    <div class="field"><label for="pcP">النسبة %</label><div class="bd-step"><button class="btn sm" type="button" data-pcs="-5">−5%</button><input id="pcP" inputmode="decimal" value="0" aria-label="النسبة"><button class="btn sm" type="button" data-pcs="5">+5%</button></div></div>
+    <div class="field"><label for="pcR">التقريب لأقرب</label><select id="pcR">${[50,100,250,500,1000].map(r=>`<option value="${r}"${r===250?" selected":""}>${fmt(r)} د.ع</option>`).join("")}</select></div>
+    <label class="check"><input type="checkbox" id="pcFv"> يشمل الخضرة والفواكه (عادة تنسعّر من «أسعار اليوم»)</label>
+    <div id="pcPrev" class="pc-prev"></div>
+    <div class="foot"><button class="btn primary" type="button" id="pcGo" disabled></button><button class="btn" type="button" data-close>رجوع</button></div>`,m=>{
+    const prev=m.querySelector("#pcPrev"),go=m.querySelector("#pcGo"),pi=m.querySelector("#pcP");
+    const sync=()=>{st.cat=m.querySelector("#pcC").value;st.pct=Math.max(-90,Math.min(500,Number(normDigits(pi.value).replace(/[^\d.\-]/g,""))||0));st.r=Number(m.querySelector("#pcR").value)||250;st.fv=m.querySelector("#pcFv").checked;
+      const l=pick(),ch=l.filter(p=>nv(p).price!==Math.round(p.price));
+      prev.innerHTML=st.pct?`<b>${fmt(ch.length)} مادة يتغيّر سعرها</b>${ch.length?`<ul>${ch.slice(0,6).map(p=>`<li>${esc(p.name)}: <span class="num">${fmt(p.price)}</span> ← <b class="num">${fmt(nv(p).price)}</b></li>`).join("")}${ch.length>6?`<li class="hint">و${fmt(ch.length-6)} غيرها…</li>`:""}</ul>`:""}`:`<span class="hint">اكتب النسبة (مثلاً 5 للزيادة أو ‎-5 للتخفيض).</span>`;
+      go.disabled=!st.pct||!ch.length;go.textContent=st.pct&&ch.length?`${st.pct>0?"ارفع":"نزّل"} سعر ${fmt(ch.length)} مادة ${Math.abs(st.pct)}%`:"اختار النسبة"};
+    m.addEventListener("input",sync);m.addEventListener("change",sync);
+    m.querySelectorAll("[data-pcs]").forEach(b=>b.onclick=()=>{pi.value=String((Number(normDigits(pi.value).replace(/[^\d.\-]/g,""))||0)+Number(b.dataset.pcs));sync()});
+    go.onclick=()=>{
+      const l=pick().filter(p=>nv(p).price!==Math.round(p.price));if(!l.length)return;
+      const now=Date.now(),meta={updatedAt:now,updatedBy:S.me.name},w=[];
+      for(const p of l){const x={...nv(p),...meta};w.push(b=>b.update(db.collection(P("products")).doc(p.id),x));S.products.set(p.id,{...p,...x})}
+      const a=activityDoc("edit","product",{detail:`غيّر سعر ${l.length} مادة ${st.pct>0?"+":""}${st.pct}%${st.cat!=="all"?` (${st.cat})`:""}`});
+      w.push(b=>b.set(db.collection(P("activity")).doc(a.id),a));
+      for(let i=0;i<w.length;i+=450){const b=db.batch();w.slice(i,i+450).forEach(f=>f(b));b.commit().catch(writeFail)}
+      closeModal();render();toast(`تغيّر سعر ${fmt(l.length)} مادة ${st.pct>0?"+":""}${st.pct}%`,4000);
+    };
+    sync();
+  });
+}
 function taskAdd(o){
   const id=uid(),x={id,text:String(o.text||"").slice(0,500),to:o.to,toName:String(o.toName||"").slice(0,60),byId:S.me.id,byName:S.me.name,
     at:Date.now(),done:false,...(o.room?{room:o.room}:{}),...(o.msgId?{msgId:o.msgId}:{})};
@@ -4515,7 +4743,7 @@ const prNew=()=>(S.prices||[]).filter(x=>x.at>prSeen()&&x.dev!==devId());
 const prRecent=pid=>(S.prices||[]).some(x=>x.pid===pid&&x.to!==x.from&&Date.now()-x.at<864e5);
 function whenText(ms){const d=new Date(ms),iso=isoOf(d);return (iso===todayISO()?"اليوم":dayName(iso))+" "+hm12(ms)}
 function prNoteHtml(){
-  const n=prNew();if(!n.length)return "";
+  const n=prNew();if(!n.length||bdPending())return "";
   const names=[...new Set(n.map(x=>x.name))];
   return `<button class="banner warn pr-note" type="button" data-act="prices">${I.bell}<span>تغيّر سعر ${names.length>1?`<b class="num">${names.length}</b> مواد`:`«${esc(names[0])}»`}${names.length===1?` ${priceMove(n[0])}`:""} · <b>اضغط حتى تشوف منو غيّره</b></span></button>`;
 }
@@ -5841,6 +6069,9 @@ document.addEventListener("click",e=>{
     case "ccard":counterCard();break;
     case "catalog":catalogForm();break;
     case "weighlist":weighListForm();break;
+    case "board":boardOpen();break;
+    case "boardack":bdAck();break;
+    case "pctprice":pctForm();break;
     case "delnocode":delNoCode();break;
     case "undonocode":undoNoCode();break;
     case "linkscan":scanBarcode(codeOnItems);break;
