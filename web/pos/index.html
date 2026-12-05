@@ -714,7 +714,7 @@ body.npad-on .ch-fab,body.show-cart .ch-fab,body.side-open .ch-fab,body.ch-open 
 .ch-voice svg{width:20px;height:20px;color:var(--accent)}
 .ch-voice.on{border-color:var(--accent);background:var(--accent-soft)}
 .ch-q{display:flex;align-items:center;gap:6px;font-family:var(--f-display);color:var(--accent)}.ch-q svg{width:18px;height:18px}
-.ch-q.apv{color:var(--warn)}
+.ch-q.apv{color:var(--warn);border:0;gap:6px}.ch-q .chip{margin-inline-start:auto;font-family:var(--f-body,inherit)}
 .ch-qn b{font-size:16px}.ch-qn span{margin-inline-start:8px;color:var(--muted);font-size:13px}
 .ch-m small{color:var(--muted);font-size:12.5px}
 .ch-ans{background:var(--paid-soft);color:var(--paid);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
@@ -739,6 +739,71 @@ body.npad-on .ch-fab,body.show-cart .ch-fab,body.side-open .ch-fab,body.ch-open 
 .ch-full{display:block;max-width:100%;max-height:75vh;margin:0 auto;border-radius:12px}
 .ch-pv{display:block;max-width:100%;max-height:180px;border-radius:10px}
 .ch-radio{display:flex;flex-direction:column;gap:6px}
+.ch-box.ch-wide{width:min(760px,100%)}
+@media (max-width:620px){.ch-box.ch-wide{height:100dvh;border-radius:0}}
+.ch-wbtn{font-size:20px;font-weight:700}
+.ch-hd .ch-wbtn[aria-pressed="true"]{background:var(--navy-2)}
+.ch-rooms .r-alerts svg{color:var(--warn)}.ch-rooms .r-notice svg{color:var(--debt)}
+.ch-rooms button[aria-pressed="true"] svg{color:inherit}
+.ch-tasks{display:flex;flex-direction:column;gap:4px;padding:8px 12px;background:var(--warn-soft);border-bottom:1px solid var(--line);font-size:13.5px}
+.ch-tasks[hidden]{display:none}
+.ch-tasks b{display:flex;gap:6px;align-items:center;color:var(--warn)}.ch-tasks b svg{width:16px;height:16px}
+.ch-tasks button{display:flex;gap:8px;align-items:baseline;border:0;background:none;color:var(--ink);text-align:start;padding:3px 0;cursor:pointer;font:inherit}
+.ch-tasks button small{color:var(--muted);margin-inline-start:auto}
+.ch-quick{display:flex;gap:6px;overflow-x:auto;padding:6px 8px 0;scrollbar-width:none;background:var(--paper)}
+.ch-quick:empty{display:none}
+.ch-quick button{flex:none;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.ch-quick button:active{transform:scale(.96)}
+.ch-reply{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--accent-soft);border-inline-start:4px solid var(--accent);font-size:13px}
+.ch-reply[hidden]{display:none}
+.ch-reply span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.ch-reply svg{width:16px;height:16px;flex:none}.ch-reply .ch-ic{width:32px;height:32px}
+.ch-ro{padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);background:var(--paper)}
+.ch-ro[hidden]{display:none}
+.ch-m.al{border-inline-start:4px solid var(--warn)}
+.ch-m.pend{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.ch-m.hl{animation:chHl 1.4s ease}
+@keyframes chHl{0%,40%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:none}}
+.ch-q.al{color:var(--warn)}
+.ch-big-t{font-size:16.5px!important;font-weight:700}
+.ch-rq{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;border-inline-start:3px solid var(--accent);background:var(--paper-2);border-radius:8px;padding:4px 8px;margin:2px 0 4px;cursor:pointer;font:inherit;color:var(--ink);text-align:start}
+.ch-rq b{font-size:12px;color:var(--accent)}.ch-rq span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ch-pl{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.ch-pr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ch-pr .nm{flex:1;min-width:0;font-weight:700;font-size:14px}
+.ch-pr s{color:var(--muted);font-size:13px}
+.ch-pr b.num{font-family:var(--f-display);font-size:17px;color:var(--ink)}
+.ch-pc{display:flex;gap:10px;align-items:center;background:var(--paper-2);border-radius:12px;padding:8px}
+.ch-pc>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ch-pc .avatar{width:56px;height:56px;font-size:20px}
+.pc-pic{width:56px;height:56px;flex:none;border-radius:10px;object-fit:cover;background:var(--paper)}
+.ch-big{font-family:var(--f-display);font-size:22px;color:var(--accent)}
+.ch-note{background:var(--paper-2);border-radius:8px;padding:6px 10px;font-size:13.5px}
+.ch-cost{display:flex;flex-wrap:wrap;gap:4px 14px;background:var(--navy);color:var(--navy-ink);border-radius:10px;padding:7px 10px;font-size:13px}
+.ch-cost b{font-family:var(--f-display);font-size:15px}.ch-cost .neg{color:var(--debt-soft)}
+.ch-acks{display:flex;flex-wrap:wrap;gap:4px}
+.ch-acked{display:flex;align-items:center;gap:6px;color:var(--paid);font-size:13px;font-weight:700}.ch-acked svg{width:16px;height:16px}
+.ch-apply{width:100%;min-height:48px;font-size:16px;animation:chGlow 1.6s ease infinite}
+@keyframes chGlow{0%,100%{box-shadow:0 0 0 0 var(--accent-soft)}50%{box-shadow:0 0 0 8px var(--accent-soft)}}
+.ch-rx{display:flex;flex-wrap:wrap;gap:4px}
+.ch-rx button{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:1px 8px;font-size:14px;cursor:pointer;display:flex;gap:3px;align-items:center}
+.ch-rx button.on{border-color:var(--accent);background:var(--accent-soft)}
+.ch-rx .num{font-size:12px;color:var(--muted)}
+.ch-tick{font-size:12px;color:var(--muted);letter-spacing:-2px;display:inline-flex;gap:3px}.ch-tick.on{color:var(--accent)}.ch-tick .num{letter-spacing:0}
+.ch-emo{display:flex;justify-content:center;gap:10px;margin:6px 0 12px}
+.ch-emo button{font-size:28px;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--paper-2);cursor:pointer}
+.ch-emo button.on{border-color:var(--accent);background:var(--accent-soft)}
+.ch-tl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ch-pick{display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;margin:6px 0}
+.ch-pick button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:var(--r-ctl);padding:6px 10px;cursor:pointer;font:inherit;text-align:start}
+.ch-pick button span{flex:1}
+.ch-pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.ch-wave{display:flex;align-items:center;gap:2px;height:22px;flex:1;min-width:90px}
+.ch-wave i{display:block;width:3px;border-radius:2px;background:var(--line)}
+.ch-voice.on .ch-wave i{background:var(--accent);animation:chWv .9s ease-in-out infinite alternate}
+.ch-voice.on .ch-wave i:nth-child(3n){animation-delay:.2s}.ch-voice.on .ch-wave i:nth-child(3n+1){animation-delay:.4s}
+@keyframes chWv{to{transform:scaleY(.45)}}
+@media (prefers-reduced-motion:reduce){.ch-apply,.ch-voice.on .ch-wave i,.ch-m.hl{animation:none}}
 .ch-radio label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);padding:10px 12px;cursor:pointer}
 </style>
 </head>
@@ -846,7 +911,7 @@ if(NATIVE)document.addEventListener("click",e=>{const a=e.target.closest&&e.targ
 const SLOGAN="كل احتياجات بيتك بشهامة";
 // Same default item categories as the debt book (settings/main.categories overrides them).
 const DEFAULT_CATS=["مشكل","مواد غذائية","خضروات","فواكه","أجبان وألبان","لحوم ودجاج","معلبات","حلويات","مشروبات","منظفات","خبز ومعجنات","سكائر","كارت رصيد","غاز"];
-const S={products:new Map(),customers:new Map(),txns:new Map(),sales:new Map(),settings:{},me:null,isOwner:false,
+const S={products:new Map(),customers:new Map(),txns:new Map(),sales:new Map(),iaps:new Map(),settings:{},me:null,isOwner:false,
   view:"sell",cat:"all",q:"",cart:[],slots:[null],cur:0,discount:0,whole:false,day:"",repDay:"",repMode:"day",repMonth:"",repCache:new Map(),pq:"",pcat:"all",shift:null,shiftLog:null,approvals:new Map(),approval:null,ready:{p:false,s:false,sh:false},
   pos:{},count:null,cq:"",ccat:"all",cshow:"all",cany:false,takes:null,rv:null,rq:"",rvPend:null,rvNewName:null,recvs:null};
 let db=null,auth=null,unsubs=[],salesUnsub=null,dataOn=false,modalCleanup=null,deniedShown=false,quotaShown=false;
@@ -1587,6 +1652,8 @@ function addToCart(p,qty,pack){
 }
 function setQty(key,q){
   const l=S.cart.find(x=>x.key===key);if(!l)return;
+  // An approved item discount covers the approved quantity only.
+  if(l.iap&&q>l.iap.qty){q=l.iap.qty;toast(`الموافقة على ${qtyText(q)} بس بهذا السعر. الزيادة ضيفها بسطر ثاني.`,3500)}
   if(!(q>0))S.cart=S.cart.filter(x=>x!==l);else{if(round3(q)!==l.qty)delete l.fix;l.qty=round3(q)}
   if(!S.cart.length){S.discount=0;S.whole=false}saveCart();refresh("cart");
 }
@@ -1594,7 +1661,7 @@ function clearCart(){S.cart=[];S.discount=0;S.whole=false;S.approval=null;S.invC
 // Switch the whole invoice between retail and wholesale prices.
 function setWhole(v){
   S.whole=v;
-  for(const l of S.cart){const p=l.pid&&S.products.get(l.pid);if(p)priceLine(l,p,packOfLine(p,l),v)}
+  for(const l of S.cart){const p=l.pid&&S.products.get(l.pid);if(p&&!l.iap)priceLine(l,p,packOfLine(p,l),v)}
   saveCart();refresh("cart");toast(v?"صارت الفاتورة بسعر الجملة":"رجعت الفاتورة لسعر المفرد",1800);
 }
 
@@ -1699,7 +1766,7 @@ function renderInv(){
   const inCart=new Map();for(const l of S.cart)if(l.pid)inCart.set(l.pid,round3((inCart.get(l.pid)||0)+l.qty*(l.n||1)));
   root.innerHTML=has?`<ul class="ib-lines">${S.cart.map(l=>{const p=l.pid&&S.products.get(l.pid),left=p&&tracked(p)?round3(stockOf(p)-(inCart.get(l.pid)||0)):null,k=esc(l.key);
     return `<li class="ib-line" data-k="${k}"><div class="nm"><b>${esc(l.name)}</b>
-        <span><span class="num">${fmt(l.price)}</span> ${CUR}${l.w?" للكيلو":""}${left!==null?` | <span class="${left<=0?"low":""}">المخزن: <span class="num">${qtyText(left)}</span></span>`:""}${l.was?` <s class="was num">${fmt(l.was)}</s>`:""}${l.deal||l.was?` <span class="of">عرض${l.deal?" "+offerHtml(l.deal):""}</span>`:""}${l.fix>0&&l.disc>0?` <span class="of">خصم <span class="num">${fmt(l.disc)}</span></span>`:""}</span>
+        <span><span class="num">${fmt(l.price)}</span> ${CUR}${l.w?" للكيلو":""}${left!==null?` | <span class="${left<=0?"low":""}">المخزن: <span class="num">${qtyText(left)}</span></span>`:""}${l.was?` <s class="was num">${fmt(l.was)}</s>`:""}${l.deal||l.was?` <span class="of">عرض${l.deal?" "+offerHtml(l.deal):""}</span>`:""}${l.iap?` <span class="of">✓ خصم موافق عليه</span>`:""}${l.fix>0&&l.disc>0?` <span class="of">خصم <span class="num">${fmt(l.disc)}</span></span>`:""}</span>
         ${l.note?`<small class="note">${esc(l.note)}</small>`:""}</div>
       ${adm&&sell?`<div class="ib-chips"><button type="button" data-lprice="${k}">سعر</button><button type="button" data-ldisc="${k}">خصم</button><button type="button" data-lpct="${k}">%</button></div>`:""}
       ${l.w?`<button class="wpill" type="button" data-line="${k}" aria-label="تعديل الوزن">${kgHtml(l.qty)}</button>`
@@ -2184,6 +2251,7 @@ function checkout(resume){
   if(!S.cart.length||!canSell())return;
   // A discount without the owner's approval (e.g. from an older version of the app) is not sent.
   if(!isAdmin()&&S.discount>0&&!S.approval){S.discount=0;saveCart();refresh("cart");toast("انشال الخصم لأنه يحتاج موافقة المدير.",3500)}
+  if(iapExpire())refresh("cart");
   const t=totals();
   const st={mode:"cash",cust:null,cashPart:0,received:0,cur:"iqd",usd:0,q:"",...(resume||{})};if(!debtOk())st.mode="cash";
   openModal(`<h3>الدفع</h3>
@@ -2337,11 +2405,15 @@ function itemsText(items,max){const s=items.map(i=>i.w?`${itemName(i)} ${itemQty
 /* One sale = one batch: the sale, and when part of it is on credit, the debt transaction on the customer's account
    (source "pos") plus its activity line, so it shows in the debt book, its activity log and the Telegram reports. */
 function saveSale(pay){
+  // An approved item price that ran out while paying: the total changed, so the cashier pays again at the new total.
+  if(iapExpire()){closeModal();refresh("cart");return null}
   const t=totals(),now=Date.now(),id=uid(),no=saleNo();
   const items=S.cart.map(l=>({pid:l.pid||null,name:l.name,unit:l.unit||"",n:l.n||1,price:Math.round(l.price),qty:l.qty,total:lineTotal(l),cat:l.cat||"",...(l.w?{w:1}:{}),
     ...(l.deal?{deal:l.deal}:{}),...(l.was?{was:l.was}:{}),...(l.note?{note:l.note}:{}),cost:l.cost>0?l.cost:null}));
+  // Item discounts the manager approved: the rules check each line against its approval and that it is spent here.
+  const iaps=S.cart.map((l,i)=>l.iap?{id:l.iap.id,i}:null).filter(Boolean).slice(0,3);
   const sale={id,no,at:now,date:todayISO(),items,count:items.length,subtotal:t.sub,discount:t.disc,total:t.total,cash:pay.cash,debt:pay.debt,
-    ...(S.whole?{wholesale:true}:{}),...(S.shift?{shiftId:S.shift.id}:{}),...(S.approval&&t.disc>0?{approvalId:S.approval.id}:{}),...(pay.received?{received:pay.received,change:pay.received-t.total}:{}),
+    ...(S.whole?{wholesale:true}:{}),...(iaps.length?{iaps}:{}),...(S.shift?{shiftId:S.shift.id}:{}),...(S.approval&&t.disc>0?{approvalId:S.approval.id}:{}),...(pay.received?{received:pay.received,change:pay.received-t.total}:{}),
     ...(pay.usd?{usd:pay.usd,rate:pay.rate,usdIqd:pay.usdIqd,...(pay.usdIqd>t.total?{change:pay.usdIqd-t.total}:{}),...(pay.usdIqd<t.total?{topUp:t.total-pay.usdIqd}:{})}:{}),by:S.me.name,byId:S.me.id,status:"done"};
   const b=db.batch(),core=[];
   if(pay.debt>0&&isStaff()){
@@ -2361,6 +2433,7 @@ function saveSale(pay){
   // Stock: each tracked item goes down by what was sold, in base units (a carton of 24 = 24).
   for(const [pid,q] of stockMoves(items))b.update(db.collection(P("products")).doc(pid),{stock:firebase.firestore.FieldValue.increment(-q)});
   if(sale.approvalId)core.push(["approvals",sale.approvalId,{status:"used",saleId:id,usedAt:now},"update"]);
+  for(const x of iaps){core.push(["itemApprovals",x.id,{status:"used",saleId:id,usedAt:now},"update"]);const a=S.iaps.get(x.id);if(a)S.iaps.set(x.id,{...a,status:"used",saleId:id})}
   core.push(["sales",id,sale]);
   for(const op of core)addOp(b,op);
   S.sales.set(id,sale);
@@ -2464,6 +2537,7 @@ function saleDone(sale){
 function quickCash(){
   if(!S.cart.length||!canSell())return;
   if(!isAdmin()&&S.discount>0&&!S.approval){S.discount=0;saveCart();refresh("cart");toast("انشال الخصم لأنه يحتاج موافقة المدير.",3500);return}
+  if(iapExpire()){refresh("cart");return}
   const t=totals();const sale=saveSale({cash:t.total,debt:0,customer:null,received:0});
   if(sale)saleDone(sale);
 }
@@ -6385,35 +6459,37 @@ function watchStaff(u){
    the worker adds it to the invoice or saves it on the item), and approval requests (discount, cancelling or returning an
    invoice) that the manager approves or refuses right in the message. Photos and voice notes live in chatFiles, each loaded
    only when its message is on screen. Who read up to where is kept per person in chatReads/{uid}, for the unread count. */
-const CH={on:false,un:[],rooms:new Map(),reads:{},since:0,open:false,room:"team",staff:new Map(),files:new Map(),rec:null,hold:false,readT:0,audio:null,playing:null};
+const CH={on:false,un:[],rooms:new Map(),reads:{},since:0,open:false,room:"team",staff:new Map(),files:new Map(),rec:null,hold:false,readT:0,audio:null,playing:null,
+  otherReads:{},tasks:[],applied:new Set(),reply:null,bossWatch:null};
 // The debt book's owner, signed in to the cashier with the book's login, talks there as the manager too.
 const chatOn=()=>!!S.me&&(isStaff()?can("chat"):S.isOwner&&S.pos.ownerAccess!==false);
 const chatMine=m=>!!S.me&&m.by===S.me.id;
-function chatRoomName(r){if(r==="team")return "الفريق";if(!isAdmin())return "المدير";const p=CH.staff.get(r);return p?p.name||p.username:"عامل"}
+function chatRoomName(r){if(CH_ROOM[r])return CH_ROOM[r][0];if(!isAdmin())return "المدير";const p=CH.staff.get(r);return p?p.name||p.username:"عامل"}
 function chatRoomList(){
-  if(!isAdmin())return ["team",S.me.id];
-  return ["team",...[...CH.staff.values()].filter(p=>p.id!==S.me.id&&p.role!=="owner").sort((a,b)=>(a.status==="active"?0:1)-(b.status==="active"?0:1)||String(a.name).localeCompare(String(b.name),"ar")).map(p=>p.id)];
+  if(!isAdmin())return ["alerts","notice","team",S.me.id];
+  return ["alerts","notice","team",...[...CH.staff.values()].filter(p=>p.id!==S.me.id&&p.role!=="owner").sort((a,b)=>(a.status==="active"?0:1)-(b.status==="active"?0:1)||String(a.name).localeCompare(String(b.name),"ar")).map(p=>p.id)];
 }
 function chatSync(){if(chatOn()&&dataOn){if(!CH.on)chatStart()}else if(CH.on)chatStop()}
 function chatStart(){
-  CH.on=true;CH.rooms=new Map();CH.reads={};CH.since=0;CH.room="team";
+  CH.on=true;CH.rooms=new Map();CH.reads={};CH.since=0;CH.room="team";CH.otherReads={};CH.tasks=[];CH.reply=null;CH.bossWatch=null;S.iaps=new Map();
   chatDom();
   const me=S.me.id;
   CH.un.push(db.doc(P("chatReads/"+me)).onSnapshot(s=>{
     if(!s.exists){if(!s.metadata.fromCache&&!CH.since){CH.since=Date.now();db.doc(P("chatReads/"+me)).set({since:CH.since,rooms:{}},{merge:true}).catch(()=>{})}}
     else{const d=s.data()||{};CH.since=Number(d.since)||CH.since||1;const r=d.rooms||{};for(const k in r)if(!(CH.reads[k]>=r[k]))CH.reads[k]=r[k]}
     chatBadge();if(CH.open)chatDrawRooms()},e=>console.warn(e)));
-  chatListen("team");
+  chatListen("alerts");chatListen("notice");chatListen("team");chatIapWatch();chatTaskWatch();chatReadsWatch();
   if(isAdmin()){
     const seen=new Set();
     CH.un.push(db.collection(P("posStaff")).onSnapshot(s=>{
       CH.staff=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
-      for(const r of chatRoomList())if(!seen.has(r)){seen.add(r);if(r!=="team")chatListen(r)}
+      for(const r of chatRoomList())if(!seen.has(r)){seen.add(r);if(!CH.rooms.has(r))chatListen(r)}
       chatBadge();if(CH.open)chatDrawRooms()},e=>console.warn(e)));
   }else chatListen(me);
 }
 function chatStop(){
   CH.un.forEach(u=>{try{u()}catch(e){}});CH.un=[];CH.on=false;CH.rooms=new Map();CH.staff=new Map();CH.files.clear();CH.open=false;
+  CH.otherReads={};CH.tasks=[];CH.reply=null;CH.bossWatch=null;S.iaps=new Map();
   if(CH.rec)recStop(true);chatPlayStop();document.body.classList.remove("ch-open");
   const f=$("#chFab"),b=$("#chBox");if(f)f.remove();if(b)b.remove();
 }
@@ -6426,7 +6502,7 @@ function chatListen(room){
     const here=CH.open&&CH.room===room&&!document.hidden;
     if(here)chatSeen(room);
     if(fresh.length)chatNotify(room,fresh,here);
-    chatBadge();if(CH.open){chatDrawRooms();if(CH.room===room)chatDrawMsgs()}
+    chatBossReads();chatBadge();if(CH.open){chatDrawRooms();if(CH.room===room)chatDrawMsgs()}
   },e=>{console.warn(e);readFail(e)}));
 }
 const chatReadAt=r=>Math.max(CH.reads[r]||0,CH.since||0);
@@ -6438,8 +6514,12 @@ function chatSeen(room){
   CH.readT=setTimeout(()=>{if(!CH.on)return;db.doc(P("chatReads/"+S.me.id)).set({rooms:{...CH.reads}},{merge:true}).catch(e=>console.warn(e))},1200);
 }
 function chatNotify(room,msgs,here){
-  sound("msg");
+  const m0=msgs[msgs.length-1];
+  if(room==="alerts"){sound("alert");if(navigator.vibrate)navigator.vibrate([80,60,80])}else sound(room==="notice"?"alert":"msg");
   if(here)return;
+  if(room==="alerts"||room==="notice"){const f=$("#chFab");if(f){f.classList.remove("ping");void f.offsetWidth;f.classList.add("ping")}
+    toast(room==="notice"?`📢 تعميم من ${m0.byName}: ${String(m0.text||"").slice(0,70)}`:"🏷️ "+chatSnip(m0)+" · افتح «الأسعار» واضغط «تم الاطلاع»",4500);return}
+  if(m0.type==="discount"&&isAdmin()){toast(`${m0.byName} يطلب موافقة خصم على «${(m0.discount||{}).name||""}»`,5000);return}
   const f=$("#chFab");if(f){f.classList.remove("ping");void f.offsetWidth;f.classList.add("ping")}
   const m=msgs[msgs.length-1],what={image:"أرسل صورة",voice:"أرسل رسالة صوتية",price:"يستفسر عن سعر",approval:"يطلب موافقة"}[m.type];
   if(isAdmin()&&(m.type==="price"||m.type==="approval"))toast(`${m.byName} ${what}`,3500);
@@ -6455,13 +6535,18 @@ function chatDom(){
   const f=document.createElement("button");f.id="chFab";f.className="ch-fab";f.type="button";f.title="المحادثة الداخلية";
   f.innerHTML=`${I.chat}<span class="badge num" hidden></span>`;f.onclick=()=>chatOpen();
   const b=document.createElement("aside");b.id="chBox";b.className="ch-box";b.hidden=true;b.setAttribute("aria-label","المحادثة الداخلية");
-  b.innerHTML=`<header class="ch-hd"><div class="ch-tt"><b id="chTitle">المحادثة</b><small id="chSub"></small></div><button class="ch-ic" type="button" id="chX" aria-label="إغلاق المحادثة">${I.close}</button></header>
+  b.innerHTML=`<header class="ch-hd"><div class="ch-tt"><b id="chTitle">المحادثة</b><small id="chSub"></small></div><button class="ch-ic ch-wbtn" type="button" id="chWide" aria-label="تكبير المحادثة" aria-pressed="false">⤢</button><button class="ch-ic" type="button" id="chX" aria-label="إغلاق المحادثة">${I.close}</button></header>
     <div class="ch-rooms" id="chRooms" role="tablist" aria-label="الغرف"></div>
+    <div class="ch-tasks" id="chTasks" hidden></div>
     <div class="ch-msgs" id="chMsgs" aria-live="polite"></div>
+    <div class="ch-quick" id="chQuick"></div><div class="ch-reply" id="chReply" hidden></div><div class="ch-ro" id="chRo" hidden></div>
     <div class="ch-pop" id="chPop" hidden>
       <button type="button" data-chp="cam">${I.camera}تصوير</button>
       <button type="button" data-chp="pic">${I.image}صورة من الجهاز</button>
       <button type="button" data-chp="price">${I.tag}استفسار سعر</button>
+      <button type="button" data-chp="product">${I.box}بطاقة مادة</button>
+      <button type="button" data-chp="disc">${I.percent}طلب موافقة خصم</button>
+      <button type="button" data-chp="short">${I.bell}بلاغ نقص</button>
     </div>
     <form class="ch-in" id="chForm" autocomplete="off">
       <button class="ch-ic" type="button" id="chPlus" aria-label="إرفاق صورة أو استفسار سعر">${I.plus}</button>
@@ -6473,16 +6558,28 @@ function chatDom(){
     <input type="file" id="chCam" accept="image/*" capture="environment" hidden><input type="file" id="chPic" accept="image/*" hidden>`;
   document.body.append(f,b);
   b.querySelector("#chX").onclick=chatClose;
+  b.querySelector("#chWide").onclick=e=>{const on=b.classList.toggle("ch-wide");e.currentTarget.setAttribute("aria-pressed",String(on));try{localStorage.setItem("shahm-pos-chwide",on?"1":"")}catch(x){}};
+  try{if(localStorage.getItem("shahm-pos-chwide")){b.classList.add("ch-wide");b.querySelector("#chWide").setAttribute("aria-pressed","true")}}catch(x){}
+  b.querySelector("#chQuick").onclick=e=>{const x=e.target.closest("[data-q]");if(!x)return;const q=x.dataset.q;
+    if(q==="__board"){chatClose();boardOpen();return}
+    if(q.startsWith("أحتاج موافقة خصم")){chatDiscAsk();return}
+    if(q==="المادة خلصت"){chatShortForm();return}
+    chatPost(CH.room,CH.room==="notice"?"notice":"text",{text:q})};
+  b.querySelector("#chTasks").onclick=e=>{const x=e.target.closest("[data-tdone]");if(!x)return;x.disabled=true;taskDone(x.dataset.tdone).then(()=>{sound("ok");toast("✓ خلصت المهمة")}).catch(writeFail)};
   b.querySelector("#chRooms").onclick=e=>{const x=e.target.closest("[data-room]");if(x)chatRoom(x.dataset.room)};
   const ta=b.querySelector("#chText"),fit=()=>{ta.style.height="auto";ta.style.height=Math.min(120,ta.scrollHeight)+"px";const t=!!ta.value.trim();b.querySelector("#chSend").hidden=!t;b.querySelector("#chMic").hidden=t};
   ta.addEventListener("input",fit);
   ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();b.querySelector("#chForm").requestSubmit()}});
-  b.querySelector("#chForm").onsubmit=e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;ta.value="";fit();chatPost(CH.room,"text",{text:t.slice(0,2000)})};
+  b.querySelector("#chForm").onsubmit=e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;ta.value="";fit();chatPost(CH.room,CH.room==="notice"?"notice":"text",{text:t.slice(0,2000)})};
   const pop=b.querySelector("#chPop");
-  b.querySelector("#chPlus").onclick=e=>{e.stopPropagation();pop.querySelector('[data-chp="price"]').hidden=isAdmin();pop.hidden=!pop.hidden};
+  b.querySelector("#chPlus").onclick=e=>{e.stopPropagation();const nt=CH.room==="notice";
+    pop.querySelector('[data-chp="price"]').hidden=isAdmin()||nt;pop.querySelector('[data-chp="disc"]').hidden=isAdmin()||nt;
+    pop.querySelector('[data-chp="product"]').hidden=nt;pop.querySelector('[data-chp="short"]').hidden=nt||(isStaff()&&!isAdmin()&&!can("shortages"));
+    pop.querySelector('[data-chp="cam"]').hidden=pop.querySelector('[data-chp="pic"]').hidden=nt;pop.hidden=!pop.hidden};
   b.addEventListener("click",e=>{if(!pop.hidden&&!e.target.closest("#chPop,#chPlus"))pop.hidden=true});
   pop.onclick=e=>{const x=e.target.closest("[data-chp]");if(!x)return;pop.hidden=true;const k=x.dataset.chp;
-    if(k==="cam")b.querySelector("#chCam").click();else if(k==="pic")b.querySelector("#chPic").click();else chatPriceAsk()};
+    if(k==="cam")b.querySelector("#chCam").click();else if(k==="pic")b.querySelector("#chPic").click();
+    else if(k==="product")chatProductAsk();else if(k==="disc")chatDiscAsk();else if(k==="short")chatShortForm();else chatPriceAsk()};
   const pick=inp=>inp.onchange=async()=>{const file=inp.files&&inp.files[0];inp.value="";if(!file)return;
     try{const img=await shrinkImage(file,1280,.72);chatSendFile(CH.room,"image",img.url,{})}catch(e){toast("تعذّر قراءة الصورة.")}};
   pick(b.querySelector("#chCam"));pick(b.querySelector("#chPic"));
@@ -6495,7 +6592,12 @@ function chatDom(){
   mic.addEventListener("contextmenu",e=>e.preventDefault());
   mic.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat&&!CH.hold){e.preventDefault();CH.hold=true;recStart()}});
   mic.addEventListener("keyup",e=>{if((e.key===" "||e.key==="Enter")&&CH.hold){e.preventDefault();CH.hold=false;recStop(false)}});
-  b.querySelector("#chMsgs").addEventListener("click",chatClick);
+  const ms=b.querySelector("#chMsgs");ms.addEventListener("click",chatClick);
+  // Long-press (or right-click) a message: react, reply, task, shortage.
+  let lp=null;const lpEnd=()=>{clearTimeout(lp);lp=null};
+  ms.addEventListener("pointerdown",e=>{const m=e.target.closest(".ch-m");if(!m||e.target.closest("button,input,a"))return;lpEnd();lp=setTimeout(()=>{lp=null;if(navigator.vibrate)navigator.vibrate(20);chatTools(m.dataset.mid)},480)});
+  ["pointerup","pointercancel","pointerleave","scroll"].forEach(k=>ms.addEventListener(k,lpEnd,{passive:true}));
+  ms.addEventListener("contextmenu",e=>{const m=e.target.closest(".ch-m");if(!m||e.target.closest("input"))return;e.preventDefault();lpEnd();chatTools(m.dataset.mid)});
   b.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modalOpen()){e.stopPropagation();chatClose()}});
   chatBadge();
 }
@@ -6509,32 +6611,43 @@ function chatOpen(room){
   if(hasKeys())setTimeout(()=>{const t=$("#chText");if(t)t.focus()},50);
 }
 function chatClose(){const b=$("#chBox");CH.open=false;if(b)b.hidden=true;document.body.classList.remove("ch-open");if(CH.rec)recStop(true);chatPlayStop()}
-function chatRoom(r){CH.room=r;chatDrawRooms();chatDrawMsgs();chatSeen(r);chatBadge()}
+function chatRoom(r){if(CH.room!==r)CH.reply=null;CH.room=r;chatDrawRooms();chatDrawMsgs();chatSeen(r);chatBadge()}
 function chatDrawRooms(){
   const el=$("#chRooms");if(!el)return;
   el.innerHTML=chatRoomList().map(r=>{const n=chatUnread(r),p=CH.staff.get(r),off=p&&p.status!=="active";
-    return `<button type="button" role="tab" data-room="${esc(r)}" aria-pressed="${CH.room===r}">${r==="team"?I.users:I.user}${esc(chatRoomName(r))}${off?" (موقوف)":""}${n?`<span class="n num">${n}</span>`:""}</button>`}).join("");
-  $("#chTitle").textContent=CH.room==="team"?"محادثة الفريق":"خاص: "+chatRoomName(CH.room);
-  $("#chSub").textContent=CH.room==="team"?"يشوفها كل العمال والمدير":isAdmin()?"بينك وبين "+chatRoomName(CH.room)+" فقط":"بينك وبين المدير فقط";
+    return `<button type="button" role="tab" data-room="${esc(r)}" aria-pressed="${CH.room===r}"${CH_ROOM[r]?` class="r-${r}"`:""}>${CH_ROOM[r]?I[CH_ROOM[r][1]]:I.user}${esc(chatRoomName(r))}${off?" (موقوف)":""}${n?`<span class="n num">${n}</span>`:""}</button>`}).join("");
+  const R=CH_ROOM[CH.room];
+  $("#chTitle").textContent=R?(CH.room==="team"?"المحادثة العامة":R[0]):"خاص: "+chatRoomName(CH.room);
+  $("#chSub").textContent=R?R[2]:isAdmin()?"بينك وبين "+chatRoomName(CH.room)+" فقط":"بينك وبين المدير فقط";
+  chatInputMode();chatReplyBar();chatTaskSync();
 }
 function chatDrawMsgs(){
   const el=$("#chMsgs");if(!el)return;
   const st=CH.rooms.get(CH.room),atEnd=el.scrollHeight-el.scrollTop-el.clientHeight<80;
   if(!st||!st.ready){el.innerHTML=`<div class="spinner" aria-hidden="true" style="margin:auto"></div>`;return}
-  el.innerHTML=st.msgs.length?st.msgs.map(chatMsgHtml).join(""):`<div class="empty">ماكو رسائل بعد.<br>${CH.room==="team"?"اكتب للفريق كله.":"اكتب، أو أرسل صورة أو استفسار سعر."}</div>`;
+  el.innerHTML=st.msgs.length?st.msgs.map(chatMsgHtml).join(""):`<div class="empty">ماكو رسائل بعد.<br>${CH.room==="alerts"?"أول ما يتغيّر سعر أو تنتشر أسعار اليوم توصل هنا.":CH.room==="notice"?"تعاميم المدير توصل هنا.":CH.room==="team"?"اكتب للفريق كله.":"اكتب، أو أرسل صورة أو بطاقة مادة."}</div>`;
   el.querySelectorAll("img[data-file]").forEach(img=>chatFile(img.dataset.file).then(u=>{const v=safeImg(u);if(v)img.src=v;else img.alt="الصورة ما توصل"}));
   if(atEnd||!chatDrawMsgs.room||chatDrawMsgs.room!==CH.room)el.scrollTop=el.scrollHeight;
   chatDrawMsgs.room=CH.room;
 }
+// A voice note's bars: drawn from its file id (the same note always looks the same), lit while it plays.
+function chatWave(id){let h=0;const str=String(id||"");for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;
+  let b="";for(let i=0;i<22;i++){h=(h*1103515245+12345)>>>0;b+=`<i style="height:${25+(h>>>16)%75}%"></i>`}return `<span class="ch-wave" aria-hidden="true">${b}</span>`}
 const secs=n=>{n=Math.max(0,Math.round(Number(n)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
 function chatMsgHtml(m){
-  const boss=m.byRole==="owner",card=m.type==="price"||m.type==="approval";let body="";
+  const room=CH.room,boss=m.byRole==="owner",card=["price","approval","price_alert","price_board","product","discount","notice"].includes(m.type);let body=chatReplyHtml(m);
   if(m.type==="image")body=`<button class="ch-img" type="button" data-img="${esc(m.file)}" aria-label="فتح الصورة"><img data-file="${esc(m.file)}" alt="صورة"></button>`;
-  else if(m.type==="voice")body=`<button class="ch-voice${CH.playing===m.file?" on":""}" type="button" data-voice="${esc(m.file)}">${CH.playing===m.file?I.stop:I.play}<span>رسالة صوتية</span><span class="num">${secs(m.dur)}</span></button>`;
+  else if(m.type==="voice")body=`<button class="ch-voice${CH.playing===m.file?" on":""}" type="button" data-voice="${esc(m.file)}">${CH.playing===m.file?I.stop:I.play}${chatWave(m.file)}<span class="num">${secs(m.dur)}</span></button>`;
   else if(m.type==="price")body=chatPriceHtml(m);
-  else if(m.type==="approval")body=chatApvHtml(m);
-  if(m.text&&m.type!=="approval")body+=`<p>${esc(m.text)}</p>`;
-  return `<div class="ch-m${chatMine(m)?" mine":""}${card?" card":""}" data-mid="${esc(m.id)}"><div class="ch-who"><b>${esc(m.byName)}</b><span class="ch-role${boss?" boss":""}">${boss?"المدير":"عامل"}</span><time>${esc(hm12(m.at))}</time></div>${body}</div>`;
+  else if(m.type==="approval")body+=chatApvHtml(m);
+  else if(m.type==="price_alert"||m.type==="price_board")body+=chatAlertHtml(m);
+  else if(m.type==="product")body+=chatProductHtml(m);
+  else if(m.type==="discount")body+=chatDiscHtml(m);
+  else if(m.type==="notice")body+=`<div class="ch-q al">📢<b>تعميم</b></div>`;
+  if(m.text&&m.type!=="approval")body+=`<p${m.type==="notice"?' class="ch-big-t"':""}>${esc(m.text)}</p>`;
+  body+=chatAckHtml(m,room)+chatReactHtml(m);
+  const pend=m.type==="discount"&&iapState({...(m.discount||{}),...(S.iaps.get((m.discount||{}).iapId)||{})})==="pending";
+  return `<div class="ch-m${chatMine(m)?" mine":""}${card?" card":""}${chatAckRoom(room)?" al":""}${pend?" pend":""}" data-mid="${esc(m.id)}"><div class="ch-who"><b>${esc(m.byName)}</b><span class="ch-role${boss?" boss":""}">${boss?"المدير":"عامل"}</span><time>${esc(hm12(m.at))}</time>${chatTicks(m,room)}</div>${body}</div>`;
 }
 function chatPriceHtml(m){
   const q=m.price||{},a=q.answer,p=q.pid&&S.products.get(q.pid);
@@ -6576,6 +6689,18 @@ function chatClick(e){
   const t=e.target.closest("button");if(!t)return;const d=t.dataset;
   if(d.img){chatFile(d.img).then(u=>{const v=safeImg(u);if(v)openModal(`<img class="ch-full" alt="صورة" src="${v}"><div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`)});return}
   if(d.voice){chatPlay(d.voice);return}
+  if(d.ack){const m=chatMsg(d.ack);if(!m)return;chatAck(CH.room,m.id);m.acks={...(m.acks||{}),[S.me.id]:Date.now()};sound("ok",true);chatDrawMsgs();if(m.type==="price_board"&&typeof bdRefresh==="function")bdRefresh();return}
+  if(d.board){chatClose();boardOpen();return}
+  if(d.padd){const p=S.products.get(d.padd);if(p){if(isWeighed(p)){chatClose();go("sell");toast("مادة بالوزن: أضفها من شاشة البيع.");return}addToCart(p);toast("انضافت للفاتورة: "+p.name,2000)}return}
+  if(d.pedit){const p=S.products.get(d.pedit);if(p){chatClose();productForm(p)}return}
+  if(d.dok||d.dno){const m=chatMsg(d.dok||d.dno);if(!m||!isAdmin())return;const x=S.iaps.get((m.discount||{}).iapId);
+    if(!x||x.status!=="pending"){toast("هذا الطلب انحسم أو انسحب.");return}
+    let v=x.askPrice;if(d.dok){const inp=$(`#chMsgs [data-din="${CSS.escape(d.dok)}"]`);v=parseAmt(inp&&inp.value);if(!(v>=0)||!(inp&&inp.value.trim())){toast("اكتب السعر.");return}}
+    t.disabled=true;iapDecide(x,!!d.dok,v).then(()=>{sound(d.dok?"ok":"msg",true);toast(d.dok?`✓ وافقت على ${fmt(v)} لـ «${x.name}»`:"انرفض الطلب")}).catch(e=>{t.disabled=false;writeFail(e)});return}
+  if(d.dcancel){const m=chatMsg(d.dcancel);const x=m&&S.iaps.get((m.discount||{}).iapId);if(x)db.collection(P("itemApprovals")).doc(x.id).update({status:"cancelled"}).catch(writeFail);return}
+  if(d.dapply){const m=chatMsg(d.dapply);if(m)iapApply(m);return}
+  if(d.rx){const m=chatMsg(d.rx);if(!m)return;const cur=(m.reacts||{})[S.me.id],e2=cur===d.e?null:d.e;chatReact(CH.room,m.id,e2);m.reacts={...(m.reacts||{}),[S.me.id]:e2||""};chatDrawMsgs();return}
+  if(d.goto){const el=$(`#chMsgs [data-mid="${CSS.escape(d.goto)}"]`);if(el){el.scrollIntoView({block:"center",behavior:motionOn()?"smooth":"auto"});el.classList.remove("hl");void el.offsetWidth;el.classList.add("hl")}else toast("الرسالة الأصلية قديمة.");return}
   if(d.qadd){const m=chatMsg(d.qadd);if(m)chatAddPrice(m);return}
   if(d.qsave){const m=chatMsg(d.qsave);if(m)chatSavePrice(m,m.price.answer.price);return}
   if(d.qok){const m=chatMsg(d.qok),inp=$(`#chMsgs [data-qin="${CSS.escape(d.qok)}"]`),v=parseAmt(inp&&inp.value);
@@ -6622,7 +6747,9 @@ function chatDecide(m,ok){
   }).catch(writeFail);
 }
 function chatPost(room,type,extra){
-  const m={id:uid(),room,by:S.me.id,byName:S.me.name,byRole:isAdmin()?"owner":"staff",at:Date.now(),type,...extra};
+  const r=CH.reply&&room===CH.room&&!chatAckRoom(room)?{replyTo:{id:CH.reply.id,byName:CH.reply.byName,snip:String(CH.reply.snip).slice(0,150)}}:{};
+  if(CH.reply){CH.reply=null;chatReplyBar()}
+  const m={id:uid(),room,by:S.me.id,byName:S.me.name,byRole:isAdmin()?"owner":"staff",at:Date.now(),type,...r,...extra};
   db.collection(P("chat/"+room+"/msgs")).doc(m.id).set(m).catch(writeFail);
   return m;
 }
@@ -6729,6 +6856,243 @@ function chatVoidAsk(sale){
       closeModal();chatOpen(S.me.id);toast("انرسل الطلب للمدير");
     };
   });
+}
+
+/* ---------- the smart communication centre (on top of the chat above) ----------
+   Rooms: «الأسعار» (chat/alerts: price changes and the day's fruit & veg board, posted by the device that saved them),
+   «التعاميم» (chat/notice: the manager only), the team room and the private rooms. Circulars and price alerts get
+   «تم الاطلاع» per person (acks.{uid}) and the manager sees who did; any message can be replied to, reacted to, turned into a
+   task or a shortage. A product card shows an item with its live price; an item discount (itemApprovals) shows the
+   manager the purchase price and what is left after the discount, and the worker applies an approved one to the open invoice
+   once. The cost never goes into a message: the manager's device reads it from productCosts. */
+Object.assign(SOUNDS,{alert:[[660,0,.1],[990,.12,.1],[1320,.24,.16]],ok:[[1046,0,.08],[1318,.1,.08],[1568,.2,.18]]});
+const CH_ROOM={alerts:["الأسعار","tag","تغيير الأسعار وأسعار الخضرة والفواكه اليومية"],notice:["التعاميم","bell","توجيهات وعروض من المدير"],team:["العامة","users","يشوفها كل العمال والمدير"]};
+const CH_EMO=["👍","✅","👀","❤️"];
+const CH_QUICK={staff:["تم ✅","وصلت، جاري التنفيذ","المادة خلصت","أحتاج موافقة خصم لزبون"],owner:["تمام، عاشت إيدكم 👍","تم التحديث ✅","اطلبوها من المجهّز","انتبهوا لأسعار اليوم"]};
+const chatAckRoom=r=>r==="notice"||r==="alerts";
+// Who should acknowledge: every active worker but the sender (the manager sees each one's state).
+function chatAckList(m){
+  const acks=m.acks||{};
+  const people=[...CH.staff.values()].filter(p=>p.id!==m.by&&p.status==="active"&&p.role!=="owner");
+  return people.length?people.map(p=>{const t=acks[p.id];return `<span class="chip ${t?"paid":"warn"}">${esc(p.name||p.username||"عامل")} ${t?"✓ "+esc(hm12(t)):"⏳"}</span>`}).join("")
+    :`<span class="chip ${Object.keys(acks).length?"paid":"zero"}">اطّلع <span class="num">${fmt(Object.keys(acks).length)}</span></span>`;
+}
+function chatAckHtml(m,room){
+  if(!chatAckRoom(room))return "";
+  if(isAdmin())return `<div class="ch-acks">${chatAckList(m)}</div>`;
+  if(chatMine(m))return "";
+  const t=m.acks&&m.acks[S.me.id];
+  return t?`<div class="ch-acked">${I.check}اطّلعت الساعة ${esc(hm12(t))}</div>`:`<div class="ch-acts"><button class="btn sm primary" type="button" data-ack="${esc(m.id)}">${I.check}تم الاطلاع</button></div>`;
+}
+const chPct=(a,b)=>a>0?Math.round((b-a)/a*1000)/10:0;
+function chatAlertHtml(m){
+  const a=m.alert||{};let h="";
+  if(m.type==="price_board"){
+    h=`<div class="ch-q al">☀️<b>أسعار الخضرة والفواكه لليوم</b></div><small>${a.n?`تغيّر سعر <b class="num">${fmt(a.n)}</b> مادة`:"نفس أسعار أمس"}${a.off&&a.off.length?` · <b class="num">${fmt(a.off.length)}</b> غير متوفرة`:""}</small>`;
+    const it=(a.items||[]).slice(0,4);
+    if(it.length)h+=`<div class="ch-pl">${it.map(x=>chatPriceRow(x)).join("")}</div>`;
+    return h+`<div class="ch-acts"><button class="btn sm" type="button" data-board="1">شوف كل الأسعار</button></div>`;
+  }
+  if(a.kind==="rate"){const r=a.rate||{};
+    return `<div class="ch-q al">${I.tag}<b>تغيّر سعر الدولار</b></div><div class="ch-pr"><span>$100</span><s class="num">${fmt(r.from)}</s><b class="num">${fmt(r.to)}</b>${chatPctChip(r.from,r.to)}</div>`}
+  const it=a.items||[],more=Math.max(0,(a.n||it.length)-5);
+  h=`<div class="ch-q al">${I.tag}<b>${a.kind==="new"?(it.length>1?`${fmt(a.n||it.length)} مواد جديدة`:"مادة جديدة"):(a.n>1?`تغيّر سعر ${fmt(a.n)} مواد`:"تغيّر سعر")}</b></div>`;
+  h+=`<div class="ch-pl">${it.slice(0,5).map(x=>chatPriceRow(x)).join("")}${more?`<small>و<span class="num">${fmt(more)}</span> مواد ثانية</small>`:""}</div>`;
+  return h;
+}
+const chatPctChip=(a,b)=>{const p=chPct(a,b);return p?`<span class="chip ${p>0?"debt":"paid"}">${p>0?"↑ +":"↓ "}${Math.abs(p)}%</span>`:""};
+function chatPriceRow(x){
+  const p=x.pid&&S.products.get(x.pid);
+  return `<div class="ch-pr">${p&&hasPic(p)?picImg(p,"avatar pic-av"):`<span class="avatar">${initial(x.name)}</span>`}<span class="nm">${esc(x.name||"")}</span>
+    ${x.new?`<span class="chip">جديدة</span>`:`<s class="num">${fmt(x.from)}</s>`}<b class="num">${fmt(x.to)}</b>${x.new?"":chatPctChip(x.from,x.to)}</div>`;
+}
+function chatProductHtml(m){
+  const q=m.product||{},p=q.pid&&S.products.get(q.pid),pr=p?Math.round(Number(p.price)||0):q.price;
+  let h=`<div class="ch-pc">${p&&hasPic(p)?picImg(p,"pc-pic"):`<span class="avatar">${initial(q.name)}</span>`}<div><b>${esc(q.name||"مادة")}</b>
+    <div><b class="num ch-big">${fmt(pr)}</b> <small>${CUR}${p?" · "+esc(isWeighed(p)?"للكيلو":"لكل "+(baseUnit(p)||"حبة")):""}</small>${p&&Number(q.price)!==pr?` <s class="num">${fmt(q.price)}</s>`:""}</div>
+    <small>${p?(tracked(p)?`بالمخزن: <b class="num">${qtyText(Number(p.stock)||0)}</b>`:"المخزن ما متابَع"):"المادة انحذفت"}${p&&p.barcode?` · <span class="num" dir="ltr">${esc(p.barcode)}</span>`:""}</small></div></div>`;
+  const acts=[];
+  if(p&&canSell()&&p.active!==false)acts.push(`<button class="btn sm primary" type="button" data-padd="${esc(q.pid)}">${I.cart}للسلة</button>`);
+  if(p&&canItems())acts.push(`<button class="btn sm" type="button" data-pedit="${esc(q.pid)}">${I.edit}تعديل السعر</button>`);
+  if(acts.length)h+=`<div class="ch-acts">${acts.join("")}</div>`;
+  return h;
+}
+const IAP_S={pending:["warn","⏳ بانتظار موافقة المدير"],approved:["paid","✓ وافق المدير"],rejected:["debt","مرفوض"],cancelled:["zero","انسحب الطلب"],used:["zero","انطبق على فاتورة"],expired:["zero","انتهت مدته"]};
+const iapState=x=>x.status==="approved"&&Number(x.expiresAt)<Date.now()?"expired":x.status;
+function chatDiscHtml(m){
+  const d=m.discount||{},x={...d,...(S.iaps.get(d.iapId)||{})},st=iapState(x),s=IAP_S[st]||IAP_S.pending,p=x.pid&&S.products.get(x.pid);
+  let h=`<div class="ch-q apv">${I.percent}<b>طلب موافقة خصم</b><span class="chip ${s[0]}">${s[1]}</span></div>
+    <div class="ch-pc">${p&&hasPic(p)?picImg(p,"pc-pic"):`<span class="avatar">${initial(x.name)}</span>`}<div><b>${esc(x.name||"")}</b>
+    <div class="ch-pr"><s class="num">${fmt(x.origPrice)}</s><b class="num">${fmt(st==="approved"||st==="used"?x.approvedPrice:x.askPrice)}</b><small>${CUR}</small>${chatPctChip(x.origPrice,st==="approved"||st==="used"?x.approvedPrice:x.askPrice)}</div>
+    <small>الكمية <b class="num">${qtyText(x.qty||1)}</b>${x.decidedBy?` · ${esc(x.decidedBy)} ${esc(hm12(x.decidedAt))}`:""}${st==="approved"?` · لحد ${esc(hm12(x.expiresAt))}`:""}</small></div></div>`;
+  if(x.note)h+=`<div class="ch-note">${esc(x.note)}</div>`;
+  if(isAdmin()&&canCost()){const c=PC.get(x.pid),ask=Number(st==="approved"||st==="used"?x.approvedPrice:x.askPrice)||0;
+    h+=c>0?`<div class="ch-cost"><span>سعر الشراء <b class="num">${fmt(c)}</b></span><span>الربح بعد الخصم <b class="num ${ask-c<0?"neg":""}">${fmt(ask-c)}</b> للوحدة</span></div>`
+      :`<div class="ch-cost"><span>ما مسجّل سعر شراء لهاي المادة</span></div>`}
+  if(st==="pending"&&isAdmin())h+=`<div class="ch-acts"><input type="text" inputmode="numeric" data-din="${esc(m.id)}" value="${esc(String(x.askPrice))}" aria-label="السعر الموافق عليه">
+    <button class="btn sm paid" type="button" data-dok="${esc(m.id)}">${I.check}موافقة</button><button class="btn sm" type="button" data-dno="${esc(m.id)}">رفض</button></div>`;
+  else if(st==="pending"&&x.byId===S.me.id)h+=`<div class="ch-acts"><button class="btn sm" type="button" data-dcancel="${esc(m.id)}">سحب الطلب</button></div>`;
+  else if(st==="approved"&&x.byId===S.me.id&&canSell()&&!CH.applied.has(x.id))h+=`<div class="ch-acts"><button class="btn primary ch-apply" type="button" data-dapply="${esc(m.id)}">${I.cart}تطبيق الخصم في نقطة البيع الآن</button></div>`;
+  return h;
+}
+// The worker's approved price onto the open invoice: its own line (no offers or wholesale on it), spent by the sale.
+function iapApply(m){
+  const d=m.discount||{},x={...d,...(S.iaps.get(d.iapId)||{})};
+  if(iapState(x)!=="approved"){toast("هذي الموافقة ما بعد صالحة.");return}
+  if(S.cart.some(l=>l.iap&&l.iap.id===x.id)){toast("الخصم موجود بالفاتورة.");return}
+  if(S.cart.filter(l=>l.iap).length>=3){toast("بالفاتورة الوحدة 3 خصومات مواد كحد أقصى. كمّل الفاتورة وافتح ثانية.",4000);return}
+  const p=S.products.get(x.pid);if(!p){toast("المادة انحذفت.");return}
+  const l={key:p.id+"|#iap-"+x.id,pid:p.id,unit:baseUnit(p),n:1,name:p.name,price:Math.round(Number(x.approvedPrice)||0),qty:Number(x.qty)||1,cat:p.category||"",
+    cost:costFor(p,null),iap:{id:x.id,qty:Number(x.qty)||1,until:Number(x.expiresAt)||0},note:"خصم وافق عليه "+(x.decidedBy||"المدير")};
+  S.cart.push(l);CH.applied.add(x.id);markAdd(l.key,true,l.name);S.lastSale=null;saveCart();
+  sound("ok",true);if(navigator.vibrate)navigator.vibrate(60);
+  chatClose();if(S.view!=="sell")go("sell");else refresh("cart");
+  toast(`انضاف «${p.name}» بالسعر الموافق عليه ${fmt(l.price)} ✓`,3000);
+}
+// Before a sale: an approved price past its time goes back to the item's usual price.
+function iapExpire(){
+  let n=0;for(const l of S.cart)if(l.iap&&l.iap.until&&l.iap.until<Date.now()){const p=S.products.get(l.pid);if(p){priceLine(l,p,null,S.whole);l.key=lineKey(p,null)+"-x"+uid()}delete l.iap;delete l.note;n++}
+  if(n){saveCart();toast("انتهت مدة موافقة الخصم، فرجع السعر الأصلي.",4000)}
+  return n;
+}
+function chatReplyHtml(m){const r=m.replyTo;if(!r)return "";
+  return `<button class="ch-rq" type="button" data-goto="${esc(r.id)}"><b>${esc(r.byName||"")}</b><span>${esc(r.snip||"")}</span></button>`}
+function chatReactHtml(m){
+  const r=m.reacts||{},c=new Map();for(const k in r){const e=r[k];if(e)c.set(e,(c.get(e)||0)+1)}
+  if(!c.size)return "";const mine=r[S.me.id];
+  return `<div class="ch-rx">${[...c].map(([e,n])=>`<button type="button" class="${e===mine?"on":""}" data-rx="${esc(m.id)}" data-e="${esc(e)}">${esc(e)}<span class="num">${n>1?n:""}</span></button>`).join("")}</div>`;
+}
+// Read marks on my messages in a private room (the other side read past it), and in the team room the manager's.
+function chatTicks(m,room){
+  if(!chatMine(m))return "";
+  let t=0;
+  if(isAdmin()){if(room!=="team"&&!chatAckRoom(room))t=(CH.otherReads[room]||{})[room]||0;
+    else{const r=Object.values(CH.otherReads).filter(x=>x&&x[room]>=m.at).length;return r?`<span class="ch-tick on" title="قرأها ${r}">✓✓<span class="num">${r}</span></span>`:`<span class="ch-tick">✓</span>`}}
+  else t=Math.max(0,...Object.values(CH.otherReads).map(x=>(x&&x[room])||0));
+  return `<span class="ch-tick${t>=m.at?" on":""}">${t>=m.at?"✓✓":"✓"}</span>`;
+}
+function chatSnip(m){return ({image:"📷 صورة",voice:"🎤 رسالة صوتية",price:"استفسار سعر",approval:"طلب موافقة",product:"🏷️ "+((m.product||{}).name||"مادة"),discount:"طلب خصم: "+((m.discount||{}).name||""),
+  price_alert:"تنبيه سعر",price_board:"أسعار اليوم",notice:"تعميم"}[m.type]||"")+(m.text?" "+String(m.text):"")}
+// Long-press or tap on a message: reply, react, task, shortage.
+function chatTools(id){
+  const m=chatMsg(id);if(!m)return;
+  const own=chatMine(m),room=CH.room,cards=chatAckRoom(room);
+  const btn=(k,t,ic)=>`<button class="btn" type="button" data-ct="${k}">${ic||""}${t}</button>`;
+  openModal(`<h3>${esc(m.byName||"")}</h3><p class="hint">${esc(chatSnip(m).slice(0,140))}</p>
+    <div class="ch-emo">${CH_EMO.map(e=>`<button type="button" data-ce="${esc(e)}" class="${(m.reacts||{})[S.me.id]===e?"on":""}">${e}</button>`).join("")}</div>
+    <div class="ch-tl">${cards?"":btn("reply","رد",I.redo)}${isAdmin()&&!own?btn("task","تحويل لمهمة",I.check):""}${btn("task-me","مهمة إلي",I.note)}${!isStaff()||isAdmin()||can("shortages")?btn("short","بلاغ نقص",I.bell):""}${btn("copy","نسخ النص",I.sheet)}</div>
+    <div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`,md=>{
+    md.querySelector(".ch-emo").onclick=e=>{const b=e.target.closest("[data-ce]");if(!b)return;const cur=(m.reacts||{})[S.me.id];
+      chatReact(room,m.id,cur===b.dataset.ce?null:b.dataset.ce);m.reacts={...(m.reacts||{}),[S.me.id]:cur===b.dataset.ce?"":b.dataset.ce};closeModal();chatDrawMsgs()};
+    md.querySelector(".ch-tl").onclick=e=>{const b=e.target.closest("[data-ct]");if(!b)return;const k=b.dataset.ct;closeModal();
+      if(k==="reply"){CH.reply={id:m.id,byName:String(m.byName||"").slice(0,60),snip:chatSnip(m).slice(0,150)};chatReplyBar();const t=$("#chText");if(t)t.focus()}
+      else if(k==="task"||k==="task-me"){const to=k==="task"?m.by:S.me.id,toName=k==="task"?m.byName:S.me.name;
+        taskAdd({text:chatSnip(m).slice(0,480)||"مهمة",to,toName,room,msgId:m.id}).then(()=>{toast(k==="task"?`انضافت مهمة لـ ${toName}`:"انضافت لمهامك");chatTaskSync()}).catch(writeFail)}
+      else if(k==="short")chatShortForm({text:chatSnip(m).slice(0,300),msgId:m.id});
+      else if(k==="copy"){try{navigator.clipboard.writeText(String(m.text||chatSnip(m)));toast("انسخ")}catch(x){}}};
+  });
+}
+function chatReplyBar(){
+  const el=$("#chReply");if(!el)return;const r=CH.reply;el.hidden=!r;
+  if(r)el.innerHTML=`<span>${I.redo}رد على <b>${esc(r.byName)}</b>: ${esc(r.snip)}</span><button class="ch-ic" type="button" id="chReplyX" aria-label="إلغاء الرد">${I.close}</button>`;
+  const x=$("#chReplyX");if(x)x.onclick=()=>{CH.reply=null;chatReplyBar()};
+}
+function chatQuickBar(){
+  const el=$("#chQuick");if(!el)return;const room=CH.room;
+  if(room==="alerts"){el.innerHTML=canItems()?`<button type="button" data-q="__board">☀️ نشر أسعار الخضرة والفواكه</button>`:"";return}
+  if(room==="notice"&&!isAdmin()){el.innerHTML="";return}
+  el.innerHTML=(isAdmin()?CH_QUICK.owner:CH_QUICK.staff).map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("");
+}
+function chatInputMode(){
+  const room=CH.room,f=$("#chForm"),ro=$("#chRo");if(!f||!ro)return;
+  const read=room==="alerts"||(room==="notice"&&!isAdmin());
+  f.hidden=read;ro.hidden=!read;
+  ro.textContent=room==="alerts"?"التنبيهات توصل وحدها لمن ينحفظ سعر جديد.":"التعاميم يكتبها المدير. اضغط «تم الاطلاع» على كل تعميم.";
+  const ta=$("#chText");if(ta)ta.placeholder=room==="notice"?"اكتب تعميم لكل العمال…":"اكتب رسالة…";
+  chatQuickBar();
+}
+// Pick an item: search by name or scan / type a barcode.
+function chatPickItem(h,onPick,extra){
+  openModal(`<h3>${h}</h3>
+    <div class="field"><label for="cpQ">المادة</label><input id="cpQ" type="search" placeholder="اكتب الاسم أو الباركود…" autocomplete="off" data-code></div>
+    <div class="ch-pick" id="cpL"></div>${extra||""}
+    <div class="foot"><button class="btn primary" type="button" id="cpGo" disabled>${I.send}إرسال</button><button class="btn" type="button" data-close>رجوع</button></div>`,m=>{
+    let sel=null;const L=m.querySelector("#cpL"),q=m.querySelector("#cpQ"),go=m.querySelector("#cpGo");
+    const draw=()=>{const s=foldAr(q.value.trim()),c=normDigits(q.value).trim(),f=c.length>=4?findCode(c):null;
+      let l=f&&f.p?[f.p]:productList().filter(p=>!s||foldAr(p.name).includes(s)).slice(0,8);
+      if(sel&&!l.some(p=>p.id===sel.id))l=[sel,...l].slice(0,8);
+      L.innerHTML=l.length?l.map(p=>`<button type="button" data-cp="${esc(p.id)}" aria-pressed="${!!sel&&sel.id===p.id}">${hasPic(p)?picImg(p,"avatar pic-av"):`<span class="avatar">${initial(p.name)}</span>`}<span>${esc(p.name)}</span><b class="num">${fmt(p.price)}</b></button>`).join(""):`<p class="hint">ما لكيت مادة بهذا الاسم.</p>`};
+    q.addEventListener("input",draw);
+    L.onclick=e=>{const b=e.target.closest("[data-cp]");if(!b)return;sel=S.products.get(b.dataset.cp);go.disabled=!sel;draw();const n=m.querySelector("[data-first]");if(n)n.focus()};
+    go.onclick=()=>{if(sel)onPick(sel,m)};
+    draw();setTimeout(()=>q.focus(),50);
+  });
+}
+function chatProductAsk(){
+  const room=CH.room;
+  chatPickItem("إرفاق بطاقة مادة",(p,m)=>{
+    const t=m.querySelector("#cpN").value.trim().slice(0,500);
+    chatPost(room,"product",{product:{pid:p.id,name:String(p.name).slice(0,80),price:Math.round(Number(p.price)||0)},...(t?{text:t}:{})});
+    closeModal();toast("انرسلت بطاقة المادة");
+  },`<div class="field"><label for="cpN">سؤال أو ملاحظة</label><input id="cpN" maxlength="500" placeholder="مثال: هل سعرها صحيح؟" data-first></div>`);
+}
+function chatDiscAsk(){
+  if(isAdmin()){toast("طلب الخصم للعمال. المدير يغيّر السعر مباشرة.");return}
+  const room=CH.room==="notice"||CH.room==="alerts"?"team":CH.room;
+  chatPickItem("طلب موافقة خصم على مادة",(p,m)=>{
+    const ask=parseAmt(m.querySelector("#cdP").value),qty=Number(normDigits(m.querySelector("#cdQ").value))||1,note=m.querySelector("#cdN").value.trim();
+    if(!(ask>=0)||!m.querySelector("#cdP").value.trim()){toast("اكتب السعر اللي تريده للزبون.");return}
+    if(ask>=Number(p.price)){toast("السعر المطلوب لازم يكون أقل من سعر المادة "+fmt(p.price));return}
+    const mid=uid(),go=m.querySelector("#cpGo");go.disabled=true;
+    iapAsk(p,ask,qty,note,room,mid).then(x=>{
+      S.iaps.set(x.id,x);
+      const msg={id:mid,room,by:S.me.id,byName:S.me.name,byRole:"staff",at:Date.now(),type:"discount",
+        discount:{iapId:x.id,pid:p.id,name:x.name,origPrice:x.origPrice,askPrice:x.askPrice,qty:x.qty,note:x.note,status:"pending"}};
+      return db.collection(P("chat/"+room+"/msgs")).doc(mid).set(msg)}).then(()=>{closeModal();chatOpen(room);toast("انرسل طلب الخصم للمدير")})
+      .catch(e=>{go.disabled=false;writeFail(e)});
+  },`<div class="row2"><div class="field"><label for="cdP">السعر للزبون (${CUR})</label><input id="cdP" class="big" inputmode="numeric" data-first></div>
+     <div class="field"><label for="cdQ">الكمية</label><input id="cdQ" class="big" inputmode="decimal" value="1"></div></div>
+     <div class="field"><label for="cdN">ملاحظة للمدير</label><input id="cdN" maxlength="300" placeholder="مثال: زبون دائم ياخذ 3"></div>`);
+}
+function chatShortForm(o){
+  o=o||{};
+  openModal(`<h3>بلاغ نقص</h3><p class="hint">مادة خلصت أو قربت تخلص، أو سأل عنها زبون. يوصل لقائمة النواقص.</p>
+    <div class="field"><label for="shN">المادة</label><input id="shN" maxlength="100" list="shDl" placeholder="اسم المادة" value="${esc(o.name||"")}"><datalist id="shDl">${productList().slice(0,400).map(p=>`<option value="${esc(p.name)}">`).join("")}</datalist></div>
+    <div class="field"><label for="shT">ملاحظة</label><input id="shT" maxlength="500" value="${esc(o.text||"")}" placeholder="مثال: الزبائن يسألون عليها"></div>
+    <div class="foot"><button class="btn primary" type="button" id="shGo">${I.send}إرسال</button><button class="btn" type="button" data-close>رجوع</button></div>`,m=>{
+    m.querySelector("#shGo").onclick=()=>{const name=m.querySelector("#shN").value.trim();if(!name){toast("اكتب اسم المادة.");return}
+      const p=productList().find(x=>foldAr(x.name)===foldAr(name));
+      shortageAdd({name,...(p?{pid:p.id}:{}),text:m.querySelector("#shT").value.trim(),...(o.msgId?{msgId:o.msgId}:{})})
+        .then(()=>{closeModal();toast(`وصل بلاغ نقص «${name}»`)}).catch(writeFail)};
+    setTimeout(()=>m.querySelector("#shN").focus(),50);
+  });
+}
+// Item approvals and my open tasks, live.
+function chatIapWatch(){
+  CH.un.push(db.collection(P("itemApprovals")).where("at",">=",Date.now()-2*864e5).onSnapshot(s=>{
+    for(const c of s.docChanges()){const x=c.doc.data();const was=S.iaps.get(x.id);S.iaps.set(x.id,x);
+      if(c.type==="modified"&&was&&was.status==="pending"&&x.status!=="pending"&&x.byId===S.me.id){
+        if(x.status==="approved"){sound("ok");toast(`✓ وافق ${x.decidedBy||"المدير"} على خصم «${x.name}» بـ ${fmt(x.approvedPrice)}`,5000)}
+        else if(x.status==="rejected"){sound("err");toast(`انرفض طلب خصم «${x.name}»`,4000)}}}
+    if(CH.open)chatDrawMsgs()},e=>console.warn("iaps",e&&e.code)));
+}
+function chatTaskSync(){
+  const el=$("#chTasks");if(!el)return;const l=CH.tasks.filter(t=>!t.done);
+  el.hidden=!l.length;el.innerHTML=l.length?`<b>${I.check}مهامي (${fmt(l.length)})</b>${l.slice(0,3).map(t=>`<button type="button" data-tdone="${esc(t.id)}" title="تم">☐ ${esc(String(t.text).slice(0,70))}<small>${esc(t.byName||"")}</small></button>`).join("")}`:"";
+}
+function chatTaskWatch(){
+  CH.un.push(db.collection(P("tasks")).where("to","==",S.me.id).onSnapshot(s=>{
+    CH.tasks=s.docs.map(d=>d.data()).sort((a,b)=>b.at-a.at);chatTaskSync()},e=>console.warn("tasks",e&&e.code)));
+}
+// The others' read marks: the manager reads every worker's; a worker reads the manager's (found from their messages).
+function chatReadsWatch(){
+  if(isAdmin()){CH.un.push(db.collection(P("chatReads")).onSnapshot(s=>{CH.otherReads={};for(const d of s.docs)if(d.id!==S.me.id)CH.otherReads[d.id]=(d.data()||{}).rooms||{};if(CH.open)chatDrawMsgs()},e=>console.warn("reads",e&&e.code)));return}
+  CH.bossWatch=new Set();
+}
+function chatBossReads(){
+  if(isAdmin()||!CH.bossWatch)return;
+  for(const st of CH.rooms.values())for(const m of st.msgs)if(m.byRole==="owner"&&m.by&&!CH.bossWatch.has(m.by)){const id=m.by;CH.bossWatch.add(id);
+    CH.un.push(db.doc(P("chatReads/"+id)).onSnapshot(s=>{CH.otherReads[id]=(s.data()||{}).rooms||{};if(CH.open)chatDrawMsgs()},e=>console.warn("reads",e&&e.code)))}
 }
 
 /* ---------- boot ---------- */
