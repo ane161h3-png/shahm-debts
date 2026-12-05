@@ -1159,9 +1159,9 @@ function costWatch(){
 }
 function costToday(day){
   if(!canCost())return;if(costTodayUn){costTodayUn();costTodayUn=null}
-  costTodayUn=db.collection(P("saleCosts")).where("date","==",day).onSnapshot(s=>{for(const d of s.docs)SC.set(d.id,d.data().c||[]);if(S.view==="sales"||S.view==="home")refresh("sales")},e=>console.warn("sale costs",e&&e.code));
+  costTodayUn=db.collection(P("saleCosts")).where("date","==",day).onSnapshot(s=>{for(const d of s.docs)SC.set(d.id,d.data().c||[]);if(!s.metadata.fromCache){S.scDay=day;if(S.ready.s)costFill([...S.sales.values()])}if(S.view==="sales"||S.view==="home")refresh("sales")},e=>console.warn("sale costs",e&&e.code));
 }
-function costReset(){costUn.forEach(u=>{try{u()}catch(e){}});costUn=[];if(costTodayUn){costTodayUn();costTodayUn=null}costOn=false;S.costReady=false;PC.clear();SC.clear();scAsked.clear();costOld=[]}
+function costReset(){costUn.forEach(u=>{try{u()}catch(e){}});costUn=[];if(costTodayUn){costTodayUn();costTodayUn=null}S.scDay=null;costOn=false;S.costReady=false;PC.clear();SC.clear();scAsked.clear();scFilled.clear();costOld=[]}
 let costWarned=false;
 function costRulesMissing(){if(costWarned||!isAdmin())return;costWarned=true;toast("أسعار الشراء محتاجة قواعد Firestore الجديدة. انشرها من Firebase console.",7000)}
 // Items that still carry their cost inside them (saved before this change).
@@ -1181,10 +1181,23 @@ async function costMove(){
   }catch(e){console.warn("cost move",e);if(e&&e.code==="permission-denied")costRulesMissing()}
   costMoving=false;
 }
-// A sale line with its purchase price: from the line itself (sales before this change) or from saleCosts.
+// A sale line with its purchase price: from the line itself (sales before this change), from saleCosts, or (a worker's sale
+// the manager's device hasn't filled in yet) from the item's purchase price now.
+const nowCost=i=>i&&i.pid&&PC.get(i.pid)>0?Math.round(PC.get(i.pid)*(Number(i.n)||1)):0;
 function lineCost(s,i,ix){
-  if(!i||i.cost>0)return i;const c=SC.get(s.id);
-  return c&&c[ix]>0?{...i,cost:c[ix]}:i;
+  if(!i||i.cost>0)return i;const c=SC.get(s.id),v=c&&c[ix]>0?c[ix]:nowCost(i);
+  return v>0?{...i,cost:v}:i;
+}
+// A worker's sale is saved without costs (their device has none): the manager's device writes them, at today's purchase prices.
+const scFilled=new Set();
+function costFill(list){
+  if(!isAdmin()||!S.costReady||!navigator.onLine)return;
+  const todo=list.filter(s=>s&&s.id&&s.status!=="void"&&!SC.has(s.id)&&!scFilled.has(s.id)&&(s.items||[]).length&&(s.items||[]).every(i=>!(i.cost>0)))
+    .map(s=>[s,(s.items||[]).map(nowCost)]).filter(([,c])=>c.some(x=>x>0)).slice(0,400);
+  if(!todo.length)return;
+  const b=db.batch();
+  for(const [s,c] of todo){scFilled.add(s.id);b.set(db.collection(P("saleCosts")).doc(s.id),{id:s.id,date:String(s.date||""),at:Number(s.at)||Date.now(),c})}
+  b.commit().then(()=>{for(const [s,c] of todo)SC.set(s.id,c)}).catch(e=>{for(const [s] of todo)scFilled.delete(s.id);console.warn("sale costs fill",e&&e.code)});
 }
 // Reads the line costs of the sales in a report once per date range (today's come live).
 function costsFor(list){
@@ -1193,6 +1206,7 @@ function costsFor(list){
   const ds=miss.map(s=>s.date).sort(),a=ds[0],b=ds[ds.length-1],key=a+"_"+b;if(scAsked.has(key))return;scAsked.add(key);
   db.collection(P("saleCosts")).where("date",">=",a).where("date","<=",b).get().then(q=>{
     for(const d of q.docs)SC.set(d.id,d.data().c||[]);
+    costFill(miss.filter(s=>!SC.has(s.id)));
     for(const s of miss)if(!SC.has(s.id))SC.set(s.id,[]);
     if(q.size)refresh("sales")}).catch(e=>{scAsked.delete(key);console.warn("sale costs",e&&e.code)});
 }
@@ -1352,7 +1366,7 @@ function watchTxns(id){
 function watchToday(){
   const day=todayISO();if(salesUnsub&&S.day===day)return;
   if(salesUnsub)salesUnsub();S.day=day;S.sales=new Map();S.ready.s=false;
-  salesUnsub=db.collection(P("sales")).where("date","==",day).onSnapshot(s=>{S.sales=new Map(s.docs.map(d=>[d.id,d.data()]));S.ready.s=true;refresh("sales")},readFail);
+  salesUnsub=db.collection(P("sales")).where("date","==",day).onSnapshot(s=>{S.sales=new Map(s.docs.map(d=>[d.id,d.data()]));S.ready.s=true;if(S.scDay===day)costFill([...S.sales.values()]);refresh("sales")},readFail);
   costToday(day);
 }
 setInterval(()=>{if(dataOn&&todayISO()!==S.day){watchToday();refresh()}},60000);

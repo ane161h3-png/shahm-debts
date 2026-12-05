@@ -56,7 +56,11 @@ await w.evaluate(s=>window.firebase.app("pos").firestore().collection("sales").d
 await w.evaluate(()=>window.firebase.app("pos").firestore().collection("products").doc("pc1").update({cost:1,price:1700}));
 await w.waitForTimeout(1500);
 const sw=await get("sales/sw1");pr=await get("products/pc1");pc=await get("productCosts/pc1");
-ok(sw&&!("cost" in sw.items.arrayValue.values[0].mapValue.fields)&&!(await get("saleCosts/sw1")),"worker's sale saved without costs");
+ok(sw&&!("cost" in sw.items.arrayValue.values[0].mapValue.fields),"worker's sale saved without costs");
 ok(num(pr.price)===1700&&!("cost" in pr)&&num(pc.cost)===1000,"worker's item edit: price saved, the cost they sent dropped");
+// The manager's device fills the worker's sale with today's purchase prices, for the profit report.
+await boss.waitForTimeout(2500);
+const scw=await get("saleCosts/sw1");
+ok(scw&&num(scw.c.arrayValue.values[0])===1000,"manager's device wrote the worker's sale costs (today's 1000, not the 900 the worker sent)");
 await b.close();
 console.log(bad?`${bad} failed`:"all passed");process.exit(bad?1:0);
