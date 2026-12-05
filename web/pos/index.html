@@ -2627,11 +2627,12 @@ let HW={...HW_DEF};
    three-note beep when a sale is saved, so payment sounds different; a low double buzz for a code that is not on any item.
    Per device, switched off from «الطابعة والدرج والميزان»; the item beep can go off alone when the scanner beeps by itself. */
 let AC=null;
-const SOUNDS={msg:[[880,0,.09],[1175,.11,.14]],add:[[1900,0,.07]],paid:[[1760,0,.08],[2217,.11,.08],[2637,.22,.2]],err:[[330,0,.12],[330,.17,.12]]};
+const SOUNDS={msg:[[880,0,.09],[1175,.11,.14]],add:[[1900,0,.07]],paid:[[1760,0,.08],[2217,.11,.08],[2637,.22,.2]],err:[[330,0,.12],[330,.17,.12]],
+  morning:[[523.25,0,.2],[659.25,.11,.22],[783.99,.22,.3],[1046.5,.34,.42]],ack:[[880,0,.13],[1174.66,.13,.24]]};
 function sound(k,force){
   if(!force&&(!HW.sound||k==="add"&&!HW.sadd))return;
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
-    const t0=AC.currentTime+.01,vol=k==="err"?.12:.16;
+    const t0=AC.currentTime+.01,vol=k==="err"?.12:k==="morning"||k==="ack"?.11:.16;
     for(const [f,at,d] of SOUNDS[k]||[]){const o=AC.createOscillator(),g=AC.createGain();o.type=k==="err"?"square":"triangle";o.frequency.value=f;
       g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(vol,t0+at+.005);g.gain.setValueAtTime(vol,t0+at+d-.015);g.gain.linearRampToValueAtTime(0,t0+at+d);
       o.connect(g).connect(AC.destination);o.start(t0+at);o.stop(t0+at+d+.02)}}catch(e){}
@@ -4652,7 +4653,7 @@ async function shPdf(sup){
    or not) and publishes once: the items are saved in one batch and a single «price_board» message goes to chat/alerts instead
    of one alert per item. Every worker sees a banner on the selling screen until they tap «تم الاطلاع» (acks.{uid}), and the
    manager sees who did. Nothing new in the rules: price_board and acks are the alerts room's own. */
-const BD={msg:null,mute:0,staff:null};
+const BD={msg:null,mute:0,staff:null,shown:null};
 const BD_STEP=250;
 function bdSec(p){const c=foldAr(p.category||""),n=foldAr(p.name);
   if(/فواك|فاكه/.test(c))return "fruit";if(/خضر|خضار/.test(c))return FRUIT_RE.test(n)?"fruit":"veg";
@@ -4667,6 +4668,8 @@ function watchBoard(){
     const fresh=d&&(!BD.msg||BD.msg.id!==d.id)&&d.by!==(S.me&&S.me.id)&&Date.now()-d.at<6e5&&!(d.acks&&S.me&&d.acks[S.me.id]);
     BD.msg=d;bdRefresh();
     if(fresh){if(navigator.vibrate)navigator.vibrate([80,60,80]);toast(`☀️ أسعار الخضرة والفواكه لليوم جاهزة (${d.byName||""})`,6000)}
+    // The board's card opens by itself once (on opening the app, or when it is published), with the morning chime.
+    if(bdPending()&&BD.shown!==d.id&&!s.metadata.fromCache){BD.shown=d.id;sound("morning");if(!modalOpen())setTimeout(()=>{if(!modalOpen()&&bdPending())bdView()},400)}
   },e=>console.warn("board",e&&e.code)))}catch(e){console.warn(e)}
 }
 function bdRefresh(){const n=$("#bdNote");if(n)n.innerHTML=bdNoteHtml();const p=$("#prNote");if(p)p.innerHTML=prNoteHtml()}
@@ -4679,7 +4682,7 @@ function bdNoteHtml(){
 }
 function bdAck(){
   const m=bdToday();if(!m||!S.me)return;
-  m.acks={...(m.acks||{}),[S.me.id]:Date.now()};chatAck("alerts",m.id);bdRefresh();
+  m.acks={...(m.acks||{}),[S.me.id]:Date.now()};chatAck("alerts",m.id);bdRefresh();sound("ack");
   const k=$("#bdAck");if(k)k.outerHTML=`<div class="banner ok" id="bdAck">${I.check||""}سجّلنا اطلاعك على أسعار اليوم الساعة ${esc(hm12(Date.now()))}.</div>`;
   toast("سجّلنا اطلاعك على أسعار اليوم ✓");
 }
@@ -4758,7 +4761,7 @@ function bdEditor(){
       const alert={kind:"board",date:todayISO(),items:moved.slice(0,80),n:moved.length,off:off.slice(0,60),avail:items.length-off.length};
       const id=chatAlertPost("price_board",alert);
       if(id)BD.msg={id,by:S.me.id,byName:S.me.name,byRole:S.me.role,at:now,type:"price_board",text:"",alert,acks:{}};
-      closeModal();render();
+      closeModal();render();if(id)sound("morning");
       toast(id?`☀️ انشرت أسعار اليوم ووصل تنبيه للعمال${moved.length?` (${moved.length} سعر تغيّر)`:""}.`:"انحفظت الأسعار، بس التنبيه ما وصل. حاول مرة ثانية.",5000);
     }
     draw();
