@@ -537,6 +537,7 @@ s.was{color:var(--muted);font-weight:500;font-size:12px}
 .stat.main .k,.stat.main .v small{color:inherit;opacity:.85}
 .v.debt{color:var(--debt)}.v.paid{color:var(--paid)}.v.warn{color:var(--warn)}
 .rep-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}
+.rep-grid.one{grid-template-columns:minmax(0,1fr)}
 .rep-side{display:flex;flex-direction:column;gap:12px}
 .pane h2{margin:0;padding:12px 14px;font-family:var(--f-display);font-size:16px;border-bottom:1px solid var(--line)}
 .rows{list-style:none;margin:0;padding:0}
@@ -3497,10 +3498,12 @@ function renderSales(){
       <button class="icon-btn" type="button" data-day="${shiftDay(day,1)}" aria-label="اليوم التالي"${day>=todayISO()?" disabled":""}>${I.left}</button>
       <b style="font-family:var(--f-display);flex:1">${day===todayISO()?"اليوم، ":""}${esc(dayName(day))}</b>`;
   const head=`<div class="rep-tools">${repSeg(month?"month":"day")}
-      ${nav}<button class="btn" type="button" data-act="reppdf"${list&&list.length?"":" disabled"}>${I.pdf}تقرير PDF</button></div>`;
+      ${nav}${month||!list?"":`<button class="btn" type="button" id="invBtn">🧾 الفواتير <span class="chip zero num">${fmt(list.length)}</span></button>`}<button class="btn" type="button" data-act="reppdf"${list&&list.length?"":" disabled"}>${I.pdf}تقرير PDF</button></div>`;
   if(!list){v.innerHTML=head+`<div class="pane"><div class="spinner" style="margin:30px auto"></div></div>`;return}
   const r=summarize(list),admin=isAdmin();const sorted=list.slice().sort((a,b)=>b.at-a.at);
   const profitStat=admin?`<div class="stat"><div class="k">الربح</div><div class="v ${r.profit>=0?"paid":"debt"}"><span class="num">${fmt(r.profit)}</span></div>${r.uncosted?`<div class="k">بدون سعر شراء: <span class="num">${fmt(r.uncosted)}</span></div>`:""}</div>`:"";
+  // The day's invoice list and «أكثر المواد وربحها» were taken off this screen (the owner's ask, 2026-12). The invoices open
+  // from the «الفواتير» button in a window (to reprint, return or cancel one); the PDF report still lists the items.
   const invoices=`<section class="pane"><h2>الفواتير</h2>${sorted.length?`<ul class="rows">${sorted.map(s=>`<li class="${s.status==="void"?"void":""}"><button class="r" type="button" data-sale="${esc(s.id)}">
         <div class="m"><b>#<span class="num">${esc(s.no)}</span> · ${esc(itemsText(s.items||[],60))}</b><span>${hm12(s.at)} · ${esc(s.by||"")}${s.customerName?" · "+esc(s.customerName):""}${s.wholesale?" · جملة":""}</span></div>
         <div class="a"><span class="num">${fmt(s.total)}</span><small>${s.status==="void"?`<span class="chip zero">ملغية</span>`:s.debt>0?(s.cash>0?`<span class="chip warn">كاش + دين</span>`:`<span class="chip debt">دين</span>`):`<span class="chip paid">كاش</span>`}</small></div></button></li>`).join("")}</ul>`
@@ -3518,15 +3521,14 @@ function renderSales(){
       <div class="stat"><div class="k">الخصومات</div><div class="v"><span class="num">${fmt(r.disc)}</span></div></div>
       <div class="stat"><div class="k">عدد الفواتير</div><div class="v"><span class="num">${r.n}</span>${r.voids?`<small>(${r.voids} ملغية)</small>`:""}</div></div>
     </div>
-    <div class="rep-grid">
-      ${month?daysPane:invoices}
+    <div class="rep-grid${month?"":" one"}">
+      ${month?daysPane:""}
       <div class="rep-side">
-        <section class="pane"><h2>أكثر المواد${admin?" وربحها":""}</h2>${r.items.length?`<ul class="rows">${r.items.slice(0,month?25:12).map(i=>`<li><div class="r static"><div class="m"><b>${esc(i.name)}</b><span>الكمية <span class="num">${qtyText(i.qty)}</span> ${esc(i.unit||"")}</span></div><div class="a"><span class="num">${fmt(i.total)}</span>${admin?`<small>${i.costed?`ربح <span class="num">${fmt(i.profit)}</span>`:"بدون سعر شراء"}</small>`:""}</div></div></li>`).join("")}</ul>`:`<div class="empty">—</div>`}
-          ${r.items.length>3?`<p class="hint" style="padding:8px 14px">الأقل مبيعاً: ${r.items.slice(-3).reverse().map(i=>esc(i.name)).join("، ")}</p>`:""}</section>
         <section class="pane"><h2>حسب الصنف</h2>${r.cats.length?`<ul class="rows">${r.cats.map(([k,val])=>`<li><div class="r static"><div class="m"><b>${esc(k)}</b></div><div class="a num">${fmt(val)}</div></div></li>`).join("")}</ul>`:`<div class="empty">—</div>`}</section>
         <section class="pane"><h2>حسب الكاشير</h2>${r.who.length?`<ul class="rows">${r.who.map(([k,w])=>`<li><div class="r static"><div class="m"><b>${esc(k)}</b><span><span class="num">${w.n}</span> فاتورة</span></div><div class="a num">${fmt(w.v)}</div></div></li>`).join("")}</ul>`:`<div class="empty">—</div>`}</section>
       </div>
     </div>`;
+  const ib=$("#invBtn");if(ib)ib.onclick=()=>openModal(invoices.replace('<section class="pane">','<section class="pane inv-win">')+`<div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`,null,"wide");
   if(prevFocus==="repDay")$("#repDay").focus();if(prevFocus==="repMonth")$("#repMonth").focus();
 }
 function saleDetail(id){
@@ -5877,6 +5879,18 @@ async function readSheetFile(file){
   let text;try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){text=new TextDecoder("windows-1256").decode(buf)}
   return parseCsv(text);
 }
+// «ملف أسماء المواد»: every item the shop added, as an Excel file to hand to a designer (one picture per row). The last
+// column is the file name to give each picture, so they can be matched back to the items later.
+function namesFile(){
+  const list=[...S.products.values()].filter(p=>p&&p.name&&p.active!==false)
+    .sort((a,b)=>String(a.category||"").localeCompare(String(b.category||""),"ar")||String(a.name).localeCompare(String(b.name),"ar"));
+  if(!list.length){toast("ما عندك مواد بعد.");return}
+  const safe=t=>String(t).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g,"-").slice(0,60);
+  const rows=[["#","اسم المادة","الصنف","الوحدة","الباركود","عندها صورة؟","رمز المادة","اسم ملف الرسم"]]
+    .concat(list.map((p,i)=>[i+1,String(p.name),p.category||"",isWeighed(p)?"كيلو":baseUnit(p),p.barcode||"",p.pic?"صورة":hasPic(p)?"رسم جاهز":"لا",p.id,`${safe(p.name)}_${p.id}.png`]));
+  saveFile(`أسماء-المواد-${shopName().replace(/\s+/g,"-")}-${todayISO()}.xlsx`,xlsxBlob(rows,"أسماء المواد",[6,32,16,10,16,12,22,40]))
+    .then(ok=>{if(ok)toast(`تم تنزيل ملف بأسماء ${fmt(list.length)} مادة`)}).catch(()=>toast("تعذّر حفظ الملف."));
+}
 function xlsxBlob(rows,sheet,widths){
   const x=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"");
   const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',REL="http://schemas.openxmlformats.org/officeDocument/2006/relationships",HEAD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -6405,6 +6419,7 @@ function accountMenu(){
       <button class="btn" type="button" data-act="prices">${I.bell}تغييرات الأسعار${prNew().length?` <span class="chip warn">جديد <span class="num">${prNew().length}</span></span>`:""}</button>
       <button class="btn keys-only" type="button" data-act="keys">${I.keypad}اختصارات الكيبورد${kbd("F1")}</button>
       ${isAdmin()&&!isStaff()?`<button class="btn" type="button" id="mItems">${I.box}صلاحية المواد للمستخدمين</button>`:""}
+      ${canItems()?`<button class="btn" type="button" id="mNames">${I.box}ملف أسماء المواد (للرسومات)</button>`:""}
       ${isAdmin()?`<button class="btn" type="button" id="mRate">$ سعر الدولار${usdRate()?`: <span class="num">$100 = ${fmt(usdRate()*100)}</span>`:" (ما محدد)"}</button>`:""}
       <div class="seg" role="group" aria-label="المظهر">${[["system","تلقائي"],["light","فاتح"],["dark","ليلي"]].map(([k,l])=>`<button type="button" data-th="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div>
       <button class="btn danger-text" type="button" id="mOut">${I.out}تسجيل الخروج</button>
@@ -6414,6 +6429,7 @@ function accountMenu(){
       m.querySelectorAll("[data-th]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
     m.querySelector("#mOut").onclick=()=>{closeModal();signOut()};
     const mr=m.querySelector("#mRate");if(mr)mr.onclick=()=>rateForm();
+    const mn=m.querySelector("#mNames");if(mn)mn.onclick=()=>{closeModal();namesFile()};
     const mi=m.querySelector("#mItems");if(mi)mi.onclick=()=>itemsPermForm();
     const mst=m.querySelector("#mStaff");if(mst)mst.onclick=()=>staffPanel();
     const msb=m.querySelector("#mSub");if(msb)msb.onclick=()=>subPanel();
