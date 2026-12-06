@@ -35,12 +35,12 @@ await boss.waitForSelector(".bd-modal .bd-row",{timeout:8000});await boss.waitFo
 ok(await boss.locator(".bd-modal .bd-row").count()===5,"board lists the 5 fruit & veg items only");
 const before=(await alerts()).length;
 // +250 on tomato, type a price for apple, banana not available today
-await boss.locator('[data-bd="pb1"] [data-bds="250"]').click();
-await boss.locator('[data-bd="pb3"] [data-bdp]').fill("1750");await boss.locator('[data-bd="pb3"] [data-bdp]').press("Enter");
-await boss.locator('[data-bd="pb4"] [data-bdo]').click();
-ok((await boss.textContent("#bdBar")).includes("3"),"publish bar counts 3 changes");
+await boss.locator('.bd-modal [data-bd="pb1"] [data-bds="250"]').click();
+await boss.locator('.bd-modal [data-bd="pb3"] [data-bdp]').fill("1750");await boss.locator('.bd-modal [data-bd="pb3"] [data-bdp]').press("Enter");
+await boss.locator('.bd-modal [data-bd="pb4"] [data-bdo]').click();
+ok((await boss.textContent(".bd-modal #bdBar")).includes("3"),"publish bar counts 3 changes");
 await shot(boss,"board-manager");
-await boss.locator("#bdGo").click();
+await boss.locator(".bd-modal #bdGo").click();
 await boss.waitForTimeout(2000);
 const p1=await get("products/pb1"),p3=await get("products/pb3"),p4=await get("products/pb4");
 ok(p1.price&&p1.price.integerValue==="1250","tomato saved at 1,250");
@@ -78,9 +78,9 @@ ok(!(await w.isVisible(".bd-note")),"banner gone after reading");
 // the manager sees the tick
 await boss.evaluate(()=>document.querySelector('[data-act="board"]').click());
 await boss.waitForTimeout(2500);
-ok((await boss.textContent("#bdAcks")).includes("باسم ✓"),"manager sees who read it");
+ok((await boss.textContent(".bd-modal #bdAcks")).includes("باسم ✓"),"manager sees who read it");
 await shot(boss,"board-acks");
-await boss.locator("#bdPrev").click();await boss.waitForTimeout(1500);await shot(boss,"board-worker-laptop");
+await boss.locator(".bd-modal #bdPrev").click();await boss.waitForTimeout(1500);await shot(boss,"board-worker-laptop");
 await boss.evaluate(()=>document.querySelector("[data-close]")&&document.querySelector("[data-close]").click());
 const {p:ph}=await fresh(390,844);await login(ph,"boss","4321");
 await ph.evaluate(()=>document.querySelector('[data-go="home"]')&&document.querySelector('[data-go="home"]').click());await ph.waitForTimeout(800);
