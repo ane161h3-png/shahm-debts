@@ -2,6 +2,8 @@
 // sent with a question, an item discount the manager approves (seeing the cost, which the worker's device never gets) and
 // the worker applies to the invoice with one tap and sells, a reaction and a reply. Runs after posstaff (its manager).
 const { chromium } = await import(process.env.PW);
+// The chat button: floating on a computer, «التواصل» in the bottom bar on a phone.
+const CHAT="#chFab:visible, #tabs [data-tabchat]:visible";
 const W="http://127.0.0.1:5077",U="http://127.0.0.1:5075/";
 const DOCS="http://127.0.0.1:8080/v1/projects/shahm-demo/databases/(default)/documents";
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
@@ -27,9 +29,9 @@ await login(w,"lina","778899");
 ok(await w.isVisible("#app"),"worker signed in");
 
 // 1. A circular: the worker can't write there; marks it read; the manager sees the strip.
-await boss.click("#chFab");await boss.waitForTimeout(800);await room(boss,"notice");
+await boss.click(CHAT);await boss.waitForTimeout(800);await room(boss,"notice");
 await boss.fill("#chText","من اليوم الدوام يبدأ 8 الصبح");await boss.press("#chText","Enter");await boss.waitForTimeout(1500);
-await w.click("#chFab");await w.waitForTimeout(800);
+await w.click(CHAT);await w.waitForTimeout(800);
 const rooms=await w.textContent("#chRooms");
 ok(["الأسعار","التعاميم","العامة","المدير"].every(x=>rooms.includes(x)),"worker sees the four rooms");
 await room(w,"notice");
@@ -80,7 +82,7 @@ ia=(await query("itemApprovals")).find(d=>d.fields.pid.stringValue==="sg1");
 ok(ia.fields.status.stringValue==="used","the approval is spent");
 
 // 4. A reaction and a reply.
-await w.click("#chFab");await w.waitForTimeout(600);await room(w,"team");
+await w.click(CHAT);await w.waitForTimeout(600);await room(w,"team");
 await w.click("#chMsgs .ch-m", {button:"right"});await w.waitForTimeout(400);
 await w.click('[data-ce="👍"]');await w.waitForTimeout(1200);
 ok((await query("msgs","/chat/team")).some(d=>JSON.stringify(d.fields.reacts||{}).includes("👍")),"reaction saved");

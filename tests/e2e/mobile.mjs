@@ -31,7 +31,12 @@ for(const v of ["home","sell","sales","products"]){
 await p.evaluate(()=>{const x=document.querySelector('[data-go="sell"]');if(x)x.click()});await p.waitForTimeout(1200);
 await p.evaluate(()=>{const t=document.querySelectorAll("[data-pid]");for(let i=0;i<3&&i<t.length;i++)t[i].click()});await p.waitForTimeout(800);
 await shot("sell-lines");
-await p.evaluate(()=>{const f=document.querySelector(".ch-fab");if(f)f.click()});await p.waitForTimeout(1500);
+const bar=await p.evaluate(()=>{const t=document.querySelector("#tabs").getBoundingClientRect();return {top:t.top,bottom:t.bottom,h:innerHeight,n:document.querySelectorAll("#tabs button").length,chat:!!document.querySelector("#tabs [data-tabchat]"),fab:getComputedStyle(document.querySelector("#chFab")).display}});
+ok(Math.abs(bar.bottom-bar.h)<2&&bar.top>bar.h-90,"tabs sit at the bottom of the phone screen ("+Math.round(bar.top)+"–"+Math.round(bar.bottom)+" of "+bar.h+")");
+ok(bar.chat&&bar.fab==="none","«التواصل» is in the bar, the floating button is gone");
+await p.click('[data-go="sales"]');await p.waitForTimeout(120);await shot("nav-motion");await p.waitForTimeout(500);
+await p.click("#tabs [data-tabchat]");await p.waitForTimeout(1500);
+ok(await p.isVisible("#chBox"),"«التواصل» in the bar opens the communication center");
 ok((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1,"chat: fits the phone width");
 await shot("chat");
 console.log("REPORT "+JSON.stringify(report));
