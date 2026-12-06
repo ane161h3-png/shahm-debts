@@ -32,9 +32,14 @@
 //   POST /pos/customers         {id, name, phone, kind, note}         perms debt (customer) / items (supplier)
 //   POST /pos/debt              {saleId, customerId, amount, note, date, no, at}   perms debt
 //   POST /pos/debt/void         {saleId, txnId, no}                   the manager, or perms void
+//   GET  /pos/push                                                    any worker: {key} the server's public push key
+//   POST /pos/push/sub          {e, p, a} | {off, e}                  any worker: this phone wants (or no longer wants) notifications
+//   POST /pos/push/msg          {room, id}                            the message's author: ring the shop's other phones for an
+//                                                                     important message (today's prices, a price alert, a circular)
 //   POST /pos/unlock            {customerId, code?}                   the manager; others with the debt book's unlock code
 import { handleDb, schema, retry, validTenant, validId, readsHere, access } from "./db.js";
 import { log } from "./log.js";
+import { sendPush, vapidPublic } from "./push.js";
 
 export const POS_DOMAIN = "pos.shahm-debts.app";
 export const PERMS = ["sell", "hold", "debt", "balance", "newCustomer", "shortages", "chat", "priceAsk", "discount", "void", "items", "reports", "cost"];
@@ -141,6 +146,30 @@ async function fsQuery(env, token, t, coll, where) {
   return (await r.json()).filter(x => x.document).map(x => decDoc(x.document));
 }
 
+/* ---------- phone notifications ---------- */
+const POS_PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|mozilla\.com|windows\.com|push\.apple\.com)\//;
+const fmtN = n => Math.round(Number(n) || 0).toLocaleString("en-US");
+// The notification for one chat message, built here from the saved message (never from what the phone sent).
+export function posPushMsg(room, m) {
+  const a = (m && m.alert) || {}, by = String((m && m.byName) || "").slice(0, 40), cut = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
+  if (room === "notice") return { title: `📢 تعميم من ${by || "المدير"}`, body: cut(m.text, 180) || "تعميم جديد", tag: "pos-notice-" + m.id, url: "./#chat=notice", force: true };
+  if (m.type === "price_board") {
+    const n = Number(a.n) || 0, off = Array.isArray(a.off) ? a.off.length : 0, items = Array.isArray(a.items) ? a.items : [];
+    const list = items.slice(0, 3).map(x => `${cut(x.name, 24)} ${fmtN(x.to)}`).join("، ");
+    const parts = [n ? `تغيّر سعر ${n} مادة${list ? `: ${list}${items.length > 3 ? "…" : ""}` : ""}` : "الأسعار نفسها", off ? `${off} غير متوفرة` : "", "افتح الكاشير واضغط «تم الاطلاع»"];
+    return { title: "☀️ أسعار الخضرة والفواكه لليوم", body: parts.filter(Boolean).join(" · ").slice(0, 200), tag: "pos-board-" + (a.date || m.id), url: "./#board", force: true };
+  }
+  if (m.type === "price_alert") {
+    const items = Array.isArray(a.items) ? a.items : [];
+    const r = a.rate || {};
+    if (a.kind === "rate") return { title: "💵 تغيّر سعر الدولار", body: `${fmtN(r.from)} ← ${fmtN(r.to)} دينار`, tag: "pos-alert-" + m.id, url: "./#chat=alerts", force: true };
+    if (a.kind !== "price" || !items.length) return null;  // new items are not worth ringing every phone
+    const list = items.slice(0, 3).map(x => `${cut(x.name, 24)}: ${fmtN(x.from)} ← ${fmtN(x.to)}`).join("، ");
+    return { title: items.length > 1 ? `🏷️ تغيّر سعر ${items.length} مواد` : "🏷️ تغيّر سعر", body: (list + (items.length > 3 ? ` و${items.length - 3} غيرها` : "")).slice(0, 200) || "افتح الكاشير", tag: "pos-alert-" + m.id, url: "./#chat=alerts", force: true };
+  }
+  return null;
+}
+
 /* ---------- D1 ---------- */
 let posReady = false;
 async function posSchema(env) {
@@ -152,6 +181,9 @@ async function posSchema(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_sys (t TEXT PRIMARY KEY, email TEXT NOT NULL, pw TEXT NOT NULL, uid TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_signups (t TEXT PRIMARY KEY, ip TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS pos_signups_at ON pos_signups (at)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_push (h TEXT PRIMARY KEY, t TEXT NOT NULL, uid TEXT NOT NULL, e TEXT NOT NULL, p TEXT NOT NULL, a TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS pos_push_t ON pos_push (t)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_pushed (id TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_links (code TEXT PRIMARY KEY, book TEXT NOT NULL, email TEXT NOT NULL, pw TEXT NOT NULL, uid TEXT NOT NULL, exp INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID"),
   ]));
   // The linked book of a cashier (null = the cashier's own tenant, as /pos/setup makes it). Added once to older databases.
@@ -458,6 +490,42 @@ export async function handlePos(request, env, json, cors, ctx) {
     const c = await worker(env, request);
     if (env.DB_LIMIT && !(await env.DB_LIMIT.limit({ key: "pos:" + c.uid })).success) throw new PosError("انتظر شوية.", 429);
     let t = c.t;
+
+    // Phone notifications (standard Web Push, worker/src/push.js). Each phone's subscription is kept here per shop and worker.
+    if (what === "push" && M === "GET") return json({ key: vapidPublic(env) }, 200, cors);
+    if (what === "push/sub" && M === "POST") {
+      const e = typeof body.e === "string" ? body.e.slice(0, 600) : "";
+      if (!POS_PUSH_HOSTS.test(e)) throw new PosError("طلب غير صحيح.");
+      const h = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(e)));
+      if (body.off) { await retry(() => env.DB.prepare("DELETE FROM pos_push WHERE h = ? AND uid = ?").bind(h, c.uid).run()); return json({ ok: true }, 200, cors); }
+      const pk = typeof body.p === "string" ? body.p.slice(0, 200) : "", au = typeof body.a === "string" ? body.a.slice(0, 100) : "";
+      if (!/^[A-Za-z0-9_-]{40,}$/.test(pk) || !/^[A-Za-z0-9_-]{8,}$/.test(au)) throw new PosError("طلب غير صحيح.");
+      const n = await retry(() => env.DB.prepare("SELECT COUNT(*) AS n FROM pos_push WHERE t = ?").bind(t).first("n"));
+      if (n >= 200) throw new PosError("أجهزة كثيرة مسجلة للإشعارات.", 429);
+      await retry(() => env.DB.prepare("INSERT OR REPLACE INTO pos_push (h, t, uid, e, p, a, at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(h, t, c.uid, e, pk, au, Date.now()).run());
+      return json({ ok: true }, 200, cors);
+    }
+    if (what === "push/msg" && M === "POST") {
+      const room = body.room === "notice" ? "notice" : body.room === "alerts" ? "alerts" : "", id = String(body.id || "");
+      if (!room || !validId(id)) throw new PosError("طلب غير صحيح.");
+      if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "pu:" + c.uid })).success) throw new PosError("انتظر دقيقة.", 429);
+      // The message must be this worker's own, fresh, and saved already (the rules decide who may post where).
+      const m = await fsGet(env, c.token, path(t, `chat/${room}/msgs/${id}`));
+      if (!m || m.by !== c.uid || !(Date.now() - Number(m.at) < 15 * 60e3)) throw new PosError("الرسالة مو موجودة.", 404);
+      if (!env.VAPID_JWK) throw new PosError("الإشعارات بعدها ما مفعّلة على السيرفر.", 503);
+      const once = await retry(() => env.DB.prepare("INSERT OR IGNORE INTO pos_pushed (id, at) VALUES (?, ?)").bind(t + "/" + id, Date.now()).run());
+      if (!once.meta || !once.meta.changes) return json({ sent: 0, dup: true }, 200, cors);
+      const msg = posPushMsg(room, m);
+      if (!msg) return json({ sent: 0 }, 200, cors);
+      const { results } = await retry(() => env.DB.prepare("SELECT * FROM pos_push WHERE t = ? AND uid != ?").bind(t, c.uid).all());
+      const res = await Promise.all(results.map(s => sendPush(env, s, msg).catch(() => 0)));
+      const gone = results.filter((s, i) => res[i] === 404 || res[i] === 410).map(s => s.h);
+      if (gone.length) await env.DB.batch(gone.map(h => env.DB.prepare("DELETE FROM pos_push WHERE h = ?").bind(h))).catch(() => {});
+      ctx && ctx.waitUntil && ctx.waitUntil(env.DB.prepare("DELETE FROM pos_pushed WHERE at < ?").bind(Date.now() - 2 * 864e5).run().catch(() => {}));
+      const sent = res.filter(x => x >= 200 && x < 300).length;
+      log("info", "pos.push", { t, room, sent, of: results.length });
+      return json({ sent, tried: results.length }, 200, cors);
+    }
 
     if (what === "staff" && M === "POST") {
       if (!c.boss) throw new PosError("إدارة العمال للمدير فقط.", 403);

@@ -1,6 +1,6 @@
 // Offline shell for the cashier (scope: pos/). Same approach as the debt book's sw.js: the page is fetched from the
 // network first so updates arrive, everything else comes from cache and refreshes in the background.
-const CACHE = "shahm-pos-v76";
+const CACHE = "shahm-pos-v77";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "../config.js", "../vendor/firebase-app-compat.js", "../vendor/firebase-auth-compat.js", "../vendor/firebase-firestore-compat.js",
@@ -25,5 +25,30 @@ self.addEventListener("fetch", e => {
   e.respondWith(caches.open(CACHE).then(c => c.match(req)).then(hit => {
     const net = fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; }).catch(() => hit);
     return hit || net;
+  }));
+});
+
+// Phone notifications from the server (worker/src/pos.js /pos/push/msg): today's prices, a price change, a circular.
+// While the cashier is on screen it shows the message itself, so the push is skipped then (except on iPhone, which stops
+// pushes to a site whose push shows nothing).
+const IOS = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    if (!IOS && list.some(c => c.focused && c.visibilityState === "visible" && new URL(c.url).pathname.includes("/pos/"))) return;
+    return self.registration.showNotification(d.title || "كاشير الشهم", {
+      body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, requireInteraction: /board|notice/.test(d.tag || ""),
+      lang: "ar", dir: "rtl", icon: "icons/icon-192.png", badge: "icons/icon-192.png", vibrate: [120, 60, 120], data: { url: d.url || "./" },
+    });
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const to = (e.notification.data && e.notification.data.url) || "./";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    const app = list.find(c => new URL(c.url).pathname.includes("/pos/"));
+    if (app) { app.postMessage({ open: to }); return app.focus(); }
+    return self.clients.openWindow(new URL(to, self.registration.scope).href);
   }));
 });

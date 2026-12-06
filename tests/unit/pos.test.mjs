@@ -82,3 +82,17 @@ test("cashier-only shops: sign-up shape, reserved names, phones, open or closed"
   assert.ok(!shopOpen({ status: "active", pos: false }, now));
   assert.ok(!shopOpen(null, now));
 });
+
+test("phone notifications: text built from the saved message", async () => {
+  const { posPushMsg } = await import("../../worker/src/pos.js");
+  const b = posPushMsg("alerts", { id: "m1", type: "price_board", byName: "علي", alert: { date: "2026-12-06", n: 4, off: ["موز"], items: [{ name: "طماطة", to: 1250 }, { name: "خيار", to: 1000 }, { name: "تفاح", to: 2000 }, { name: "ليمون", to: 1500 }] } });
+  assert.match(b.title, /أسعار الخضرة والفواكه/); assert.match(b.body, /تغيّر سعر 4 مادة/); assert.match(b.body, /طماطة 1,250/); assert.match(b.body, /1 غير متوفرة/);
+  assert.equal(b.tag, "pos-board-2026-12-06"); assert.equal(b.url, "./#board");
+  const p = posPushMsg("alerts", { id: "m2", type: "price_alert", alert: { kind: "price", items: [{ name: "زيت", from: 2250, to: 2500 }] } });
+  assert.match(p.body, /زيت: 2,250 ← 2,500/);
+  assert.match(posPushMsg("alerts", { id: "m3", type: "price_alert", alert: { kind: "rate", rate: { from: 1500, to: 1520 } } }).body, /1,500 ← 1,520/);
+  assert.equal(posPushMsg("alerts", { id: "m4", type: "price_alert", alert: { kind: "new", items: [{ name: "x" }] } }), null);
+  assert.equal(posPushMsg("alerts", { id: "m5", type: "text", text: "hi" }), null);
+  const n = posPushMsg("notice", { id: "m6", type: "notice", byName: "المدير", text: "  الدوام   باچر ٨ الصبح " });
+  assert.match(n.title, /تعميم من المدير/); assert.equal(n.body, "الدوام باچر ٨ الصبح"); assert.equal(n.url, "./#chat=notice");
+});
