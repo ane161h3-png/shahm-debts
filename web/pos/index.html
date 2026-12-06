@@ -1041,6 +1041,53 @@ header.top{position:sticky;top:0;z-index:13;margin-inline:calc(50% - 50vw);paddi
 .bd-bar{border-radius:var(--r)}
 .bd-bar .btn.primary{font-size:15px;padding:11px 18px}
 @media (max-width:760px){.bd-home{padding:12px}.pane .bd-intro h2,.bd-intro h2{font-size:19px}.bd-ackbox{flex-basis:100%}}
+/* Phones (≤560px): compact sizes so big blocks don't crowd the screen. Tap targets stay ≥ 36px, text ≥ 12px. */
+@media (max-width:560px){
+  header.top{padding-block:8px;row-gap:6px}
+  .brand .logo{width:34px;height:34px}.brand h1{font-size:15.5px}.brand small{font-size:11px}
+  .me .avatar{width:30px;height:30px}
+  .tabs button{padding:6px 3px;font-size:12.5px;min-height:36px;border-radius:10px}
+  .pane h2{font-size:15px}
+  .stats{gap:8px}.stat{padding:9px 11px}.stat .v{font-size:19px;line-height:1.25}.stat .k{font-size:12px}
+  .rows .r{padding:8px 12px}
+  /* «الرئيسية»: today's price board */
+  .bd-home{padding:10px}
+  .bd-home[aria-label] .bd-top>.hint,.bd-home[aria-label] .bd-intro>.hint,.bd-tagrow .hint{display:none} /* the editor's how-to line; the worker card keeps its «last update» line */
+  .bd-tag{font-size:11.5px;padding:3px 8px}
+  .pane .bd-intro h2,.bd-intro h2{font-size:16px;margin:6px 0 0}
+  .bd-top{gap:8px}
+  .bd-ackbox{padding:8px 10px;min-width:0}.bd-ackbox .bd-ackhd{font-size:13px}.bd-ackbox .bd-acks{margin-top:4px}
+  .bd-tools{gap:6px;margin:6px 0;padding-top:8px}.bd-tools .search{min-width:0;flex-basis:100%}
+  .bd-tools .chips{flex-basis:100%}
+  .bd-stat{padding:5px 9px;font-size:12px}
+  .bd-tools .btn.sm{padding:6px 9px;font-size:12.5px;min-height:36px}
+  .bd-row{gap:6px;padding:8px 10px}
+  .bd-n .avatar,.bd-ch .avatar{width:34px;height:34px;border-radius:10px}
+  .bd-step{gap:4px}.bd-step .btn.sm{min-width:46px;min-height:38px;padding:4px 6px}.bd-step input{height:38px;font-size:16px;padding:4px}
+  .bd-on{padding:5px 9px;font-size:12px;min-height:32px}
+  .bd-bar{padding:8px 10px;gap:8px;flex-wrap:nowrap;align-items:center}.bd-bar .bd-bt{min-width:0}.bd-bar .bd-bt small{display:none}.bd-bar .btn{flex:none}.bd-bar .bd-bt b{font-size:13px}
+  .bd-bar .btn{padding:8px 10px;font-size:13px;white-space:nowrap}.bd-bar .btn.primary{font-size:13.5px;padding:9px 12px}
+  /* tools: one compact row per tile, two per line */
+  .home-head{padding:8px 12px}.tool-grp{padding:8px 12px 4px}.tool-grid{gap:6px}
+  .tool-tile{flex-direction:row;align-items:center;gap:8px;padding:8px 9px;min-height:50px}
+  .tool-tile .ti{width:32px;height:32px;border-radius:9px}.tool-tile .ti svg{width:19px;height:19px}
+  .tool-tile b{font-size:13px}
+  /* selling */
+  .inv-tabs{padding-top:4px}.inv-tabs button{padding:4px 10px;font-size:12.5px}
+  .ib-bar{padding:4px}.ib-bar button{min-width:60px;padding:5px 6px;font-size:11px;gap:2px}.ib-bar svg{width:18px;height:18px}
+  .ib-top{gap:6px}.ib-cust{min-height:42px}
+  .ib-empty{min-height:150px;padding:16px}.ib-empty svg{width:32px;height:32px}
+  .ib-tot{padding:8px 10px;gap:8px}.ib-sum b{font-size:28px}.ib-sum>span{font-size:12.5px}
+  .ib-btns{gap:6px;flex-wrap:nowrap}.ib-btns .btn{padding:9px 8px;font-size:14px;white-space:nowrap;min-height:44px}
+  .ib-go{font-size:15.5px;padding:9px 12px}
+  /* communication center */
+  .ch-hd{padding:9px 10px;gap:8px}.ch-hd b{font-size:15.5px}.ch-hd small{font-size:11.5px}
+  .ch-rooms{padding:6px;gap:5px}.ch-rooms button{padding:6px 10px;font-size:12.5px}
+  .ch-sub{padding:6px 12px}
+  .ch-in{padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))}.ch-in .ch-ic{width:40px;height:40px}.ch-in textarea{min-height:40px}
+  .ch-fab{width:46px;height:46px;border-radius:15px}
+  .modal{border-radius:18px}
+}
 </style>
 </head>
 <body>
