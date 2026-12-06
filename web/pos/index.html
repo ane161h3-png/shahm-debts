@@ -1621,7 +1621,8 @@ function startData(){
   if(isStaff())posInfo();
   else unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
   // Cashier settings (the dollar rate) live next to the debt book's settings, in their own document.
-  watchPrices();watchBoard();watchShort();
+  watchPrices();watchBoard();watchShort();pushSync();pushAsk();
+  if(/^#(board|chat=)/.test(location.hash)){const h=location.hash;history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>pushOpen(h),2500)}
   unsubs.push(db.doc(P("settings/pos")).onSnapshot(s=>{S.pos=s.exists?{...s.data()}:{};
     // The manager turned off debt-book logins in the cashier: only the book's owner still gets in that way.
     if(S.me&&!isStaff()&&!S.isOwner&&S.pos.legacyLogin===false){stopData();S.me=null;showWaiting("الدخول للكاشير صار بحسابات الكاشير. اطلب اسم مستخدم ورمز من المدير، واطلع وادخل بيهم.","warn");return}
@@ -3193,6 +3194,7 @@ function hwForm(){
       <label class="check"><input type="checkbox" id="hwSAdd"${HW.sadd?" checked":""}> صوت عند إضافة كل مادة (طفّيه إذا السكانر يصفّر بنفسه)</label>
       <div class="tool-row" style="flex-wrap:wrap"><button class="btn sm" type="button" data-snd="add">صوت إضافة مادة</button><button class="btn sm" type="button" data-snd="paid">صوت تم الدفع</button><button class="btn sm" type="button" data-snd="err">صوت باركود مو مسجل</button><button class="btn sm" type="button" data-snd="msg">صوت رسالة</button><button class="btn sm" type="button" data-snd="alert">صوت تنبيه سعر أو تعميم</button><button class="btn sm" type="button" data-snd="morning">صوت أسعار اليوم</button></div>
     </fieldset>
+    <fieldset class="sec"><legend>إشعارات الهاتف</legend><div id="hwPush">${pushBox()}</div></fieldset>
     <fieldset class="sec"><legend>درج الفلوس</legend>
       <p class="hint" id="hwDH"></p>
       <div id="hwDO" class="field" style="gap:10px"><label class="check"><input type="checkbox" id="hwDrawer"${HW.drawer?" checked":""}> افتح الدرج مع كل بيع كاش</label>
@@ -3251,6 +3253,7 @@ function hwForm(){
       else{HWC.bt=null;HWC.ch=null;HW.btId="";await btChar(true)}draw();toast("انربطت الطابعة",1500)}catch(e){hwFail(e)}};
     q("#hwTest").onclick=()=>printCanvas(testSlip,{ask:true});
     m.querySelectorAll("[data-snd]").forEach(b=>b.onclick=()=>sound(b.dataset.snd,true));
+    {const pb=m.querySelector("#hwPush");const redo=()=>{pb.innerHTML=pushBox();pushBind(pb,redo)};pushBind(pb,redo)}
     q("#hwKick").onclick=()=>kickDrawer(true).then(()=>toast("انرسل أمر فتح الدرج",1800)).catch(hwFail);
     if(admin){q("#scOn").onchange=draw;q("#scLen").addEventListener("click",e=>{const b=e.target.closest("[data-sl]");if(b){sd.len=Number(b.dataset.sl);draw()}});
       q("#scKind").addEventListener("click",e=>{const b=e.target.closest("[data-sk]");if(b){sd.kind=b.dataset.sk;draw()}});
@@ -4895,7 +4898,7 @@ function priceWatch(s){
 function chatAlertPost(type,alert){
   if(!S.me||!canItems()||!db)return null;
   const id=uid(),m={id,by:S.me.id,byName:S.me.name,byRole:S.me.role,at:Date.now(),type,text:"",alert};
-  try{db.collection(P("chat/alerts/msgs")).doc(id).set(m).catch(e=>console.warn("price alert",e&&e.code))}catch(e){console.warn(e)}
+  try{db.collection(P("chat/alerts/msgs")).doc(id).set(m).then(()=>{if(type==="price_board"||(alert&&(alert.kind==="price"||alert.kind==="rate")))pushRing("alerts",id)}).catch(e=>console.warn("price alert",e&&e.code))}catch(e){console.warn(e)}
   return id;
 }
 // «تم الاطلاع» on a circular or a price alert, once, under this person's own uid.
@@ -5050,6 +5053,69 @@ function bdSec(p){const c=foldAr(p.category||""),n=foldAr(p.name);
 const bdItems=()=>[...S.products.values()].filter(p=>bdSec(p)).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
 const bdToday=()=>{const m=BD.msg;return m&&m.alert&&m.alert.date===todayISO()?m:null};
 const bdUnit=p=>isWeighed(p)?"للكيلو":"لكل "+(baseUnit(p)||"حبة");
+/* Phone notifications (Web Push, worker/src/pos.js /pos/push): today's prices, price changes and circulars ring the shop's
+   other phones even when the cashier is closed. Each phone turns it on once (the browser asks for permission); the
+   subscription is kept on the server per worker. The Android app's WebView has no Web Push, so there it explains the way. */
+const PUSH_OK=!NATIVE&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&location.protocol==="https:";
+const PUSH_K="shahm-pos-push";
+const pushWanted=()=>{try{return localStorage.getItem(PUSH_K)==="1"}catch(e){return false}};
+const b64uBytes=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+async function pushSub(make){
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub&&make){const {key}=await posApi("push");if(!key)throw new Error("الإشعارات بعدها ما مفعّلة على السيرفر.");
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(key)})}
+  return sub;
+}
+async function pushSend(sub){const j=sub.toJSON();await posApi("push/sub",{e:j.endpoint,p:j.keys.p256dh,a:j.keys.auth})}
+async function pushOn(){
+  if(!PUSH_OK)throw new Error("هذا الجهاز ما يدعم الإشعارات.");
+  const perm=await Notification.requestPermission();
+  if(perm!=="granted")throw new Error("رفضت الإشعارات. فعّلها من إعدادات المتصفح للموقع، وبعدين ارجع هنا.");
+  await pushSend(await pushSub(true));try{localStorage.setItem(PUSH_K,"1")}catch(e){}
+}
+async function pushOff(){
+  try{localStorage.setItem(PUSH_K,"0")}catch(e){}
+  const sub=PUSH_OK?await pushSub(false).catch(()=>null):null;if(!sub)return;
+  await posApi("push/sub",{off:true,e:sub.endpoint}).catch(()=>{});await sub.unsubscribe().catch(()=>{});
+}
+// After each sign-in: a phone that has it on tells the server again (another worker may be signed in on it now).
+async function pushSync(){
+  if(!PUSH_OK||!isStaff()||!pushWanted()||Notification.permission!=="granted")return;
+  try{const sub=await pushSub(true);if(sub)await pushSend(sub)}catch(e){console.warn("push sync",e&&e.message)}
+}
+// Ring the other phones for a message this phone just saved (the server builds the text from the saved message).
+function pushRing(room,id){if(!isStaff()||!window.AI_URL)return;posApi("push/msg",{room,id}).catch(e=>console.warn("push",e&&e.message))}
+function pushState(){
+  if(NATIVE)return {on:false,can:false,msg:"تطبيق الأندرويد ما يستقبل إشعارات الويب. حتى توصلك وهو مسكّر: افتح الكاشير من Chrome، اضغط ⋮ ثم «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»، وفعّل الإشعارات من هناك."};
+  if(!PUSH_OK)return {on:false,can:false,msg:/iPhone|iPad/.test(navigator.userAgent)?"بالآيفون: افتح الكاشير من Safari، اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من هناك وفعّل الإشعارات.":"هذا المتصفح ما يدعم الإشعارات. استعمل Chrome."};
+  if(!isStaff())return {on:false,can:false,msg:"الإشعارات لحسابات الكاشير. ادخل باسم المستخدم والرمز."};
+  if(Notification.permission==="denied")return {on:false,can:false,msg:"الإشعارات مرفوضة لهذا الموقع. فعّلها من إعدادات المتصفح (رمز القفل جنب العنوان ← الإشعارات ← سماح)."};
+  return {on:pushWanted()&&Notification.permission==="granted",can:true,msg:""};
+}
+function pushBox(){const st=pushState();
+  return `<p class="hint">تخلي أسعار اليوم وتغيير الأسعار وتعاميم المدير توصل لهذا الهاتف كإشعار، حتى لو الكاشير مسكّر.</p>
+    ${st.msg?`<div class="banner warn">${esc(st.msg)}</div>`:""}
+    <div class="tool-row" style="flex-wrap:wrap">${st.can?(st.on?`<span class="chip paid">${I.check||""}مفعّلة على هذا الهاتف</span><button class="btn sm" type="button" data-push="off">إيقاف</button>`:`<button class="btn sm primary" type="button" data-push="on">🔔 تفعيل الإشعارات</button>`):""}</div>`}
+function pushBind(box,after){
+  box.querySelectorAll("[data-push]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+    try{if(b.dataset.push==="on"){await pushOn();toast("✓ فعّلنا الإشعارات على هذا الهاتف.")}else{await pushOff();toast("وقفنا الإشعارات على هذا الهاتف.")}}
+    catch(e){toast(e.message||"تعذّر تفعيل الإشعارات.",5000)}
+    if(after)after()})}
+// Once per phone, a little after signing in: ask to turn them on (or say how, in the Android app).
+function pushAsk(){
+  if(!isStaff()||!S.me)return;
+  let asked=false;try{asked=localStorage.getItem(PUSH_K+"-asked")===S.me.id}catch(e){}
+  const st=pushState();if(asked||st.on||(!st.can&&!NATIVE))return;
+  setTimeout(()=>{if(modalOpen()||!S.me)return;try{localStorage.setItem(PUSH_K+"-asked",S.me.id)}catch(e){}
+    openModal(`<h3>🔔 إشعارات الأسعار والتعاميم</h3><div id="pushAskB">${pushBox()}</div><div class="foot"><button class="btn" type="button" data-close>لاحقاً</button></div>`,
+      m=>{const box=m.querySelector("#pushAskB");pushBind(box,()=>{if(pushState().on)closeModal();else{box.innerHTML=pushBox();pushBind(box)}})})},4000);
+}
+// A tapped notification opens the cashier on what it was about.
+function pushOpen(to){
+  const h=String(to||"").replace(/^.*#/,"");if(!h||!S.me)return;
+  if(h==="board")boardOpen();else{const r=(h.match(/^chat=(\w+)/)||[])[1];if(r)chatOpen(r)}
+}
+if(PUSH_OK)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.open)pushOpen(e.data.open)});
 function watchBoard(){
   BD.msg=null;
   try{unsubs.push(db.collection(P("chat/alerts/msgs")).orderBy("at","desc").limit(20).onSnapshot(s=>{
@@ -7109,7 +7175,7 @@ function chatPost(room,type,extra){
   const r=CH.reply&&room===CH.room&&!chatAckRoom(room)?{replyTo:{id:CH.reply.id,byName:CH.reply.byName,snip:String(CH.reply.snip).slice(0,150)}}:{};
   if(CH.reply){CH.reply=null;chatReplyBar()}
   const m={id:uid(),room,by:S.me.id,byName:S.me.name,byRole:isAdmin()?"owner":"staff",at:Date.now(),type,...r,...extra};
-  db.collection(P("chat/"+room+"/msgs")).doc(m.id).set(m).catch(writeFail);
+  db.collection(P("chat/"+room+"/msgs")).doc(m.id).set(m).then(()=>{if(room==="notice")pushRing("notice",m.id)}).catch(writeFail);
   return m;
 }
 // The file and its message go in one write, so a message never points at a file that did not arrive.
