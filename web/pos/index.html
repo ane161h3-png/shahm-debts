@@ -1088,6 +1088,44 @@ header.top{position:sticky;top:0;z-index:13;margin-inline:calc(50% - 50vw);paddi
   .ch-fab{width:46px;height:46px;border-radius:15px}
   .modal{border-radius:18px}
 }
+/* Phones and small tablets (≤760px): the tabs and «التواصل» sit in a bar at the bottom, in thumb reach. A pill slides to the
+   current tab and the screen slides in from that side; both are off for people who ask for less motion. */
+.tabs .tic,.tabs .tab-chat{display:none}
+@media (max-width:760px){
+  :root{--bn:calc(62px + env(safe-area-inset-bottom,0px))}
+  body{padding-bottom:var(--bn)}
+  header.top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--paper)}  /* a filter would hold the bar inside the header */
+  .tabs{position:fixed;inset-inline:0;bottom:0;z-index:16;order:0;display:flex;gap:0;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));
+    background:color-mix(in srgb,var(--paper) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(15,23,42,.08);overflow:visible}
+  .tabs::before{content:"";position:absolute;top:6px;inset-inline-start:6px;width:calc((100% - 12px) / var(--tn,4));height:50px;border-radius:14px;background:var(--accent-soft);
+    transform:translateX(calc(var(--ti,0) * -100%));transition:transform .32s cubic-bezier(.3,1.4,.5,1),opacity .2s}
+  [dir="ltr"] .tabs::before{transform:translateX(calc(var(--ti,0) * 100%))}
+  .tabs.no-cur::before{opacity:0}
+  .tabs button,.tabs button:hover{position:relative;flex:1 1 0;min-width:0;height:50px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    background:none;box-shadow:none;border-radius:14px;color:var(--muted);font:700 11.5px var(--f-display)}
+  .tabs button[aria-current="page"]{background:none;color:var(--accent);box-shadow:none}
+  .tabs .emo{display:none}
+  .tabs .tic{display:grid;place-items:center;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}.tabs .tic svg{width:22px;height:22px}
+  .tabs button[aria-current="page"] .tic{transform:translateY(-2px) scale(1.12)}
+  .tabs button:active .tic{transform:scale(.88)}
+  .tabs .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tabs .tab-chat{display:flex}
+  .tabs .tab-chat .tic{width:34px;height:30px;border-radius:11px;background:var(--grad);color:#fff;box-shadow:var(--shadow-sm)}.tabs .tab-chat .tic svg{width:19px;height:19px}
+  .tabs .tab-chat.ping .tic{animation:chPing .9s ease 2}
+  .tabs .badge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;font-size:10.5px;display:grid;place-items:center;border:2px solid var(--paper)}
+  .tabs .badge[hidden]{display:none}
+  .tabs .tab-chat .badge{background:var(--debt);color:#fff}
+  .ch-fab,.hd-chat{display:none!important}
+  body.show-cart .tabs,body.npad-on .tabs,body.side-open .tabs{transform:translateY(110%)}
+  .tabs{transition:transform .25s ease}
+  .cartbar{bottom:calc(var(--bn) + 8px)}
+  .toast{bottom:calc(var(--bn) + 14px)}
+  .bd-home .bd-bar{bottom:calc(var(--bn) + 6px)}  /* only on the page; in a window the bar is not underneath */
+  #view.vin-a{animation:vinA .3s cubic-bezier(.2,.8,.2,1)}#view.vin-b{animation:vinB .3s cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes vinA{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes vinB{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tabs::before,.tabs .tic,.tabs{transition:none!important}#view.vin-a,#view.vin-b,.tabs .tab-chat.ping .tic{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1959,7 +1997,10 @@ function setWhole(v){
 const homeOk=()=>can("reports")||canItems();
 const NAV=()=>[...(homeOk()?[["home","الرئيسية",I.home]]:[]),["sell","البيع",I.cart],["sales","المبيعات",I.chart],...(canItems()?[["products","المواد",I.box]]:[])];
 function showApp(){$("#gate").hidden=true;$("#gate").innerHTML="";$("#app").hidden=false;render()}
-function go(v){S.view=v;S.rvPend=null;S.rvNewName=null;document.body.classList.remove("show-cart");if(v==="sales"&&!S.repDay)S.repDay=todayISO();render();window.scrollTo(0,0)}
+function go(v){const ks=NAV().map(x=>x[0]),was=S.view,a=ks.indexOf(was==="count"||was==="recv"?"products":was),b=ks.indexOf(v);
+  S.view=v;S.rvPend=null;S.rvNewName=null;document.body.classList.remove("show-cart");if(v==="sales"&&!S.repDay)S.repDay=todayISO();render();window.scrollTo(0,0);
+  // The new screen slides in from the side of its tab (right-to-left order) and fades in.
+  const el=$("#view");if(el&&was!==v){el.classList.remove("vin-a","vin-b");void el.offsetWidth;el.classList.add(a<0||b<0||b>a?"vin-a":"vin-b")}}
 function render(){
   if(!S.me||$("#app").hidden)return;
   if((S.view==="products"||S.view==="count"||S.view==="recv")&&!canItems())S.view="sell";
@@ -1981,7 +2022,13 @@ function renderHeader(){
   const nAl=canItems()?alertCount():0;
   const cur=S.view==="count"||S.view==="recv"?"products":S.view;
   const nCart=S.view!=="sell"&&Array.isArray(S.cart)?S.cart.length:0;
-  $("#tabs").innerHTML=NAV().map(([k,l])=>`<button type="button" data-go="${k}" aria-current="${cur===k?"page":"false"}"><span class="emo" aria-hidden="true">${NAV_EMO[k]||"•"}</span>${l}${k==="products"&&nAl?`<span class="badge num" title="تنبيهات المخزن">${nAl}</span>`:""}${k==="sell"&&nCart?`<span class="badge ok num" title="مواد بالفاتورة">${nCart}</span>`:""}</button>`).join("");
+  // On a phone the same tabs, plus «التواصل», become a bar at the bottom of the screen (CSS), with a pill that slides to the
+  // current tab (--ti of --tn).
+  const nav=NAV(),tb=$("#tabs"),chOn=!!$("#chFab"),ti=nav.findIndex(x=>x[0]===cur);
+  tb.innerHTML=nav.map(([k,l,ic])=>`<button type="button" data-go="${k}" aria-current="${cur===k?"page":"false"}"><span class="emo" aria-hidden="true">${NAV_EMO[k]||"•"}</span><span class="tic" aria-hidden="true">${ic||""}</span><span class="tl">${l}</span>${k==="products"&&nAl?`<span class="badge num" title="تنبيهات المخزن">${nAl}</span>`:""}${k==="sell"&&nCart?`<span class="badge ok num" title="مواد بالفاتورة">${nCart}</span>`:""}</button>`).join("")
+    +(chOn?`<button type="button" class="tab-chat" data-tabchat aria-label="مركز التواصل"><span class="tic" aria-hidden="true">${I.chat}</span><span class="tl">التواصل</span><span class="badge num" hidden></span></button>`:"");
+  tb.style.setProperty("--tn",String(nav.length+(chOn?1:0)));tb.style.setProperty("--ti",String(Math.max(0,ti)));tb.classList.toggle("no-cur",ti<0);
+  if(chOn)chatBadge();
   $("#meBox").innerHTML=`<span class="avatar${isAdmin()?" boss":""}" aria-hidden="true">${initial(S.me.name)}</span><span class="who"><span class="nm">${esc(S.me.name)}</span><span class="role">${ROLE_LABEL[S.me.role]}</span></span>${prNew().length?`<span class="badge num" title="تغيّرت أسعار">${prNew().length}</span>`:""}`;
   hdTools();
 }
@@ -6603,7 +6650,7 @@ document.addEventListener("click",e=>{
   if(t.closest("#meBox")){accountMenu();return}
   if(t.closest("#hdSound")){HW.sound=!HW.sound;saveHw();hdTools();const m=$("#chMute");if(m)m.textContent=HW.sound?"🔔":"🔕";if(HW.sound)sound("msg",true);toast(HW.sound?"🔊 الأصوات شغّالة":"🔇 انكتمت الأصوات بهذا الجهاز");return}
   if(t.closest("#hdTheme")){const v=hdDark()?"light":"dark";try{localStorage.setItem(THEME_KEY,v)}catch(x){}applyTheme(v);hdTools();return}
-  if(t.closest("#hdChat")){chatOpen();return}
+  if(t.closest("#hdChat")||t.closest("[data-tabchat]")){chatOpen();return}
   const add=t.closest("[data-add]");if(add){const p=S.products.get(add.dataset.add);if(p)sellItem(p);
     if(S.q){S.q="";const qi=$("#q");if(qi){qi.value="";qi.focus()}renderInvRes()}return}
   const inc=t.closest("[data-inc]");if(inc){const l=S.cart.find(x=>x.key===inc.dataset.inc);if(l)setQty(l.key,l.qty+1);return}
@@ -6948,6 +6995,8 @@ function chatBadge(){
   const n=[...CH.rooms.keys()].reduce((t,r)=>t+chatUnread(r),0),b=f.querySelector(".badge");
   b.hidden=!n;b.textContent=n>99?"99+":String(n);f.setAttribute("aria-label",n?`المحادثة، ${n} رسالة جديدة`:"المحادثة");
   const h=$("#hdChat");if(h){h.hidden=false;const hb=h.querySelector(".badge");hb.hidden=!n;hb.textContent=b.textContent;h.setAttribute("aria-label",f.getAttribute("aria-label"))}
+  const tc=$("#tabs [data-tabchat]");if(tc){const tb=tc.querySelector(".badge");tb.hidden=!n;tb.textContent=b.textContent;tc.setAttribute("aria-label",n?`مركز التواصل، ${n} رسالة جديدة`:"مركز التواصل");
+    if(n>(Number(tc.dataset.n)||0)){tc.classList.remove("ping");void tc.offsetWidth;tc.classList.add("ping")}tc.dataset.n=String(n)}
 }
 function chatDom(){
   if($("#chFab"))return;
