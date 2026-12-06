@@ -92,6 +92,7 @@ await w.click("#chX");await w.waitForTimeout(300);
 await w.evaluate(()=>document.querySelector('[data-act="checkout"]').click());await w.waitForTimeout(600);
 await w.click("#coGo");await w.waitForTimeout(3000);
 await w.evaluate(()=>document.querySelector('[data-go="sales"]').click());await w.waitForTimeout(2000);
+await w.click("#invBtn");await w.waitForTimeout(500);
 await w.click("[data-sale]");await w.waitForTimeout(800);
 ok(await w.isVisible("#sdAsk"),"worker's invoice has «طلب إرجاع أو إلغاء»");
 await w.click("#sdAsk");await w.waitForTimeout(300);await w.fill("#vkNote","الزبون رجّع البسكت");await w.click("#vkGo");await w.waitForTimeout(1500);

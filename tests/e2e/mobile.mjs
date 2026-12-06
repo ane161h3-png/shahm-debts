@@ -39,5 +39,19 @@ await p.click("#tabs [data-tabchat]");await p.waitForTimeout(1500);
 ok(await p.isVisible("#chBox"),"«التواصل» in the bar opens the communication center");
 ok((await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=1,"chat: fits the phone width");
 await shot("chat");
+await p.click("#chX");await p.waitForTimeout(400);
+// the sales screen: no invoice list or top items; the invoices open from their button
+await p.evaluate(()=>document.querySelector('[data-go="sales"]').click());await p.waitForTimeout(1500);
+const txt=await p.textContent("#view");
+ok(!txt.includes("أكثر المواد")&&!(await p.locator("#view [data-sale]").count()),"sales screen: no invoice list, no top items");
+await p.click("#invBtn");await p.waitForTimeout(500);
+ok(await p.locator(".modal [data-sale]").count()>0,"«الفواتير» opens the day's invoices");
+await p.evaluate(()=>document.querySelector(".modal [data-close]").click());await p.waitForTimeout(300);
+// settings: the item names file for the designer
+await p.click("#meBox");await p.waitForTimeout(400);
+const dl=p.waitForEvent("download",{timeout:8000}).catch(()=>null);
+await p.click("#mNames");const d=await dl;
+const buf=d?(await import("node:fs")).readFileSync(await d.path()):null;
+ok(buf&&buf[0]===0x50&&buf[1]===0x4b&&buf.length>800,"settings: item names file downloads as an Excel file ("+(buf?buf.length:0)+" bytes)");
 console.log("REPORT "+JSON.stringify(report));
 await b.close();process.exit(bad?1:0);
