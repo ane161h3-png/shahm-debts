@@ -6535,8 +6535,25 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast("ا�
   try{document.execCommand("copy");toast("انتسخت بيانات الدخول")}catch(e){toast("ما انتسخت. اكتبها يدوي.")}ta.remove()}
 // The debt book's owner, signed in with the book's login, makes the cashier's link to the book and the manager's login, once.
 function staffSetup(){
-  if(S.pos.staffLogin){openModal(`<h3>حسابات الكاشير مفعّلة</h3><p class="hint">العمال يدخلون بأسماء ورموز يسويها المدير من «إدارة العمال». اطلع وادخل بحساب المدير حتى تديرهم.</p>
-    <div class="foot"><button class="btn primary" type="button" id="suOut">${I.out}اطلع وادخل بحساب المدير</button><button class="btn" type="button" data-close>إغلاق</button></div>`,m=>{m.querySelector("#suOut").onclick=()=>{closeModal();signOut()}});return}
+  if(S.pos.staffLogin){openModal(`<h3>حسابات الكاشير مفعّلة</h3><p class="hint">إنت هسه داخل بحساب دفتر الديون. «إدارة العمال» تطلع بس بحساب المدير: اسم المستخدم والرمز اللي سويتهم وقت التجهيز، مو إيميل الدفتر.</p>
+    <div class="banner" id="suWho">جارِ جلب اسم مستخدم المدير…</div>
+    <div id="suPinBox" class="field" style="gap:8px;display:none"><label for="suNewPin">رمز جديد للمدير</label><div style="display:flex;gap:8px"><input id="suNewPin" class="num" inputmode="numeric" maxlength="32" style="flex:1;direction:ltr;text-align:right"><button class="btn sm" type="button" id="suPinGo">حفظ</button></div><p class="err" id="suPinErr"></p></div>
+    <div class="foot"><button class="btn primary" type="button" id="suOut">${I.out}اطلع وادخل بحساب المدير</button><button class="btn" type="button" id="suForgot">نسيت رمز المدير</button><button class="btn" type="button" data-close>إغلاق</button></div>`,m=>{
+      const who=m.querySelector("#suWho");let mgr="";
+      posApi("setup",{tenant:SHOP||"main",peek:true}).then(r=>{mgr=r.manager||"";who.innerHTML=mgr?`اسم مستخدم المدير: <b style="direction:ltr;display:inline-block">${esc(mgr)}</b>`:"ما لكينا حساب المدير."}).catch(x=>{who.textContent=x.message});
+      m.querySelector("#suOut").onclick=()=>{closeModal();signOut()};
+      m.querySelector("#suForgot").onclick=()=>{m.querySelector("#suPinBox").style.display="";const i=m.querySelector("#suNewPin");i.value=newPin();i.focus()};
+      m.querySelector("#suPinGo").onclick=async()=>{const p=normDigits(m.querySelector("#suNewPin").value).trim(),err=m.querySelector("#suPinErr"),b=m.querySelector("#suPinGo");
+        if(p.length<4){err.textContent="الرمز 4 خانات على الأقل.";return}
+        b.disabled=true;err.textContent="";
+        try{const r=await posApi("setup",{tenant:SHOP||"main",pin:p});mgr=r.manager||mgr;
+          openModal(`<h3>تغيّر رمز المدير</h3><p class="hint">احفظها، وبعدها اطلع وادخل بيها حتى تسوي حسابات العمال.</p>
+            <div class="banner" style="white-space:pre-line;direction:rtl">${esc(credText("المدير",mgr,p))}</div>
+            <div class="foot"><button class="btn" type="button" id="suCopy">نسخ بيانات الدخول</button><button class="btn primary" type="button" id="suOut2">${I.out}اطلع وادخل بحساب المدير</button></div>`,m2=>{
+            m2.querySelector("#suCopy").onclick=()=>copyText(credText("المدير",mgr,p));
+            m2.querySelector("#suOut2").onclick=()=>{closeModal();signOut()}});
+        }catch(x){err.textContent=x.message;b.disabled=false}};
+    });return}
   const pin=newPin();
   openModal(`<h3>تجهيز حسابات الكاشير</h3><p class="hint">من هنا وطالع يدخل كل عامل بالكاشير باسم مستخدم ورمز تسويهم إنت، وما يكدر يفتح دفتر الديون. الدين يوصل للدفتر من السيرفر بس. سوِّ هسه حساب المدير اللي تدخل بيه للكاشير.</p>
     <form id="suf" class="field" style="gap:12px" novalidate>
