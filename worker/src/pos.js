@@ -479,6 +479,23 @@ export async function handlePos(request, env, json, cors, ctx) {
         log("info", "pos.bridge.created", { t, uid: j.localId });
       }
       const existing = await retry(() => env.DB.prepare("SELECT COUNT(*) AS n FROM pos_creds WHERE t = ?").bind(t).first("n"));
+      // Already set up: the book's owner sees the manager's username and, if forgotten, gives the manager a new PIN.
+      // The manager is the first cashier account of the shop (the one made at setup).
+      if (existing && (body.peek || body.pin != null) && !body.username) {
+        const row = await retry(() => env.DB.prepare("SELECT * FROM pos_creds WHERE t = ? ORDER BY at ASC LIMIT 1").bind(t).first());
+        if (!row) throw new PosError("ما لكينا حساب المدير.", 404);
+        if (body.pin != null) {
+          const pin = normDigits(body.pin);
+          if (!validPin(pin)) throw new PosError("الرمز لازم يكون 4 خانات على الأقل.");
+          if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "mp:" + u.uid })).success) throw new PosError("انتظر دقيقة.", 429);
+          const salt = randomKey(12), hash = await pinHash(pin, salt);
+          await retry(() => env.DB.prepare("UPDATE pos_creds SET salt = ?, hash = ?, fails = 0, until = 0 WHERE uid = ?").bind(salt, hash, row.uid).run());
+          await rotate(env, row);
+          staffSeen.delete(row.uid);
+          log("info", "pos.manager.pin", { t, uid: row.uid });
+        }
+        return json({ ok: true, manager: row.username }, 200, cors);
+      }
       let prof = null;
       if (!existing) prof = await createStaff(env, t, otok, { name: body.name || "المدير", username: String(body.username || "").trim().toLowerCase(), pin: normDigits(body.pin), role: "owner", by: "" });
       else if (body.username) throw new PosError("حسابات الكاشير متجهزة من قبل. ادخل بحساب المدير.", 409);
