@@ -39,7 +39,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 16px 30p
 <section>
 <h2>شنو البيانات اللي نخزنها</h2>
 <ul>
-<li><b>حساب الدخول:</b> اسم المستخدم وكلمة المرور (مشفّرة عند Google Firebase)، والإيميل إذا ربطه المستخدم بنفسه حتى يسترجع كلمة المرور.</li>
+<li><b>حساب الدخول:</b> اسم المستخدم وكلمة المرور (مشفّرة عند Google Firebase)، والإيميل إذا ربطه المستخدم بنفسه حتى يسترجع كلمة المرور. إذا دخل بحساب Google ناخذ منه الاسم والإيميل بس. إذا طلب «نسيت كلمة المرور» برقمه، ينرسل رمز من 6 أرقام على واتساب رقمه ويتمسح بعد ما يستعمله أو بعد ساعة.</li>
 <li><b>بيانات المحل اللي يكتبها المستخدم:</b> أسماء الزبائن والموردين وأرقام هواتفهم، المبالغ والتواريخ والملاحظات، صور الفواتير، ومن سجّل كل حركة ووقتها.</li>
 <li><b>الكاشير:</b> المواد والأسعار والمبيعات والورديات.</li>
 </ul>
@@ -80,7 +80,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 16px 30p
 <h2>Privacy Policy (English summary)</h2>
 <p>"ديون الشهم" (Shahm Debts) and "كاشير الشهم" (Shahm Cashier) are bookkeeping apps for shops: they record customer debts, payments, supplier accounts and cashier sales. Contact: <a href="mailto:hydrzyd83@gmail.com">hydrzyd83@gmail.com</a>.</p>
 <ul>
-<li><b>Data stored:</b> login username and password (handled by Google Firebase Authentication), an optional e-mail for password reset, and the records the shop enters: customer and supplier names and phone numbers, amounts, dates, notes, invoice photos, items and sales, and which user recorded each entry.</li>
+<li><b>Data stored:</b> login username and password (handled by Google Firebase Authentication), an optional e-mail for password reset, the name and e-mail of a Google account if the user signs in with Google, a one-time 6-digit reset code sent to the account's number on WhatsApp on request (deleted once used or after an hour), and the records the shop enters: customer and supplier names and phone numbers, amounts, dates, notes, invoice photos, items and sales, and which user recorded each entry.</li>
 <li><b>Where:</b> Google Firebase (Cloud Firestore), encrypted in transit. Each shop can only access its own data; the shop owner controls which staff accounts can view or edit.</li>
 <li><b>Permissions:</b> Contacts, only to pick one phone number the user selects (the address book is never uploaded). Microphone, only while the user taps the mic for voice entry; speech-to-text is done by the device/Google speech service and audio is not stored. Camera (cashier), only to scan barcodes; images are not stored.</li>
 <li><b>Optional processing:</b> photos of a handwritten daily sheet can be sent to Google Gemini to be read as text. WhatsApp messages are opened in WhatsApp and sent by the user.</li>
