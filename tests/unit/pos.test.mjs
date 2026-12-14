@@ -96,3 +96,32 @@ test("phone notifications: text built from the saved message", async () => {
   const n = posPushMsg("notice", { id: "m6", type: "notice", byName: "المدير", text: "  الدوام   باچر ٨ الصبح " });
   assert.match(n.title, /تعميم من المدير/); assert.equal(n.body, "الدوام باچر ٨ الصبح"); assert.equal(n.url, "./#chat=notice");
 });
+
+test("cashier and bridge passwords are sealed at rest, opened back, and old clear ones sealed once", async () => {
+  const { sealPw, openPw, sealOld } = await import("../../worker/src/pos.js");
+  const env = { BK_SECRET: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" };
+  const s = await sealPw(env, "pw-123");
+  assert.ok(s.startsWith("e1:")); assert.ok(!s.includes("pw-123"));
+  assert.notEqual(s, await sealPw(env, "pw-123"));        // a fresh IV each time
+  assert.equal(await sealPw(env, s), s);                   // sealing twice changes nothing
+  assert.equal(await openPw(env, s), "pw-123");
+  assert.equal(await openPw(env, "clear"), "clear");      // from before sealing
+  assert.equal(await sealPw({}, "pw"), "pw");             // no key: as before
+  await assert.rejects(openPw({ BK_SECRET: "MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTE=" }, s));
+  // sealOld: only rows still in the clear, and only if they still hold that value.
+  const rows = { pos_creds: [{ k: "u1", v: "a" }, { k: "u2", v: "e1:x" }], pos_sys: [{ k: "main", v: "b" }], pos_links: [] };
+  const done = [];
+  const DB = {
+    prepare: sql => ({
+      all: async () => ({ results: rows[sql.match(/FROM (\w+)/)[1]].filter(r => !r.v.startsWith("e1:")) }),
+      bind: (...a) => ({ sql, a }),
+    }),
+    batch: async st => { done.push(...st); return []; },
+  };
+  assert.equal(await sealOld({ ...env, DB }), 2);
+  assert.equal(done.length, 2);
+  assert.match(done[0].sql, /UPDATE pos_creds SET fpw = \? WHERE uid = \? AND fpw = \?/);
+  assert.equal(await openPw(env, done[0].a[0]), "a"); assert.deepEqual(done[0].a.slice(1), ["u1", "a"]);
+  assert.equal(await openPw(env, done[1].a[0]), "b");
+  assert.equal(await sealOld({ DB }), 0);                 // no key: nothing touched
+});
