@@ -170,6 +170,57 @@ export function posPushMsg(room, m) {
   return null;
 }
 
+/* ---------- the Firebase passwords this server keeps ---------- */
+// pos_creds.fpw (each cashier worker), pos_sys.pw and pos_links.pw (each book's bridge: an active editor of the book) are
+// kept sealed with AES-GCM under a key drawn from BK_SECRET, so the nightly D1 copy sent to Telegram
+// (scripts/d1-dump.sh) and anyone reading D1 see "e1:…" and never a password that opens a book. A value without
+// the prefix (from before this, or a server without BK_SECRET, as in the unit tests) is read as it is; posSchema seals those
+// once. BK_SECRET already seals the cloud backups (src/backup.js): never regenerate it, or these logins stop opening.
+const SEALED = "e1:";
+let credKeyOf = null;
+async function credKey(env) {
+  if (credKeyOf && credKeyOf.s === env.BK_SECRET) return credKeyOf.k;
+  const raw = Uint8Array.from(atob(env.BK_SECRET), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey("raw", raw, "HKDF", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: new TextEncoder().encode("shahm-pos-creds-v1") },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  credKeyOf = { s: env.BK_SECRET, k };
+  return k;
+}
+const b64 = u => btoa(String.fromCharCode(...u));
+export async function sealPw(env, pw) {
+  if (!env.BK_SECRET || typeof pw !== "string" || pw.startsWith(SEALED)) return pw;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await credKey(env), new TextEncoder().encode(pw)));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return SEALED + b64(out);
+}
+export async function openPw(env, v) {
+  if (typeof v !== "string" || !v.startsWith(SEALED)) return v;
+  if (!env.BK_SECRET) throw new PosError("مفتاح السيرفر (BK_SECRET) ناقص.", 503);
+  try {
+    const u = Uint8Array.from(atob(v.slice(SEALED.length)), c => c.charCodeAt(0));
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.subarray(0, 12) }, await credKey(env), u.subarray(12)));
+  } catch (e) { log("error", "pos.creds.open", { err: e }); throw new PosError("تعذّر فتح حساب الكاشير بالسيرفر. بلّغ صاحب البرنامج.", 503); }
+}
+// Seals what is still in the clear, once per server start. Only a row still holding that same clear value is changed, so a
+// password changed meanwhile (a new PIN, a freeze) is never put back.
+const CRED_COLS = [["pos_creds", "uid", "fpw"], ["pos_sys", "t", "pw"], ["pos_links", "code", "pw"]];
+export async function sealOld(env) {
+  if (!env.BK_SECRET) return 0;
+  let n = 0;
+  for (const [tb, key, col] of CRED_COLS) {
+    const { results } = await retry(() => env.DB.prepare(`SELECT ${key} AS k, ${col} AS v FROM ${tb} WHERE ${col} NOT LIKE 'e1:%'`).all());
+    if (!results.length) continue;
+    const stmts = [];
+    for (const r of results) stmts.push(env.DB.prepare(`UPDATE ${tb} SET ${col} = ? WHERE ${key} = ? AND ${col} = ?`).bind(await sealPw(env, r.v), r.k, r.v));
+    for (let i = 0; i < stmts.length; i += 40) await retry(() => env.DB.batch(stmts.slice(i, i + 40)));
+    n += results.length;
+  }
+  if (n) log("info", "pos.creds.sealed", { n });
+  return n;
+}
+
 /* ---------- D1 ---------- */
 let posReady = false;
 async function posSchema(env) {
@@ -188,6 +239,8 @@ async function posSchema(env) {
   ]));
   // The linked book of a cashier (null = the cashier's own tenant, as /pos/setup makes it). Added once to older databases.
   try { await env.DB.prepare("ALTER TABLE pos_sys ADD COLUMN book TEXT").run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  // Never in the way of a sale: if sealing fails now it is tried again at the next server start.
+  try { await sealOld(env); } catch (e) { log("warn", "pos.creds.seal_failed", { err: e }); }
   posReady = true;
 }
 const credBy = (env, k, v) => retry(() => env.DB.prepare(`SELECT * FROM pos_creds WHERE ${k} = ?`).bind(v).first());
@@ -238,7 +291,8 @@ async function bridge(env, t) {
   if (hit && Date.now() < hit.exp) return hit;
   const row = await linkOf(env, t);
   if (!row) throw new PosError("الكاشير مو مربوط بدفتر ديون. المدير يربطه من «الإعدادات».", 409, { unlinked: true });
-  const j = await signIn(env, row.email, row.pw).catch(e => { log("error", "pos.bridge.signin", { t, err: e }); throw new PosError("تعذّر الاتصال بدفتر الديون. حاول بعد شوية.", 503); });
+  const pw = await openPw(env, row.pw);
+  const j = await signIn(env, row.email, pw).catch(e => { log("error", "pos.bridge.signin", { t, err: e }); throw new PosError("تعذّر الاتصال بدفتر الديون. حاول بعد شوية.", 503); });
   const b = { token: j.idToken, uid: j.localId, exp: Date.now() + 45 * 60e3, book: row.book || row.t };
   bridges.set(t, b);
   return b;
@@ -329,16 +383,18 @@ async function createStaff(env, t, wtok, { name, username, pin, role, perms, by 
   const prof = { id: uid, name: cleanName(name), username, role: role === "owner" ? "owner" : "staff", status: "active", perms: cleanPerms(perms), createdAt: now, by: by || "" };
   try { await fsCommit(env, wtok, [setW(env, path(t, `posStaff/${uid}`), prof)]); }
   catch (e) { await idt(env, "delete", { idToken: a.idToken }).catch(() => {}); throw e; }
-  await retry(() => env.DB.prepare("INSERT INTO pos_creds (username, t, uid, email, fpw, salt, hash, fails, until, at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)").bind(username, t, uid, email, fpw, salt, hash, now).run());
+  const sealed = await sealPw(env, fpw);
+  await retry(() => env.DB.prepare("INSERT INTO pos_creds (username, t, uid, email, fpw, salt, hash, fails, until, at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)").bind(username, t, uid, email, sealed, salt, hash, now).run());
   log("info", "pos.staff.created", { t, uid, role: prof.role });
   return prof;
 }
 // A new Firebase password for a worker's account: every device signed in with the old one is signed out.
 async function rotate(env, row) {
-  const j = await signIn(env, row.email, row.fpw);
+  const j = await signIn(env, row.email, await openPw(env, row.fpw));
   const fpw = randomKey(24);
   await idt(env, "update", { idToken: j.idToken, password: fpw, returnSecureToken: false });
-  await retry(() => env.DB.prepare("UPDATE pos_creds SET fpw = ? WHERE uid = ?").bind(fpw, row.uid).run());
+  const sealed = await sealPw(env, fpw);
+  await retry(() => env.DB.prepare("UPDATE pos_creds SET fpw = ? WHERE uid = ?").bind(sealed, row.uid).run());
 }
 
 
@@ -392,12 +448,13 @@ export async function handlePos(request, env, json, cors, ctx) {
       }
       if (row.fails) await retry(() => env.DB.prepare("UPDATE pos_creds SET fails = 0, until = 0 WHERE uid = ?").bind(row.uid).run());
       // A frozen account is told so here, not after it has signed in.
-      const j = await signIn(env, row.email, row.fpw);
+      const fpw = await openPw(env, row.fpw);
+      const j = await signIn(env, row.email, fpw);
       const s = await fsGet(env, j.idToken, path(row.t, `posStaff/${row.uid}`)).catch(() => null);
       if (!s) throw new PosError("هذا الحساب انحذف. راجع المدير.", 403);
       if (s.status !== "active") throw new PosError("تم إيقاف هذا الحساب. راجع المدير.", 403, { frozen: true });
       log("info", "pos.login", { t: row.t, uid: row.uid });
-      return json({ email: row.email, password: row.fpw, tenant: row.t, uid: row.uid }, 200, cors);
+      return json({ email: row.email, password: fpw, tenant: row.t, uid: row.uid }, 200, cors);
     }
 
     if (what === "signup" && M === "POST") {
@@ -423,7 +480,8 @@ export async function handlePos(request, env, json, cors, ctx) {
       const a = await signUp(env, email, fpw), uid = a.localId, salt = randomKey(12), hash = await pinHash(pin, salt);
       const undo = async () => { await idt(env, "delete", { idToken: a.idToken }).catch(() => {}); };
       // The username is claimed first (its key is unique), so two shops can't end up with it.
-      try { await retry(() => env.DB.prepare("INSERT INTO pos_creds (username, t, uid, email, fpw, salt, hash, fails, until, at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)").bind(username, uid, uid, email, fpw, salt, hash, now).run()); }
+      const sealed = await sealPw(env, fpw);
+      try { await retry(() => env.DB.prepare("INSERT INTO pos_creds (username, t, uid, email, fpw, salt, hash, fails, until, at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)").bind(username, uid, uid, email, sealed, salt, hash, now).run()); }
       catch (e) { await undo(); if (/UNIQUE|constraint/i.test(String(e && e.message))) throw new PosError("اسم المستخدم هذا مأخوذ. اختار غيره.", 409); throw e; }
       try { await fsCommit(env, a.idToken, shopDocs(env, uid, { shop, name, phone, username }, now)); }
       catch (e) { await retry(() => env.DB.prepare("DELETE FROM pos_creds WHERE uid = ?").bind(uid).run()).catch(() => {}); await undo(); throw e; }
@@ -452,10 +510,10 @@ export async function handlePos(request, env, json, cors, ctx) {
         sys = { email, pw, uid: j.localId };
         log("info", "pos.bridge.created", { t: book, uid: j.localId });
       }
-      const now = Date.now(), code = digits(8);
+      const now = Date.now(), code = digits(8), spw = await sealPw(env, sys.pw);
       await retry(() => env.DB.batch([
         env.DB.prepare("DELETE FROM pos_links WHERE exp < ? OR book = ?").bind(now, book),
-        env.DB.prepare("INSERT INTO pos_links (code, book, email, pw, uid, exp) VALUES (?, ?, ?, ?, ?, ?)").bind(code, book, sys.email, sys.pw, sys.uid, now + 15 * 60e3),
+        env.DB.prepare("INSERT INTO pos_links (code, book, email, pw, uid, exp) VALUES (?, ?, ?, ?, ?, ?)").bind(code, book, sys.email, spw, sys.uid, now + 15 * 60e3),
       ]));
       return json({ code, exp: now + 15 * 60e3 }, 200, cors);
     }
@@ -474,7 +532,8 @@ export async function handlePos(request, env, json, cors, ctx) {
         const j = await signUp(env, email, pw);
         // An active editor of the book with no name: its activity lines carry the cashier worker's name (selfSigned in the rules).
         await fsCommit(env, otok, [setW(env, path(t, `users/${j.localId}`), { id: j.localId, name: "", username: "pos-bridge", role: "editor", status: "active", createdAt: Date.now(), bridge: true })]);
-        await retry(() => env.DB.prepare("INSERT INTO pos_sys (t, email, pw, uid, at) VALUES (?, ?, ?, ?, ?)").bind(t, email, pw, j.localId, Date.now()).run());
+        const spw = await sealPw(env, pw);
+        await retry(() => env.DB.prepare("INSERT INTO pos_sys (t, email, pw, uid, at) VALUES (?, ?, ?, ?, ?)").bind(t, email, spw, j.localId, Date.now()).run());
         sys = { t, uid: j.localId };
         log("info", "pos.bridge.created", { t, uid: j.localId });
       }
