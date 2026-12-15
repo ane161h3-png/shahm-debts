@@ -7,7 +7,7 @@
 #   bash tests/e2e/run.sh cu eye          # some
 set -u
 E=$(cd "$(dirname "$0")" && pwd); R=$(cd "$E/../.." && pwd); T="$E/.work"
-TESTS=${*:-"tools posshop posstaff poschat poschat2 poscost possmart priceboard mobile pospush shortlist posd1 tc cu eye acc stmsg shopall more hb notif me sc login-forgot"}  # login-forgot resets the accounts: keep it last
+TESTS=${*:-"tools posshop posstaff poschat poschat2 poscost possmart priceboard mobile pospush shortlist posd1 tc cu eye acc stmsg shopall more hb notif me sc reset-google login-forgot"}  # login-forgot resets the accounts: keep it last
 export PW=${PW:-$R/tests/node_modules/playwright/index.mjs}
 PIDS=()
 stop() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; pkill -P "$p" 2>/dev/null; done; }
@@ -24,7 +24,7 @@ sed -e 's/^FIREBASE_PROJECT = .*/FIREBASE_PROJECT = "shahm-demo"/' -e 's/^FIREBA
 printf '\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "shahm-db"\ndatabase_id = "local"\n\n[[kv_namespaces]]\nbinding = "BK"\nid = "local"\n' >> "$T/wk/wrangler.toml"
 (cd "$T/wk" && exec node_modules/.bin/wrangler dev --local --port 5077 --ip 127.0.0.1 \
   --var AUTH_URL:http://127.0.0.1:9099/identitytoolkit.googleapis.com --var FIRESTORE_URL:http://127.0.0.1:8080 \
-  --var BK_SECRET:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= > wk.log 2>&1) & PIDS+=($!)
+  --var BK_SECRET:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= --var RESET_ECHO:1 > wk.log 2>&1) & PIDS+=($!)
 
 cp -r "$R/web" "$T/site"
 cat > "$T/site/config.js" <<'C'

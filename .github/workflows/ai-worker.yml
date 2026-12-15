@@ -3,6 +3,8 @@
 # Optional DISPATCH_TOKEN: a GitHub token with Actions read/write on this repo, so the worker's cron can start the periodic (5-hour) Telegram report.
 # TELEGRAM_TOKEN + TELEGRAM_CHAT_ID (the backup bot's, already set for backup.yml): support-chat messages from shops reach the owner there.
 # Optional WA_TOKEN + WA_PHONE_ID: Meta WhatsApp Cloud API, for automatic customer messages (README.md, "واتساب التلقائي").
+# FIREBASE_SA: a Firebase service account key (JSON), so «نسيت كلمة المرور» can set a new password after a code to the phone
+# (worker/src/reset.js). Optional WA_TPL_CODE: the name of an approved WhatsApp Authentication template, so the code goes out by itself.
 name: AI worker
 on:
   push:
@@ -26,6 +28,8 @@ jobs:
       WA_PHONE_ID: ${{ secrets.WA_PHONE_ID }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      WA_TPL_CODE: ${{ secrets.WA_TPL_CODE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -101,3 +105,11 @@ jobs:
             printf '%s' "$WA_TOKEN" | tr -d '[:space:]"'"'"'' | npx wrangler secret put WA_TOKEN
             printf '%s' "$WA_PHONE_ID" | tr -dc '0-9' | npx wrangler secret put WA_PHONE_ID
           else echo "::warning::WA_TOKEN / WA_PHONE_ID are not set, so automatic WhatsApp messages stay off (the app falls back to opening WhatsApp)."; fi
+      - name: Store the key for password reset by phone code
+        run: |
+          if [ -n "$FIREBASE_SA" ]; then
+            printf '%s' "$FIREBASE_SA" | jq -ce 'select(.client_email and .private_key)' > /tmp/sa.json || { echo "::error::FIREBASE_SA is not a service account key (JSON with client_email and private_key)."; exit 1; }
+            npx wrangler secret put FIREBASE_SA < /tmp/sa.json; rm -f /tmp/sa.json
+          else echo "::warning::FIREBASE_SA is not set, so «نسيت كلمة المرور» by a code to the phone stays off (the e-mail link still works)."; fi
+          if [ -n "$WA_TPL_CODE" ]; then printf '%s' "$WA_TPL_CODE" | tr -d '[:space:]"'"'"'' | npx wrangler secret put WA_TPL_CODE
+          else yes | npx wrangler secret delete WA_TPL_CODE >/dev/null 2>&1 || true; fi

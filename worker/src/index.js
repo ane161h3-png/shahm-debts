@@ -10,6 +10,7 @@ import { handleDb, Live } from "./db.js";
 import { handlePos } from "./pos.js";
 import { handleStatement } from "./statement.js";
 import { handleSupport } from "./support.js";
+import { handleReset } from "./reset.js";
 import { handleHealth, selfCheck } from "./health.js";
 import { log } from "./log.js";
 export { Live };
@@ -460,6 +461,10 @@ export default {
     if (new URL(request.url).pathname.startsWith("/support/")) {
       try { return await handleSupport(request, env, json, cors, ctx); }
       catch (e) { log("error", "route.failed", { path: new URL(request.url).pathname, err: e }); return json({ error: "تعذّر الاتصال بالدعم الفني. حاول مرة ثانية." }, 502, cors); }
+    }
+    if (new URL(request.url).pathname === "/reset" || new URL(request.url).pathname.startsWith("/reset/")) {
+      try { return await handleReset(request, env, json, cors); }
+      catch (e) { log("error", "route.failed", { path: new URL(request.url).pathname, err: e }); return json({ error: "تعذّر الاتصال بالسيرفر. حاول مرة ثانية." }, 502, cors); }
     }
     if (new URL(request.url).pathname === "/st") {
       try { return await handleStatement(request, env, json, cors); }

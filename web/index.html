@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Where the page may load from and talk to: itself, Firebase (Google) and the photo-reading worker. Anything else, such as a
      script planted in a customer name sending the data elsewhere, is blocked by the browser. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google.com; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://shahm-ai.hydrzyd83.workers.dev wss://shahm-ai.hydrzyd83.workers.dev; frame-src https://*.firebaseapp.com https://*.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google.com; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://shahm-ai.hydrzyd83.workers.dev wss://shahm-ai.hydrzyd83.workers.dev; frame-src https://*.firebaseapp.com https://*.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>دفتر ديون ماركت الشهم</title>
 <meta name="description" content="دفتر ديون ماركت الشهم: ديون الزبائن والموردين، كشوف حساب PDF، وتذكير واتساب.">
@@ -88,6 +88,9 @@ h1,h2,h3{text-wrap:balance}
 .ifield input{padding-right:44px!important;min-height:52px;border-radius:14px!important}
 .pw .pw-eye{width:40px;height:40px;display:grid;place-items:center}.pw .pw-eye svg{width:20px;height:20px}
 .gate-row{display:flex;justify-content:flex-start}
+.gate-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}.gate-or::before,.gate-or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.btn.gbtn{background:var(--paper);color:var(--ink);border:1px solid var(--line)}.btn.gbtn svg{width:20px;height:20px}
+.code-in{direction:ltr;text-align:center;letter-spacing:.5em;font-size:22px;font-weight:700}
 .btn.big{min-height:52px;border-radius:14px;font-size:17px}
 .btn.big svg{width:20px;height:20px}
 /* Locked shop (subscription ended or stopped): red top with a lock, the reason, and how to reach the seller. */
@@ -1354,6 +1357,46 @@ async function ownerCheck(u){
 }
 const WEB_URL="https://shahm-debts.app/";
 const APK_URL="https://shahm-debts.app/dl/shahm-debts.apk";
+/* Google sign-in, in the browser and the app installed from the site. Google refuses its sign-in inside an app's WebView,
+   so the Android app doesn't offer it. An account with a number links Google in Settings › الأمان والخصوصية, and from then
+   on either way opens the same notebook; a Google account with no notebook registers its shop (showShopSetup). */
+const GOOGLE_OK=!NATIVE;
+const gProvider=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});return p};
+const hasPw=u=>!!(u&&u.providerData.some(p=>p&&p.providerId==="password"));
+const gInfo=u=>u&&u.providerData.find(p=>p&&p.providerId==="google.com")||null;
+const gOnly=u=>!!(u&&gInfo(u)&&!hasPw(u));
+// Proves it is still the person before a sensitive change: the password, or Google's window for a Google-only account.
+function reauth(u,pw){
+  if(hasPw(u))return u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
+  if(gInfo(u)&&GOOGLE_OK)return u.reauthenticateWithPopup(gProvider());
+  return Promise.reject({code:"auth/requires-recent-login"});
+}
+function gMsg(x){const c=(x&&x.code)||"";
+  if(/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(c))return "";
+  if(c==="auth/popup-blocked")return "المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة ثانية.";
+  if(c==="auth/account-exists-with-different-credential")return "هذا الإيميل مربوط بحساب بكلمة مرور. ادخل بالرقم أو الإيميل وكلمة المرور، وبعدين اربط Google من الإعدادات ← الأمان والخصوصية.";
+  if(c==="auth/credential-already-in-use")return "حساب Google هذا مربوط بحساب ثاني. اختار حساب Google غيره.";
+  if(c==="auth/provider-already-linked")return "حسابك مربوط بحساب Google من قبل.";
+  if(c==="auth/operation-not-allowed")return "الدخول بـ Google بعده ما مفعّل. ادخل برقمك وكلمة المرور.";
+  if(c==="auth/unauthorized-domain")return "الدخول بـ Google ما مسموح من هذا العنوان. افتح shahm-debts.app.";
+  if(c==="auth/requires-recent-login")return "لازم تطلع وتدخل من جديد قبل هذي الخطوة.";
+  return authMsg(x)}
+async function googleSignIn(btn,err){
+  err.textContent="";btn.disabled=true;
+  try{await auth.signInWithPopup(gProvider())}catch(x){btn.disabled=false;err.textContent=gMsg(x)}
+}
+// Settings › الأمان والخصوصية › حساب Google.
+async function googleLink(){
+  const u=auth.currentUser;if(!u)return;
+  try{await u.linkWithPopup(gProvider());await u.reload();render();toast("✓ انربط حساب Google. من هسه تكدر تدخل بيه بضغطة وحدة.",{ms:7000});
+    if(canWrite())try{log("edit","account",{detail:"ربط حساب Google"})}catch(e){}}
+  catch(x){const m=gMsg(x);if(m)toast(m,{ms:9000})}
+}
+function googleUnlink(){
+  const u=auth.currentUser;if(!u||!hasPw(u))return;
+  confirmBox("فك ربط Google","بعدها تدخل بس بالرقم أو الإيميل وكلمة المرور. متأكد؟","فك الربط",async()=>{
+    try{await u.unlink("google.com");await u.reload();render();toast("انفك ربط حساب Google.")}catch(x){toast(gMsg(x)||authMsg(x))}});
+}
 const PLUG={};const plugin=n=>PLUG[n]||(PLUG[n]=window.Capacitor.registerPlugin(n));
 
 /* ---------- helpers ---------- */
@@ -1504,6 +1547,7 @@ function fillTpl(kind,c,extra){
   return kind==="debt"&&sk&&!tpl.includes("{رابط الكشف}")?out+"\nكشف حسابك: "+stUrl(sk):out;
 }
 const I={
+  google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.58v3h3.86c2.26-2.09 3.57-5.17 3.57-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"/></svg>',
   qr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
   mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>',
@@ -1832,12 +1876,14 @@ function showLogin(msg,kind){
       <p class="err" id="lErr"></p>
       <button class="btn primary block big" type="submit" id="lGo">${I.enter}تسجيل الدخول</button>
     </form>
+    ${GOOGLE_OK?`<div class="gate-or">أو</div><button class="btn block big gbtn" type="button" id="lGoogle">${I.google}الدخول بحساب Google</button><p class="err" id="gErr"></p>`:""}
     <div class="gate-foot">${MULTI?`محل جديد؟ <button class="linkish" type="button" id="toReg">سجّل محلك</button>`:`ليس لديك حساب؟ <button class="linkish" type="button" id="toReg">إنشاء حساب</button>`}</div>
     </div></div>`;
   const g=$("#gate"),inp=$("#lUser");
   // One field for every way in: the icon follows what is typed (an e-mail, or a number / username).
   let icMail=false;inp.addEventListener("input",()=>{const m=inp.value.includes("@");if(m===icMail)return;icMail=m;const w=$("#lUserW"),old=w.querySelector("svg");if(old)old.remove();w.insertAdjacentHTML("afterbegin",m?I.mail:I.person)});
   wirePw(g);g.querySelector("#toReg").onclick=()=>showRegister();g.querySelector("#toForgot").onclick=()=>showForgot(inp.value);
+  const gb=g.querySelector("#lGoogle");if(gb)gb.onclick=()=>googleSignIn(gb,$("#gErr"));
   g.querySelector("#lf").addEventListener("submit",async e=>{
     e.preventDefault();const raw=normDigits(inp.value).trim().toLowerCase(),u=looksPhone(raw)?phoneId(raw):raw,p=$("#lPw").value;const err=$("#lErr"),btn=$("#lGo");
     if(!u||!p){err.textContent="اكتب رقم الهاتف أو الإيميل، وكلمة المرور.";return}
@@ -1859,30 +1905,85 @@ async function resetMailOf(id){
   if(/^\d{10,15}$/.test(id)){const a=await aliasOf(id);if(a&&!isFakeEmail(a))return a}
   return "";
 }
+/* Forgot the password, two ways: a 6-digit code to the account's phone number on WhatsApp (worker /reset, for accounts that
+   sign in with their number), or Firebase's link to the e-mail linked to the account. */
+const resetUrl=p=>window.AI_URL?window.AI_URL.replace(/\/$/,"")+"/reset"+(p||""):"";
+let resetConf=null;
+async function resetOn(){
+  if(resetConf===null&&resetUrl())try{const r=await fetch(resetUrl());resetConf=r.ok?await r.json():{on:false}}catch(e){return {on:false}}
+  return resetConf||{on:false};
+}
+async function resetPost(p,body){
+  const r=await fetch(resetUrl(p),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"صار خطأ. حاول مرة ثانية."),{expired:!!j.expired});return j;
+}
 function showForgot(prefill){
   prefill=normDigits(prefill||"").trim();
   gateCard({sub:"نسيت كلمة المرور",body:`
     <form id="ff" class="field" style="gap:12px" novalidate>
       <div class="field"><label for="fMail">رقم الهاتف أو الإيميل</label><input id="fMail" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" style="direction:ltr;text-align:right" placeholder="07xx xxx xxxx أو name@gmail.com" value="${esc(prefill)}"></div>
       <p class="err" id="fErr"></p>
-      <button class="btn primary block" type="submit" id="fGo">دز رابط التحقق على إيميلي</button>
+      <button class="btn primary block" type="button" id="fCode" hidden>${I.wa}دز رمز على رقمي (واتساب)</button>
+      <button class="btn ${GOOGLE_OK?"":"primary "}block" type="submit" id="fGo">${I.mail}دز رابط على إيميلي</button>
     </form>
-    <p class="ro-note">يوصلك رابط تحقق على الإيميل المربوط بحسابك. تفتحه، وتكتب كلمة مرور جديدة، وترجع تدخل بيها. يشتغل إذا حسابك مربوط بإيميل (الإعدادات ← الأمان والخصوصية). إذا مو مربوط: اطلب من صاحب المحل أو المدير.</p>
+    <p class="ro-note" id="fNote">يوصلك رابط تحقق على الإيميل المربوط بحسابك. تفتحه، وتكتب كلمة مرور جديدة، وترجع تدخل بيها.</p>
     <div class="gate-foot"><button class="linkish" type="button" id="toLogin">رجوع لتسجيل الدخول</button></div>`,
   mount:g=>{
     g.querySelector("#toLogin").onclick=()=>showLogin();
+    const cb=g.querySelector("#fCode"),mb=g.querySelector("#fGo"),err=g.querySelector("#fErr");
+    resetOn().then(c=>{if(!c.on||!g.contains(cb))return;cb.hidden=false;mb.classList.remove("primary");
+      g.querySelector("#fNote").textContent="حسابك برقم الهاتف؟ يوصلك رمز من 6 أرقام على واتساب رقمك. مربوط بإيميل؟ يوصلك رابط عليه.";});
+    cb.onclick=async()=>{
+      const v=normDigits($("#fMail").value).trim();err.textContent="";
+      if(!looksPhone(v)){err.textContent="اكتب رقم هاتفك (مو الإيميل) حتى يوصلك الرمز عليه.";return}
+      const ph=phoneId(v);cb.disabled=true;
+      try{const j=await resetPost("/start",{phone:ph});showResetCode(ph,!!j.auto)}catch(x){err.textContent=x.message;cb.disabled=false}
+    };
     g.querySelector("#ff").addEventListener("submit",async e=>{
-      e.preventDefault();const v=$("#fMail").value,err=$("#fErr"),btn=$("#fGo");err.textContent="";
+      e.preventDefault();const v=$("#fMail").value,btn=mb,label=btn.innerHTML;err.textContent="";
       if(!v.trim()){err.textContent="اكتب رقم هاتفك أو إيميلك.";return}
       btn.disabled=true;btn.textContent="جارِ الإرسال…";
-      const done=()=>{btn.disabled=false;btn.textContent="دز رابط التحقق على إيميلي"};
+      const done=()=>{btn.disabled=false;btn.innerHTML=label};
       try{
         const m=await resetMailOf(v);
-        if(!m||isFakeEmail(m)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){err.textContent="هذا الحساب ما مربوط بإيميل، أو الرقم غلط. اكتب الإيميل نفسه إذا تعرفه، أو اطلب من صاحب المحل أو المدير.";done();return}
+        if(!m||isFakeEmail(m)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){err.textContent=cb.hidden?"هذا الحساب ما مربوط بإيميل، أو الرقم غلط. اكتب الإيميل نفسه إذا تعرفه، أو اطلب من صاحب المحل أو المدير.":"هذا الحساب ما مربوط بإيميل. اضغط «دز رمز على رقمي» بدالها.";done();return}
         auth.languageCode="ar";await auth.sendPasswordResetEmail(m,{url:location.origin+location.pathname});
         const hid=v.includes("@")?m:m.replace(/^(.{2}).*(@.*)$/,"$1•••$2");
         showLogin(`إذا الحساب موجود، وصلك رابط تحقق على ${hid}. افتحه واكتب كلمة مرور جديدة. شوف البريد المزعج (Spam) هم.`,"info");
       }catch(x){err.textContent=x&&x.code==="auth/user-not-found"?"هذا الإيميل مو مربوط بأي حساب.":x&&x.code==="auth/too-many-requests"?"طلبات كثيرة. انتظر شوية وحاول.":authMsg(x);done()}
+    });
+  }});
+}
+// Step two: the code that reached WhatsApp, and the new password. The worker sets it; then this signs in with it.
+function showResetCode(ph,auto){
+  const wait=auto?`وصلك رمز من 6 أرقام على واتساب رقم <b class="num" dir="ltr">${esc(ph)}</b>.`
+    :`راح يوصلك رمز من 6 أرقام على واتساب رقم <b class="num" dir="ltr">${esc(ph)}</b> من رقم الدعم <b class="num" dir="ltr">+${esc(SUPPORT.wa)}</b>، عادةً خلال دقائق بأوقات الدوام. الرمز يبقى ساعة.`;
+  gateCard({sub:"اكتب الرمز وكلمة مرور جديدة",body:`
+    <div class="banner info"><span>${wait} إذا الرقم ما عليه حساب ما يوصلك شي.</span></div>
+    <form id="rc" class="field" style="gap:12px" novalidate>
+      <div class="field"><label for="rcCode">الرمز</label><input id="rcCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div>
+      <div class="field"><label for="rcPw">كلمة المرور الجديدة</label><div class="ifield pw">${I.lock}<input id="rcPw" type="password" autocomplete="new-password"><button type="button" class="pw-eye" data-showpw="rcPw" aria-label="إظهار كلمة المرور">${I.eye}</button></div><span class="help">${PW_MIN} أحرف على الأقل.</span></div>
+      <div class="field"><label for="rcPw2">أعد كلمة المرور</label><div class="ifield pw">${I.lock}<input id="rcPw2" type="password" autocomplete="new-password"></div></div>
+      <p class="err" id="rcErr"></p>
+      <button class="btn primary block" type="submit" id="rcGo">حفظ كلمة المرور والدخول</button>
+    </form>
+    <div class="gate-foot"><button class="linkish" type="button" id="rcAgain" disabled>ما وصلني؟ دز رمز جديد</button> · <button class="linkish" type="button" id="toLogin">رجوع</button></div>`,
+  mount:g=>{
+    wirePw(g);g.querySelector("#toLogin").onclick=()=>showLogin();
+    const again=g.querySelector("#rcAgain"),err=g.querySelector("#rcErr"),code=g.querySelector("#rcCode");
+    const unlock=()=>setTimeout(()=>{if(g.contains(again))again.disabled=false},60000);unlock();
+    again.onclick=async()=>{again.disabled=true;err.textContent="";try{const j=await resetPost("/start",{phone:ph});toast(j.auto?"دزينا رمز جديد.":"انطلب رمز جديد، يوصلك على واتساب.");unlock()}catch(x){err.textContent=x.message;unlock()}};
+    code.addEventListener("input",()=>{const d=normDigits(code.value).replace(/\D/g,"").slice(0,6);if(d!==code.value)code.value=d});
+    setTimeout(()=>code.focus(),30);
+    g.querySelector("#rc").addEventListener("submit",async e=>{
+      e.preventDefault();const c=normDigits(code.value).replace(/\D/g,""),pw=$("#rcPw").value,b=$("#rcGo");err.textContent="";
+      if(c.length!==6){err.textContent="الرمز 6 أرقام.";return}
+      if(pw.length<PW_MIN){err.textContent=`كلمة المرور ${PW_MIN} أحرف على الأقل.`;return}
+      if(pw!==$("#rcPw2").value){err.textContent="الكلمتين مو نفس الشي.";return}
+      b.disabled=true;b.textContent="جارِ الحفظ…";
+      try{await resetPost("/finish",{phone:ph,code:c,pw})}
+      catch(x){b.disabled=false;b.textContent="حفظ كلمة المرور والدخول";err.textContent=x.message;if(x.expired)again.disabled=false;return}
+      try{await signInAny(ph,pw);toast("✓ تغيّرت كلمة المرور.")}catch(x){showLogin("✓ تغيّرت كلمة المرور. ادخل بيها هسه.","ok");setTimeout(()=>{const i=$("#lUser");if(i&&!i.value)i.value=ph},30)}
     });
   }});
 }
@@ -2525,7 +2626,7 @@ function alertsHTML(){
         ${supOwed>0?`<div class="banner warn">علينا للموردين: ${shown("sup",`<b class="num">${fmt(supOwed)}</b> ${CUR}`)}</div>`:""}`;
 }
 // Accounts still on the made-up login (no real e-mail confirmed) can't reset a forgotten password.
-function mailAlert(){const u=auth&&auth.currentUser;if(!u||!isFakeEmail(u.email))return "";
+function mailAlert(){const u=auth&&auth.currentUser;if(!u||!isFakeEmail(u.email)||gInfo(u))return "";
   return `<div class="banner warn" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>🔒 حسابك بدون إيميل مؤكد: إذا نسيت كلمة المرور ما ترجع. اربط إيميلك، وإذا وصلك رابط افتحه.</span><button class="btn sm" type="button" data-act="goaccount">ربط الإيميل</button></div>`}
 // Subscriptions: the shop's owner sees its own end date coming; the app's owner sees shops ending or ended.
 function subAlerts(){
@@ -4289,6 +4390,7 @@ function emailCard(){
   const u=auth.currentUser;if(!u)return "";
   const real=!isFakeEmail(u.email);
   const head=`<div class="tpl"><h3>${I.users}الإيميل (لاسترجاع كلمة المرور)</h3>`;
+  if(!hasPw(u))return head+`<span class="ro-note">حسابك هو حساب Google: <b class="num">${esc(u.email||"")}</b>. ما تحتاج كلمة مرور، وإذا أضفت وحدة وتنساها ترجعها على هذا الإيميل.</span></div>`;
   const status=real?`<span class="ro-note">مربوط: <b class="num">${esc(u.email)}</b>. إذا نسيت كلمة المرور، اضغط «نسيت كلمة المرور؟» بصفحة الدخول ويوصلك رابط عليه.</span>`
     :`<span class="ro-note">حسابك بعده بدون إيميل حقيقي، فإذا نسيت كلمة المرور ما تكدر ترجعها. اربط إيميلك هنا.</span>`;
   if(S.isOwner&&!SHOP&&!real){checkRulesV2();
@@ -4302,10 +4404,11 @@ function emailCard(){
     </form><span class="ro-note">يوصلك رابط على الإيميل. بعد ما تفتحه يصير دخولك بالإيميل، واسم المستخدم يبقى يشتغل على هذا الجهاز.</span></div>`;
 }
 /* Settings > الأمان والخصوصية: what the person signs in with (number, e-mail, password) at a glance, and where to change each. */
-const pwCard=()=>`
-    <div class="tpl"><h3>${I.edit}تغيير كلمة المرور</h3>
+const pwCard=(pw=hasPw(auth.currentUser))=>`
+    <div class="tpl"><h3>${I.edit}${pw?"تغيير كلمة المرور":"إضافة كلمة مرور"}</h3>
+      ${pw?"":`<span class="ro-note">تدخل هسه بـ Google بس. إذا تضيف كلمة مرور تكدر تدخل بإيميلك وبيها هم، من أي جهاز.</span>`}
       <form id="pwForm" class="field" style="gap:10px" novalidate>
-        <div class="field"><label for="pCur">كلمة المرور الحالية</label><div class="pw"><input id="pCur" type="password" autocomplete="current-password"><button type="button" data-showpw="pCur">إظهار</button></div></div>
+        ${pw?`<div class="field"><label for="pCur">كلمة المرور الحالية</label><div class="pw"><input id="pCur" type="password" autocomplete="current-password"><button type="button" data-showpw="pCur">إظهار</button></div></div>`:""}
         <div class="field"><label for="pNew">كلمة المرور الجديدة</label><div class="pw"><input id="pNew" type="password" autocomplete="new-password"><button type="button" data-showpw="pNew">إظهار</button></div><span class="help">8 أحرف على الأقل.</span></div>
         <p class="err" id="pErr"></p>
         <div><button class="btn primary" type="submit">حفظ كلمة المرور</button></div>
@@ -4317,9 +4420,11 @@ function securityPage(){
     <div class="tpl sec-sum">
       ${row(I.call,/^\d{10,15}$/.test(login)?"رقم الهاتف (تدخل بيه)":"اسم الدخول",`<span class="num">${esc(login)}</span>`)}
       ${row(I.at,"الإيميل",real?`<span class="num">${esc(u.email)}</span>`:"ما مربوط",real)}
-      ${row(I.lock,"كلمة المرور","••••••••")}
+      ${row(I.lock,"كلمة المرور",hasPw(u)?"••••••••":"ما مضافة (تدخل بـ Google)")}
+      ${row(I.google,"حساب Google",gInfo(u)?`<span class="num">${esc(gInfo(u).email||"مربوط")}</span>`:"ما مربوط")}
     </div>
     <div class="banner info"><span>🔒 بياناتك محفوظة على سيرفرات Google بشكل مشفّر، ومحد يشوف دفترك غيرك وغير اللي تضيفهم. لا تعطي كلمة المرور لأحد، وإذا ربطت إيميلك تكدر ترجعها إذا نسيتها. <a href="https://shahm-debts.app/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></span></div>
+    ${googleCard()}
     ${phoneCard()}
     ${emailCard()}
     ${pwCard()}
@@ -4354,7 +4459,7 @@ function subPage(){
 /* Settings > حسابي > رقم الهاتف: when the number is lost or changes, the new one becomes the login (the password and every
    debt stay as they are). The main notebook's owner signs in with admin or the e-mail, so it isn't shown there. */
 function phoneCard(){
-  if(S.isOwner&&!SHOP)return "";
+  if(S.isOwner&&!SHOP||!hasPw(auth.currentUser))return "";
   const cur=S.me.username||"";
   return `<div class="tpl"><h3>${I.call}رقم الهاتف</h3>
     <span class="ro-note">${/^\d{10,15}$/.test(cur)?`رقمك الحالي: <b class="num">${esc(cur)}</b>. `:""}إذا ضاع رقمك أو تبدّل، اكتب الرقم الجديد هنا وتدخل بيه بنفس كلمة المرور. ديونك وكل بياناتك تبقى مثل ما هي.</span>
@@ -4365,14 +4470,21 @@ function phoneCard(){
       <div><button class="btn primary" type="submit" id="phGo">حفظ الرقم الجديد</button></div>
     </form></div>`;
 }
+function googleCard(){
+  const u=auth.currentUser;if(!u)return "";
+  const g=gInfo(u),head=`<div class="tpl"><h3>${I.google}الدخول بحساب Google</h3>`;
+  if(!GOOGLE_OK)return head+`<span class="ro-note">${g?`مربوط: <b class="num">${esc(g.email||"")}</b>. `:""}ربط Google والدخول بيه يكون من المتصفح أو من البرنامج المثبّت من الموقع <b dir="ltr">shahm-debts.app</b>، مو من تطبيق الأندرويد.</span></div>`;
+  if(g)return head+`<span class="ro-note">مربوط: <b class="num">${esc(g.email||"")}</b>. تدخل بزر «الدخول بحساب Google» بدل الرقم وكلمة المرور.</span>${hasPw(u)?`<div><button class="btn sm" type="button" data-act="gunlink">فك الربط</button></div>`:""}</div>`;
+  return head+`<span class="ro-note">اربط حساب Google مالتك، وبعدها تدخل بضغطة وحدة بدون ما تكتب كلمة المرور. رقمك وكلمة مرورك يبقون يشتغلون مثل ما هم.</span><div><button class="btn" type="button" data-act="glink">${I.google}ربط حساب Google</button></div></div>`;
+}
 async function changePhone(){
   const err=$("#phErr"),btn=$("#phGo"),ph=phoneId($("#phNew").value),pw=$("#phPw").value,u=auth.currentUser,old=S.me.username||"";
   if(!/^\d{10,15}$/.test(ph)){err.textContent="اكتب رقم هاتف صحيح، مثل 07701234567.";return}
   if(ph===old){err.textContent="هذا رقمك الحالي.";return}
-  if(!pw){err.textContent="اكتب كلمة المرور الحالية.";return}
+  if(!pw&&hasPw(u)){err.textContent="اكتب كلمة المرور الحالية.";return}
   btn.disabled=true;
   try{
-    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
+    await reauth(u,pw);
     const taken=await db.doc("logins/"+ph).get({source:"server"});
     if(taken.exists&&taken.data().uid!==u.uid){err.textContent="هذا الرقم مسجّل بحساب ثاني.";btn.disabled=false;return}
     // The new number points at the account's login (its first number@domain, or the real e-mail it moved to).
@@ -4389,9 +4501,9 @@ async function changePhone(){
 async function linkEmail(){
   const m=$("#mNew").value.trim().toLowerCase(),pw=$("#mPw").value,err=$("#mErr");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)||isFakeEmail(m)){err.textContent="اكتب إيميل صحيح.";return}
-  if(!pw){err.textContent="اكتب كلمة المرور الحالية.";return}
+  if(!pw&&hasPw(auth.currentUser)){err.textContent="اكتب كلمة المرور الحالية.";return}
   try{
-    const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
+    const u=auth.currentUser;await reauth(u,pw);
     if(S.isOwner&&!SHOP){ // make sure the owner is recorded by uid before the admin@ login goes away
       const o=await db.doc("settings/owner").get({source:"server"});
       if(!o.exists||o.data().uid!==u.uid)await db.doc("settings/owner").set({uid:u.uid,at:Date.now()});
@@ -4414,24 +4526,24 @@ function delAccountCard(){
     return head+`<span class="ro-note">حذف حساب صاحب المحل يحذف كل بيانات المحل (الزبائن والديون والحركات) ونهائي. احفظ نسخة احتياطية أولاً، ثم أرسل الطلب ونخلصه خلال 30 يوم. ${page}.</span>
       <div><a class="btn" href="mailto:${DEL_MAIL}?subject=${sub}&body=${body}" style="color:var(--debt)">${I.trash}إرسال طلب الحذف</a></div></div>`}
   return head+`<span class="ro-note">ينحذف حساب دخولك فوراً وما يرجع. الديون والحركات اللي سجلتها تبقى بدفتر المحل.</span>
-    <form id="delForm" class="field" style="gap:10px" novalidate><div class="field"><label for="dPw">اكتب كلمة المرور للتأكيد</label><div class="pw"><input id="dPw" type="password" autocomplete="current-password"><button type="button" data-showpw="dPw">إظهار</button></div></div>
+    <form id="delForm" class="field" style="gap:10px" novalidate>${hasPw(auth.currentUser)?`<div class="field"><label for="dPw">اكتب كلمة المرور للتأكيد</label><div class="pw"><input id="dPw" type="password" autocomplete="current-password"><button type="button" data-showpw="dPw">إظهار</button></div></div>`:`<span class="ro-note">تأكيد الحذف يكون بنافذة Google.</span>`}
       <p class="err" id="dErr"></p><div><button class="btn debt" type="submit">${I.trash}حذف حسابي نهائياً</button></div></form></div>`;
 }
 function deleteMyAccount(){
-  const pw=$("#dPw").value,err=$("#dErr");if(!pw){err.textContent="اكتب كلمة المرور.";return}
+  const pw=$("#dPw")?$("#dPw").value:"",err=$("#dErr");if(!pw&&hasPw(auth.currentUser)){err.textContent="اكتب كلمة المرور.";return}
   confirmBox("حذف حسابي","ينحذف حساب الدخول مالتك نهائياً وما تكدر تدخل بيه مرة ثانية. متأكد؟","حذف",async()=>{
-    try{const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
+    try{const u=auth.currentUser;await reauth(u,pw);
       if(canWrite())try{log("delete","account",{detail:"حذف حساب الدخول مالته"})}catch(e){}
       await u.delete();signOut("انحذف حسابك.","ok");
     }catch(x){err.textContent=authMsg(x)}});
 }
 async function changePassword(){
-  const cur=$("#pCur").value,nw=$("#pNew").value,err=$("#pErr");
-  if(!cur){err.textContent="اكتب كلمة المرور الحالية.";return}
+  const u=auth.currentUser,cur=$("#pCur")?$("#pCur").value:"",nw=$("#pNew").value,err=$("#pErr");
+  if(!cur&&hasPw(u)){err.textContent="اكتب كلمة المرور الحالية.";return}
   if(nw.length<PW_MIN){err.textContent=`كلمة المرور الجديدة ${PW_MIN} أحرف على الأقل.`;return}
   try{
-    const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,cur));await u.updatePassword(nw);
-    $("#pCur").value="";$("#pNew").value="";err.textContent="";toast("تم تغيير كلمة المرور");
+    const had=hasPw(u);await reauth(u,cur);await u.updatePassword(nw);
+    if($("#pCur"))$("#pCur").value="";$("#pNew").value="";err.textContent="";toast(had?"تم تغيير كلمة المرور":"✓ انضافت كلمة مرور: تكدر تدخل بإيميلك وبيها هم.");if(!had)render();
   }catch(x){err.textContent=authMsg(x)}
 }
 
@@ -5251,6 +5363,8 @@ document.addEventListener("click",e=>{
     case "panelmake":panelForm();break;
     case "panelundo":panelUndo();break;
     case "goaccount":S.view="settings";S.setPage="account";render();break;
+    case "glink":googleLink();break;
+    case "gunlink":googleUnlink();break;
     case "htpdf":custTableExport("pdf");break;
     case "htcsv":custTableExport("csv");break;
     case "remseq":if(canWrite())remSeq();break;
@@ -5672,9 +5786,11 @@ try{if(sessionStorage.getItem("shahm-updated")){sessionStorage.removeItem("shahm
   }
   // A signed-in account with no shop and no place in this shop: register its shop (the sign-up form, or this form after it).
   function showShopSetup(u,pre,errMsg){
-    pre=pre||{};
-    gateCard({sub:"خطوة أخيرة: معلومات محلك",body:`
+    pre=pre||{};const gNew=gOnly(u);
+    if(gNew&&!pre.name)pre={...pre,name:(u.displayName||"").slice(0,40)};
+    gateCard({sub:gNew?"حساب Google هذا ما مربوط بأي دفتر":"خطوة أخيرة: معلومات محلك",body:`
       ${errMsg?`<div class="banner bad">${esc(errMsg)}</div>`:""}
+      ${gNew?`<div class="banner info"><span>عندك محل مسجّل برقمك؟ اضغط «رجوع» وادخل برقمك وكلمة المرور، وبعدين اربط Google من الإعدادات ← الأمان والخصوصية. محل جديد؟ كمّل التسجيل هنا.</span></div>`:""}
       <form id="nsf" class="field" style="gap:12px" novalidate>
         <div class="field"><label for="nsShop">اسم المحل</label><input id="nsShop" maxlength="60" value="${esc(pre.shop||"")}" placeholder="مثال: ماركت النور"></div>
         <div class="field"><label for="nsName">اسمك</label><input id="nsName" maxlength="40" value="${esc(pre.name||"")}"></div>
@@ -5683,12 +5799,14 @@ try{if(sessionStorage.getItem("shahm-updated")){sessionStorage.removeItem("shahm
         <button class="btn primary block" type="submit">تسجيل المحل</button>
       </form>
       <p class="ro-note">عامل بمحل؟ لا تسجّل محل: صاحب المحل يسويلك حساب من الإعدادات ← المستخدمين.</p>
-      <button class="btn block" type="button" id="nsOut">تسجيل الخروج</button>`,
+      <button class="btn block" type="button" id="nsOut">${gNew?"رجوع":"تسجيل الخروج"}</button>`,
     mount:g=>{
-      g.querySelector("#nsOut").onclick=()=>signOut();
+      // A Google account that only just came in and has nothing: going back removes it, so it doesn't linger as an empty login.
+      g.querySelector("#nsOut").onclick=async()=>{if(gNew&&auth.currentUser===u){try{await u.delete()}catch(e){}}signOut()};
       g.querySelector("#nsf").addEventListener("submit",e=>{e.preventDefault();
         const info={shop:$("#nsShop").value.trim(),name:$("#nsName").value.trim(),phone:normDigits($("#nsPhone").value).trim(),username:pre.username||""};
         if(!info.shop||!info.name){$("#nsErr").textContent="اكتب اسم المحل واسمك.";return}
+        if(gNew){const ph=phoneId(info.phone);if(!/^\d{10,15}$/.test(ph)){$("#nsErr").textContent="اكتب رقم هاتفك، مثل 07701234567.";return}info.phone=ph}
         registerShop(u,info);
       });
     }});

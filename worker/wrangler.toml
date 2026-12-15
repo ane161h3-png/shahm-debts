@@ -75,6 +75,11 @@ name = "POS_LIMIT"
 namespace_id = "1009"
 simple = { limit = 20, period = 60 }
 
+[[ratelimits]]
+name = "RESET_LIMIT"
+namespace_id = "1010"
+simple = { limit = 5, period = 60 }
+
 # Keep the worker's logs (JSON lines from src/log.js) in Cloudflare: Workers & Pages > shahm-ai > Logs. Free plan: 200,000 a day, 3 days kept.
 [observability]
 enabled = true
@@ -155,6 +160,11 @@ simple = { limit = 20, period = 60 }
 name = "POS_LIMIT"
 namespace_id = "2009"
 simple = { limit = 20, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "RESET_LIMIT"
+namespace_id = "2010"
+simple = { limit = 5, period = 60 }
 
 [[env.staging.durable_objects.bindings]]
 name = "LIVE"

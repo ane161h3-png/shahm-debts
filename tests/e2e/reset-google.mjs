@@ -1,0 +1,126 @@
+// «نسيت كلمة المرور» by a code to the number (worker /reset), and the Google sign-in button and linking in Settings.
+const { chromium } = await import(process.env.PW);
+const A="http://127.0.0.1:9099",F="http://127.0.0.1:8080",W="http://127.0.0.1:5077",U="http://127.0.0.1:5075/",DOCS=`${F}/v1/projects/shahm-demo/databases/(default)/documents`;
+let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
+const val=v=>typeof v==="number"?{integerValue:String(v)}:typeof v==="boolean"?{booleanValue:v}:{stringValue:String(v)};
+const fl=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,val(v)]));
+const god=(p,o)=>fetch(`${DOCS}/${p}`,{method:"PATCH",headers:{Authorization:"Bearer owner","Content-Type":"application/json"},body:JSON.stringify({fields:fl(o)})});
+const sign=async(email,pw="12345678")=>{const b={email,password:pw,returnSecureToken:true};let r=await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)})).json();
+  if(!r.localId)r=await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)})).json();return r};
+const canSign=async(email,pw)=>!!(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pw,returnSecureToken:true})})).json()).localId;
+const post=async(p,b)=>{const r=await fetch(W+p,{method:"POST",headers:{"Content-Type":"application/json","CF-Connecting-IP":"10.0.0."+Math.floor(Math.random()*250)},body:JSON.stringify(b)});return {s:r.status,j:await r.json().catch(()=>({}))}};
+const now=Date.now(),suf=String(now).slice(-6),PH="0773"+suf+"2",PH2="0774"+suf+"3",PH3="0775"+suf+"4";
+const shop=async(uid,ph,name)=>{await god("shops/"+uid,{id:uid,owner:uid,name,ownerName:"علي",phone:ph,username:ph,status:"active",until:now+30*864e5,createdAt:now});
+  await god("memberOf/"+uid,{shop:uid,at:now});await god(`shops/${uid}/settings/main`,{shopName:name,ownerName:"علي"})};
+
+const sh=await sign(PH+"@shahm-debts.app");await shop(sh.localId,PH,"محل الرمز "+suf);
+// A number moved to another account (logins/{number}).
+const mv=await sign(PH3+"@shahm-debts.app");await shop(mv.localId,PH3,"محل منقول "+suf);await god("logins/"+PH2,{email:PH3+"@shahm-debts.app",uid:mv.localId,at:now});
+
+console.log("Server");
+let r=await (await fetch(W+"/reset")).json();ok(r.on===true&&r.auto===false,"GET /reset: on, code not automatic (no WhatsApp keys)");
+r=await post("/reset/start",{phone:"123"});ok(r.s===400,"a bad number is refused");
+r=await post("/reset/start",{phone:"07790000000"});ok(r.s===200&&r.j.ok&&!r.j.code,"a number with no account gets the same answer, and no code is made");
+r=await post("/reset/start",{phone:PH2.replace(/^0/,"+964 ")});ok(r.s===200&&/^\d{6}$/.test(r.j.code||""),"a moved number (+964 form) gets a code");
+r=await post("/reset/finish",{phone:PH2,code:r.j.code,pw:"moved1234"});ok(r.s===200,"…and sets the password");
+ok(await canSign(PH3+"@shahm-debts.app","moved1234"),"of the account the number was moved to");
+r=await post("/reset/start",{phone:PH});const c1=r.j.code;
+r=await post("/reset/finish",{phone:PH,code:c1,pw:"short"});ok(r.s===400&&/8/.test(r.j.error),"a short password is refused");
+const wrong=c1==="000000"?"111111":"000000";
+r=await post("/reset/finish",{phone:PH,code:wrong,pw:"whatever123"});ok(r.s===400&&/باقي 4/.test(r.j.error),"a wrong code says how many tries are left");
+for(let i=0;i<4;i++)r=await post("/reset/finish",{phone:PH,code:wrong,pw:"whatever123"});
+ok(r.j.expired===true,"five wrong tries end the code");
+r=await post("/reset/finish",{phone:PH,code:c1,pw:"whatever123"});ok(r.s===400&&r.j.expired,"even the right code no longer works");
+ok(await canSign(PH+"@shahm-debts.app","12345678"),"the password is unchanged");
+
+console.log("App: forgot by code");
+const b=await chromium.launch({executablePath:process.env.CHROME||undefined});
+const errs=[];
+const fresh=async()=>{const c=await b.newContext({viewport:{width:420,height:860},locale:"ar-IQ",serviceWorkers:"block"});await c.addInitScript(()=>{try{localStorage.setItem("shahm-intro","1")}catch(e){}});const p=await c.newPage();p.on("pageerror",x=>errs.push(x.message));return {c,p}};
+const txt=async p=>(await p.textContent("body")).replace(/\s+/g," ");
+const inApp=async p=>{try{await p.waitForSelector('[data-go="settings"]',{timeout:15000,state:"attached"});return true}catch(e){console.log("   body:",(await txt(p)).slice(0,300));return false}};
+let {c,p}=await fresh();
+let code="";p.on("response",async x=>{if(x.url().endsWith("/reset/start"))try{code=(await x.json()).code||""}catch(e){}});
+await p.goto(U);await p.waitForSelector("#lUser");
+ok(await p.$("#lGoogle")!==null,"the sign-in page has «الدخول بحساب Google»");
+await p.fill("#lUser",PH);await p.click("#toForgot");await p.waitForSelector("#fCode:not([hidden])",{timeout:10000});
+ok(true,"«دز رمز على رقمي (واتساب)» shows when the server has it");
+await p.fill("#fMail","x@y.com");await p.click("#fCode");ok((await p.textContent("#fErr")).includes("رقم هاتفك"),"an e-mail can't get a code");
+await p.fill("#fMail",PH.replace(/^0/,"+964"));await p.click("#fCode");await p.waitForSelector("#rcCode",{timeout:10000});
+ok((await txt(p)).includes("رقم الدعم"),"tells where the code comes from (support number, by hand)");
+for(let i=0;i<20&&!code;i++)await p.waitForTimeout(200);ok(/^\d{6}$/.test(code),"a code was made");
+await p.fill("#rcCode","١٢٣");ok(/^\d*$/.test(await p.inputValue("#rcCode")),"Arabic digits become plain digits");
+await p.fill("#rcCode",code==="000000"?"111111":"000000");await p.fill("#rcPw","newcode123");await p.fill("#rcPw2","newcode123");await p.click("#rcGo");
+await p.waitForFunction(()=>document.querySelector("#rcErr").textContent.length>0);ok((await p.textContent("#rcErr")).includes("الرمز غلط"),"a wrong code is refused");
+await p.fill("#rcCode",code);await p.fill("#rcPw2","newcode12");await p.click("#rcGo");ok((await p.textContent("#rcErr")).includes("مو نفس"),"mismatch is refused");
+await p.fill("#rcPw2","newcode123");await p.click("#rcGo");ok(await inApp(p),"right code: the new password is set and the app opens");
+await c.close();
+ok(!(await canSign(PH+"@shahm-debts.app","12345678")),"the old password no longer works");
+({c,p}=await fresh());await p.goto(U);await p.waitForSelector("#lUser");await p.fill("#lUser",PH);await p.fill("#lPw","newcode123");await p.click("#lGo");ok(await inApp(p),"signs in with the number and the new password");
+
+console.log("Settings: Google");
+await p.evaluate(()=>{location.hash=""});await p.click('[data-go="settings"]').catch(()=>{});
+await p.waitForTimeout(800);
+const sec=await p.$('[data-set="security"],[data-setpage="security"],[data-page="security"]');if(sec)await sec.click();
+await p.waitForTimeout(800);
+const html=await p.content();
+ok(html.includes("ربط حساب Google")||html.includes("الدخول بحساب Google"),"الأمان والخصوصية offers linking Google");
+await c.close();
+
+console.log("Google account (signed in through the emulator, as Google's window can't open here)");
+const gTok=(sub,email,name)=>JSON.stringify({sub,email,email_verified:true,name});
+const gIn=(p,tok)=>p.evaluate(async t=>{try{const x=await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t));return x.user.uid}catch(e){return "E "+e.code}},tok);
+const gate=async p=>(await p.textContent("#gate")).replace(/\s+/g," ");
+const lookup=async email=>((await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/projects/shahm-demo/accounts:lookup`,{method:"POST",headers:{Authorization:"Bearer owner","Content-Type":"application/json"},body:JSON.stringify({email:[email]})})).json()).users||[]).length;
+const G1="gback"+suf+"@gmail.com",G2="gshop"+suf+"@gmail.com";
+({c,p}=await fresh());await p.goto(U);await p.waitForSelector("#lUser");
+ok(!String(await gIn(p,gTok("s1"+suf,G1,"حسن"))).startsWith("E"),"a new Google account signs in");
+await p.waitForSelector("#nsShop",{timeout:15000});let gt=await gate(p);
+ok(gt.includes("ما مربوط بأي دفتر")&&gt.includes("اربط Google من الإعدادات"),"it is told it has no notebook, and how to link an existing one");
+ok((await p.inputValue("#nsName"))==="حسن","its name comes from Google");
+ok((await lookup(G1))===1,"the Google login exists while it decides");
+await p.click("#nsOut");await p.waitForSelector("#lUser",{timeout:15000});
+ok((await lookup(G1))===0,"«رجوع» removes the empty Google login and goes back to sign-in");
+await gIn(p,gTok("s2"+suf,G2,"زيد"));await p.waitForSelector("#nsShop",{timeout:15000});
+await p.fill("#nsShop","محل جوجل "+suf);await p.click('#nsf button[type="submit"]');
+ok((await p.textContent("#nsErr")).includes("رقم هاتفك"),"a Google shop must give its phone number");
+await p.fill("#nsPhone","+964 776 "+suf.slice(0,3)+" "+suf.slice(3)+"9");await p.click('#nsf button[type="submit"]');await p.waitForTimeout(3000);
+gt=await gate(p);ok(/بانتظار التفعيل|تم تسجيل/.test(gt)||await p.$('[data-go="settings"]')!==null,"the shop registers (waiting for activation or on trial)");
+const gUid=await p.evaluate(()=>firebase.auth().currentUser.uid);
+const sd=await (await fetch(`${DOCS}/shops/${gUid}`,{headers:{Authorization:"Bearer owner"}})).json();
+ok(sd.fields&&sd.fields.phone.stringValue==="0776"+suf+"9","its number is saved in one form (07…)");
+await c.close();
+
+console.log("Link Google to a number account");
+const G3="glink"+suf+"@gmail.com";
+({c,p}=await fresh());await p.goto(U);await p.waitForSelector("#lUser");await p.fill("#lUser",PH);await p.fill("#lPw","newcode123");await p.click("#lGo");await inApp(p);
+const lk=await p.evaluate(async t=>{try{await firebase.auth().currentUser.linkWithCredential(firebase.auth.GoogleAuthProvider.credential(t));return "ok"}catch(e){return e.code}},gTok("s3"+suf,G3,"علي"));
+ok(lk==="ok","Google links to the number account");
+await p.locator('[data-go="settings"]:visible').first().click();await p.waitForTimeout(500);await p.click('[data-setacc="security"]');await p.waitForTimeout(800);
+let body=(await p.textContent("#view")).replace(/\s+/g," ");
+ok(body.includes("مربوط: "+G3)&&await p.$('[data-act="gunlink"]')!==null,"Settings shows it linked, with «فك الربط»");
+ok(await p.$("#phoneForm")!==null&&await p.$("#pCur")!==null,"number and password cards stay");
+await p.evaluate(()=>firebase.auth().signOut());await p.waitForSelector("#lUser",{timeout:15000});
+const back=await gIn(p,gTok("s3"+suf,G3,"علي"));ok(back===sh.localId,"signing in with that Google account opens the same account");
+ok(await inApp(p),"…and its notebook");
+await c.close();
+
+console.log("Google-only account settings");
+({c,p}=await fresh());await p.goto(U);await p.waitForSelector("#lUser");await god("shops/"+gUid,{id:gUid,owner:gUid,name:"محل جوجل "+suf,ownerName:"زيد",phone:"0776"+suf+"9",username:"",status:"active",until:now+30*864e5,createdAt:now});
+await gIn(p,gTok("s2"+suf,G2,"زيد"));ok(await inApp(p),"the Google shop opens once active");
+await p.locator('[data-go="settings"]:visible').first().click();await p.waitForTimeout(500);await p.click('[data-setacc="security"]');await p.waitForTimeout(800);
+body=(await p.textContent("#view")).replace(/\s+/g," ");
+ok(body.includes("إضافة كلمة مرور")&&await p.$("#pCur")===null,"no current-password field: it can add a password instead");
+ok(await p.$("#phoneForm")===null,"no number-login card");
+ok(await p.$('[data-act="gunlink"]')===null,"Google can't be unlinked from a Google-only account");
+await c.close();
+
+console.log("Android app: no Google button");
+({c,p}=await fresh());await c.route("**/vendor/capacitor.js",x=>x.fulfill({contentType:"text/javascript",body:""}));
+await c.addInitScript(()=>{window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"android",registerPlugin:()=>new Proxy({},{get:()=>async()=>({})}),Plugins:{}}});
+await p.goto(U);await p.waitForSelector("#lUser");ok(await p.$("#lGoogle")===null,"not offered inside the Android app");await c.close();
+
+await b.close();
+const real=errs.filter(e=>!/Capacitor|registerPlugin|addListener/.test(e));
+ok(!real.length,"no page errors"+(real.length?": "+real.join(" | ").slice(0,300):""));
+console.log(bad?`${bad} failed`:"all ok");process.exit(bad?1:0);
