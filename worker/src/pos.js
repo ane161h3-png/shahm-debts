@@ -40,6 +40,7 @@
 import { handleDb, schema, retry, validTenant, validId, readsHere, access } from "./db.js";
 import { log } from "./log.js";
 import { sendPush, vapidPublic } from "./push.js";
+import { lockCodeOf, lockVerify } from "./lock.js";
 
 export const POS_DOMAIN = "pos.shahm-debts.app";
 export const PERMS = ["sell", "hold", "debt", "balance", "newCustomer", "shortages", "chat", "priceAsk", "discount", "void", "items", "reports", "cost"];
@@ -721,7 +722,7 @@ export async function handlePos(request, env, json, cors, ctx) {
       const s = await bookSettings(env, t, b.token);
       const tpl = s.templates && typeof s.templates === "object" ? { debt: s.templates.debt || "" } : {};
       return json({ shopName: s.shopName || "", address: s.address || "", phone: s.phone || "", ownerName: s.ownerName || "", categories: Array.isArray(s.categories) ? s.categories : [],
-        templates: tpl, lockDays: s.lockDays ?? null, lockLimit: s.lockLimit ?? null, lockMonth: s.lockMonth ?? null, hasLockCode: !!(s.lockCode && s.lockCode.hash) }, 200, cors);
+        templates: tpl, lockDays: s.lockDays ?? null, lockLimit: s.lockLimit ?? null, lockMonth: s.lockMonth ?? null, hasLockCode: !!(s.lockCode && s.lockCode.hash) || !!(await lockCodeOf(env, t)) }, 200, cors);
     }
 
     if (what === "customers" && M === "GET") {
@@ -814,10 +815,11 @@ export async function handlePos(request, env, json, cors, ctx) {
       const id = body.customerId;
       if (!validId(id)) throw new PosError("طلب غير صحيح.");
       if (!c.boss) {
-        const st = await bookSettings(env, t, b.token), lc = st.lockCode;
-        if (!lc || !lc.hash) throw new PosError("فتح القفل للمدير.", 403);
         if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "lk:" + c.uid })).success) throw new PosError("محاولات كثيرة. انتظر دقيقة.", 429);
-        if (!sameStr(await lockHash(body.code, lc.salt), lc.hash)) throw new PosError("الرمز غلط.", 401);
+        // The code is kept on this server (src/lock.js); a book whose owner's app hasn't moved it yet still has it in settings.
+        const st = await bookSettings(env, t, b.token), r = await lockVerify(env, t, "pos:" + c.uid, body.code, st.lockCode);
+        if (r.none) throw new PosError("فتح القفل للمدير.", 403);
+        if (r.error) throw new PosError(r.error, r.status);
       }
       const cust = await oneCustomer(env, t, b.token, id);
       if (!cust || isSup(cust)) throw new PosError("الزبون غير موجود.", 404);

@@ -2653,7 +2653,7 @@ function checkout(resume){
         const box=body.querySelector("#coCust");if(!box)return;
         needCust();
         if(st.cust){const c=S.customers.get(st.cust.id)||st.cust;const bal=balanceOf(c.id),debt=t.total-(st.mode==="part"?st.cashPart:0);
-          const over=bal!=null&&Number(c.limit)>0&&bal+debt>Number(c.limit);const L=custLock(c),lc=S.settings.lockCode;
+          const over=bal!=null&&Number(c.limit)>0&&bal+debt>Number(c.limit);const L=custLock(c),lc=S.settings.lockCode||(S.settings.lockCodeSet?{server:true}:null);
           box.innerHTML=`<div class="picked"><span class="avatar">${initial(c.name)}</span><div class="m"><b>${esc(c.name)}</b><span>${bal==null?(isStaff()&&!can("balance")?"":"جارِ قراءة رصيده…"):`رصيده الحالي <span class="num">${fmt(bal)}</span> ← يصير <span class="num">${fmt(bal+Math.max(0,debt))}</span> ${CUR}`}</span></div><button class="btn sm" type="button" id="coChg">تغيير</button></div>
             ${over?`<div class="banner warn" style="margin-top:8px">ينتبه: يتجاوز سقف الدين (<span class="num">${fmt(c.limit)}</span> ${CUR}).</div>`:""}
             ${L&&L.locked?`<div class="banner bad" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"><span><i class="lk">${I.lock}</i> <b>الحساب مقفول:</b> ${L.manual?`قفله المدير من ${esc(dayName(L.since))}. ما ينكتب عليه دين حتى يسدد كامل أو ينفتح`:L.month?`ما سدد حساب الشهر الماضي (باقي منه <span class="num">${fmt(L.owe)}</span>). ما ينكتب عليه دين حتى يسدد الباقي${S.isOwner||lc?"":"، أو يفتحه المدير"}`:L.limit?`تجاوز حد الدين (<span class="num">${fmt(L.lim)}</span>) من ${esc(dayName(L.since))}. ما ينكتب عليه دين حتى يسدد الحساب كامل${S.isOwner||lc?"":"، أو يفتحه المدير"}`:`عليه دين من ${esc(dayName(L.since))} وما تسدد كامل خلال <b class="num">${L.n}</b> يوم. ما ينكتب عليه دين حتى يسدد${S.isOwner||lc?"":"، أو يفتحه المدير"}`}.</span>
@@ -2664,7 +2664,10 @@ function checkout(resume){
             const er=box.querySelector("#coLkErr");if(Date.now()<lockWait){er.textContent="محاولات كثيرة. انتظر دقيقة.";return}
             const v=box.querySelector("#coLk").value;if(!normDigits(v).trim()){er.textContent="اكتب الرمز.";return}
             if(isStaff()){try{await posApi("unlock",{customerId:c.id,code:v});lockTries=0;posAcc.delete(c.id);toast("انفتح حساب "+c.name);drawCust()}catch(x){er.textContent=x.message}return}
-            let ok=false;try{ok=await lockHash(v,lc.salt)===lc.hash}catch(x){}
+            // The code is kept on the server now (worker /lock); a book whose owner's app hasn't moved it yet still checks here.
+            let ok=false;if(lc.hash){try{ok=await lockHash(v,lc.salt)===lc.hash}catch(x){}}
+            else{try{const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/lock/check?tenant="+encodeURIComponent(SHOP||"main"),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify({code:v})});
+              const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)ok=true;else if(r.status!==401){er.textContent=j.error||"تعذّر الاتصال بالسيرفر.";return}}catch(x){er.textContent="تعذّر الاتصال بالسيرفر.";return}}
             if(ok){lockTries=0;unlockCust(c,"بالرمز");drawCust();return}
             if(++lockTries>=5){lockTries=0;lockWait=Date.now()+60000}
             er.textContent="الرمز غلط."};
