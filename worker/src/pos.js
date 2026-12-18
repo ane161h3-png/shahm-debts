@@ -770,6 +770,13 @@ export async function handlePos(request, env, json, cors, ctx) {
       const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : baghdadDay();
       const id = "pos_" + saleId;
       if (await fsGet(env, b.token, path(t, `txns/${id}`))) return json({ ok: true, id, again: true }, 200, cors);
+      // The debt is the credit part of this worker's own invoice, as it was saved. Checked once the invoice is on the server
+      // (one still on its way, saved offline a moment ago, goes through as before).
+      const sale = await fsGet(env, c.token, path(c.t, `sales/${saleId}`)).catch(() => null);
+      if (sale && (sale.byId !== c.uid || sale.customerId !== customerId || Math.round(Number(sale.debt) || 0) !== amount)) {
+        log("warn", "pos.debt.mismatch", { t: c.t, uid: c.uid, saleId });
+        throw new PosError("مبلغ الدين ما يطابق الفاتورة المحفوظة. بلّغ المدير.", 409);
+      }
       const cust = await oneCustomer(env, t, b.token, customerId);
       if (!cust || isSup(cust)) throw new PosError("الزبون غير موجود بدفتر الديون.", 404);
       // A debt sent late (the device was offline) goes through even if the account locked meanwhile: the goods already left.
