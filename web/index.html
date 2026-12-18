@@ -1665,10 +1665,22 @@ async function lockHash(code,salt){
   const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+normDigits(code).trim()));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
+// The unlock code lives on the server (worker /lock): settings/main keeps only lockCodeSet. An old {salt, hash} still in the
+// settings (until the owner's app moves it, lockMove) is checked here as before.
+const lockOn=()=>!!(S.settings.lockCodeSet||(S.settings.lockCode&&S.settings.lockCode.hash));
+async function lockApi(p,body){
+  const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/lock/"+p+"?tenant="+encodeURIComponent(bkTenant()),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"تعذّر الاتصال بالسيرفر. حاول مرة ثانية."),{status:r.status});return j;
+}
+// The owner's app moves an old code (its hash only) to the server once, then empties it from the settings everyone reads.
+async function lockMove(){
+  const lc=S.settings.lockCode;if(lockMove.run||!window.AI_URL||!isAdmin()||!lc||!lc.hash||!navigator.onLine||!auth.currentUser)return;
+  lockMove.run=true;try{await lockApi("set",{salt:lc.salt,hash:lc.hash});await saveSettings({lockCode:null,lockCodeSet:true})}catch(e){console.warn("lock move",e&&e.message)}finally{lockMove.run=false}
+}
 let lockTries=0,lockWait=0;
 // The lock window: the owner opens it with one press; others type the code. After unlocking, `then` carries on (e.g. the debt form).
 function lockGate(c,L,then){
-  const lc=S.settings.lockCode,owner=LOCK_OWNER();
+  const lc=lockOn(),legacy=S.settings.lockCode&&S.settings.lockCode.hash?S.settings.lockCode:null,owner=LOCK_OWNER();
   openModal(`<h3><i class="lk">${I.lock}</i> حساب ${esc(c.name)} مقفول</h3>
     <p class="hint">${lockWhy(L)}${!L.manual&&!L.limit&&!L.month&&L.start!==L.since?" من آخر فتح":""}. ما ينكتب عليه دين جديد حتى يسدد ${L.manual||L.limit?"الحساب كامل":L.month?"الباقي من حساب الشهر الماضي":""}، أو ${owner?"تفتح الحساب":lc?"ينفتح بالرمز":"يفتحه المدير"}. التسديد مفتوح.</p>
     ${!owner&&lc?`<form id="lkForm" class="field" style="gap:8px" novalidate><label for="lkCode">رمز الفتح</label><input id="lkCode" type="password" inputmode="numeric" autocomplete="off" maxlength="12" style="direction:ltr;text-align:right"><p class="err" id="lkErr"></p></form>`:""}
@@ -1679,7 +1691,11 @@ function lockGate(c,L,then){
     const f=m.querySelector("#lkForm");if(f)f.addEventListener("submit",async e=>{e.preventDefault();const er=m.querySelector("#lkErr");
       if(Date.now()<lockWait){er.textContent="محاولات كثيرة. انتظر دقيقة.";return}
       const v=m.querySelector("#lkCode").value;if(!normDigits(v).trim()){er.textContent="اكتب الرمز.";return}
-      let ok=false;try{ok=await lockHash(v,lc.salt)===lc.hash}catch(x){er.textContent="المتصفح ما يدعم فحص الرمز.";return}
+      let ok=false;
+      if(legacy){try{ok=await lockHash(v,legacy.salt)===legacy.hash}catch(x){er.textContent="المتصفح ما يدعم فحص الرمز.";return}}
+      else{const sb=m.querySelector('[form="lkForm"]');if(sb)sb.disabled=true;
+        try{ok=!!(await lockApi("check",{code:v})).ok}catch(x){if(x.status!==401){er.textContent=x.message;if(sb)sb.disabled=false;return}}
+        if(sb)sb.disabled=false}
       if(ok){lockTries=0;done("بالرمز");return}
       if(++lockTries>=5){lockTries=0;lockWait=Date.now()+60000}
       er.textContent="الرمز غلط.";m.querySelector("#lkCode").select()});
@@ -2522,7 +2538,7 @@ function startData(){
     if(!s.metadata.fromCache)actBase=true;actSet()},fail));
   db.collection(P("activity")).where("at","<",day0).orderBy("at","desc").limit(100).get().then(s=>{actOld=s.docs.map(d=>d.data());actSet()},fail);
   unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};
-    if(SHOP&&S.isOwner&&S.shop&&!s.exists&&!s.metadata.fromCache)saveSettings({shopName:S.shop.name,ownerName:S.shop.ownerName,phone:S.shop.phone||""});try{if(shopName())localStorage.setItem(GATE_NAME_KEY,shopName());localStorage.setItem(GATE_TENANT_KEY,SHOP?"1":"0")}catch(e){}if(S.me&&S.me.role==="owner")S.me.name=S.settings.ownerName||"المدير";S.ready.s=true;render()},fail));
+    if(SHOP&&S.isOwner&&S.shop&&!s.exists&&!s.metadata.fromCache)saveSettings({shopName:S.shop.name,ownerName:S.shop.ownerName,phone:S.shop.phone||""});try{if(shopName())localStorage.setItem(GATE_NAME_KEY,shopName());localStorage.setItem(GATE_TENANT_KEY,SHOP?"1":"0")}catch(e){}if(S.me&&S.me.role==="owner")S.me.name=S.settings.ownerName||"المدير";S.ready.s=true;render();if(!s.metadata.fromCache&&S.settings.lockCode&&S.settings.lockCode.hash)setTimeout(lockMove,1500)},fail));
   if(S.isOwner){
     // The cashier's link to this book (a nameless editor made by «تجهيز حسابات الكاشير», bridge: true) is not a worker: not listed.
     unsubs.push(db.collection(P("users")).onSnapshot(s=>{S.accounts=new Map(s.docs.filter(d=>!d.data().bridge).map(d=>[d.id,{...d.data(),id:d.id}]));S.ready.a=true;render();if(!s.metadata.fromCache)staffSync()},fail));
@@ -3049,7 +3065,7 @@ function renderDetail(){
     ${(()=>{const L=sup?null:lockState(c);if(!L||(!L.locked&&L.left>7))return "";
       if(!L.locked)return `<div class="banner warn"><i class="lk">${I.lock}</i> ينقفل الحساب ${L.left?`بعد <b class="num">${L.left}</b> يوم`:"اليوم"} إذا ما تسدد كامل (عليه دين من ${esc(shortDate(L.since))}).</div>`;
       return `<div class="banner bad promise-row"><span><i class="lk">${I.lock}</i> <b>الحساب مقفول:</b> ${lockWhy(L)}. ما ينكتب عليه دين جديد حتى ${L.manual||L.limit?"يسدد الحساب كامل أو ينفتح":L.month?"يسدد الباقي من حساب الشهر الماضي أو ينفتح":"يسدد"}.</span>
-        ${w&&(isAdmin()||S.settings.lockCode)?`<span class="ops"><button class="btn sm" type="button" data-act="unlock">${isAdmin()?"فتح القفل":"فتح بالرمز"}</button></span>`:""}</div>`})()}
+        ${w&&(isAdmin()||lockOn())?`<span class="ops"><button class="btn sm" type="button" data-act="unlock">${isAdmin()?"فتح القفل":"فتح بالرمز"}</button></span>`:""}</div>`})()}
     ${!sup&&(c.promise||(per.bal>0&&w))?(()=>{const left=promiseLeft(c),pr=c.promise;
       if(!pr)return `<button class="btn block" type="button" data-act="promise">${I.bell}+ موعد وعد بالدفع</button>`;
       const pl=c.phone?waLink(c.phone,fillTpl("promise",c)):"";
@@ -3701,9 +3717,9 @@ function setPage(k){
     <div class="tpl"><h3>${I.lock}القفل عند تجاوز حد الدين</h3><span class="ro-note">الزبون اللي عنده حد دين وعبره ينقفل حسابه، ويبقى مقفول حتى يسدد الحساب كامل (يصير صفر) فينفتح وحده، أو تفتحه أنت للدين الواحد. الحد تحدده من صفحة الزبون. والزبون اللي قفله «بدون قفل» ما ينقفل.</span>
       <div class="seg" role="group" aria-label="القفل عند تجاوز الحد" style="align-self:flex-start"><button type="button" data-locklimit="1" aria-pressed="${ll}">يشتغل${ll&&lim.length?` (مقفول <span class="num">${lim.length}</span>)`:""}</button><button type="button" data-locklimit="0" aria-pressed="${!ll}">مطفي</button></div>
       ${lim.length?`<span class="ro-note">مقفولين لأنهم عبروا الحد: ${lim.map(c=>esc(c.name)).join("، ")}.</span>`:""}</div>
-    <div class="tpl"><h3>رمز الفتح</h3><span class="ro-note">${st.lockCode?"الرمز محفوظ. ":"ماكو رمز: بس أنت تفتح الحسابات. "}اعطِ الرمز لمن تريده يفتح الحسابات المقفولة (مثلاً أخوك). ينحفظ مشفّر، فإذا نسيته سوّ رمز جديد.</span>
-      <form id="lockCodeForm" class="note-row" novalidate><input id="lcCode" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="${st.lockCode?"رمز جديد":"4 أرقام أو أكثر"}" style="direction:ltr;text-align:right" aria-label="رمز الفتح"><button class="btn primary" type="submit" style="flex:none">${st.lockCode?"تغيير الرمز":"حفظ الرمز"}</button></form>
-      ${st.lockCode?`<div><button class="btn ghost sm danger-text" type="button" data-act="lockcodedel">حذف الرمز</button></div>`:""}</div>
+    <div class="tpl"><h3>رمز الفتح</h3><span class="ro-note">${lockOn()?"الرمز محفوظ. ":"ماكو رمز: بس أنت تفتح الحسابات. "}اعطِ الرمز لمن تريده يفتح الحسابات المقفولة (مثلاً أخوك). ينحفظ مشفّر، فإذا نسيته سوّ رمز جديد.</span>
+      <form id="lockCodeForm" class="note-row" novalidate><input id="lcCode" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="${lockOn()?"رمز جديد":"4 أرقام أو أكثر"}" style="direction:ltr;text-align:right" aria-label="رمز الفتح"><button class="btn primary" type="submit" style="flex:none">${lockOn()?"تغيير الرمز":"حفظ الرمز"}</button></form>
+      ${lockOn()?`<div><button class="btn ghost sm danger-text" type="button" data-act="lockcodedel">حذف الرمز</button></div>`:""}</div>
     ${ex.length?`<div class="tpl"><h3>زبائن بمدة خاصة (${ex.length})</h3><span class="ro-note">${ex.map(c=>`${esc(c.name)}: ${lockName(lockDaysOf(c))}`).join("، ")}. تغيّرها من صفحة الزبون.</span></div>`:""}
     ${man.length?`<div class="tpl"><h3>مقفولين هسه بيدك (${man.length})</h3><span class="ro-note">${man.map(c=>esc(c.name)).join("، ")}. ينفتح وحده إذا سدد كامل، أو ترفعه من صفحة الزبون.</span></div>`:""}`}
   if(k==="cats")return `<h2>أصناف المواد</h2><p class="lead">تطلع بقائمة «الأصناف» بنافذة الدين الجديد. اكتب كل صنف بسطر.</p>
@@ -5332,7 +5348,7 @@ document.addEventListener("click",e=>{
     case "unlock":if(c&&canWrite()){const L=lockState(c);if(L&&L.locked)lockGate(c,L)}break;
     case "lockset":if(c&&isAdmin())lockSetForm(c);break;
     case "golocked":S.view="customers";S.kind="customer";S.filter="locked";S.selected=null;render();window.scrollTo(0,0);break;
-    case "lockcodedel":if(isAdmin())confirmBox("حذف رمز الفتح","بعد الحذف بس أنت تكدر تفتح الحسابات المقفولة.","حذف",()=>saveSettings({lockCode:null}).then(ok=>ok&&toast("انحذف الرمز")));break;
+    case "lockcodedel":if(isAdmin())confirmBox("حذف رمز الفتح","بعد الحذف بس أنت تكدر تفتح الحسابات المقفولة.","حذف",()=>(window.AI_URL?lockApi("set",{clear:true}):Promise.resolve()).then(()=>saveSettings({lockCode:null,lockCodeSet:false})).then(ok=>ok&&toast("انحذف الرمز"),e=>toast(e.message)));break;
     case "bizshare":bizExport(true);break;
     case "bizsave":bizExport(false);break;
     case "promise":if(canWrite()&&c)promiseForm(c);break;
@@ -5467,6 +5483,9 @@ document.addEventListener("submit",e=>{
     saveSettings({shopName:b.name.trim()||shopName(),phone:b.phone.trim(),address:b.address.trim(),card:{desc:b.desc.trim(),manager:b.manager.trim(),social:b.social.trim(),style:b.style}}).then(ok=>{if(ok)toast("انحفظت البطاقة")});return}
   if(e.target.id==="lockCodeForm"){e.preventDefault();if(!isAdmin())return;const v=normDigits($("#lcCode").value).trim();
     if(v.length<4){toast("الرمز لازم 4 أرقام أو حروف أو أكثر.");return}
+    if(v.length>12){toast("الرمز أقصى شي 12.");return}
+    // Kept on the server only; the settings everyone reads say just that there is one.
+    if(window.AI_URL){lockApi("set",{code:v}).then(()=>saveSettings({lockCode:null,lockCodeSet:true})).then(ok=>{if(ok){$("#lcCode").value="";log("edit","lock",{detail:"غيّر رمز فتح الحسابات"});toast("انحفظ الرمز")}},e=>toast(e.message));return}
     const salt=uid();lockHash(v,salt).then(hash=>saveSettings({lockCode:{salt,hash}})).then(ok=>{if(ok){log("edit","lock",{detail:"غيّر رمز فتح الحسابات"});toast("انحفظ الرمز")}},()=>toast("المتصفح ما يدعم حفظ الرمز."));return}
   if(e.target.id==="shopForm"){e.preventDefault();saveSettings({shopName:$("#sName").value.trim()||shopName(),ownerName:$("#sOwner").value.trim()||"المدير",phone:$("#sPhone").value.trim(),address:$("#sAddr").value.trim()}).then(ok=>{if(ok){S.me.name=S.settings.ownerName;render();toast("تم الحفظ")}})}
 });

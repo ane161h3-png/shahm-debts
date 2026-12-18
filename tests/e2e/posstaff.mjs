@@ -80,6 +80,15 @@ ok(pull.rows.some(r=>r[0]==="txns"&&r[1]==="pos_"+saleId),"debt in the book's D1
 // Again: the same sale's debt is never written twice.
 const again=await api("debt",aliTok,{saleId,customerId:"c1",amount:2500,date:new Date().toISOString().slice(0,10),no:"1"});
 ok(again.s===200&&again.j.again===true,"sending the same sale's debt again changes nothing");
+// The debt must be the credit part of the worker's own saved invoice.
+const aliId=await p.evaluate(()=>window.firebase.app("pos").auth().currentUser.uid),day=new Date().toISOString().slice(0,10);
+await god("sales/tamper1",{id:{stringValue:"tamper1"},byId:{stringValue:aliId},customerId:{stringValue:"c1"},debt:{integerValue:"1000"},total:{integerValue:"1000"},status:{stringValue:"done"}});
+const big=await api("debt",aliTok,{saleId:"tamper1",customerId:"c1",amount:9000,date:day,no:"7"});
+ok(big.s===409&&!(await fsGet("txns/pos_tamper1","owner")).j.fields,"a debt bigger than its saved invoice is refused");
+const other=await api("debt",aliTok,{saleId:"tamper1",customerId:"c2",amount:1000,date:day,no:"7"});
+ok(other.s===409,"…and one on another customer than the invoice's");
+const right=await api("debt",aliTok,{saleId:"tamper1",customerId:"c1",amount:1000,date:day,no:"7"});
+ok(right.s===200,"the invoice's own credit part goes through");
 
 // 5. The worker's login can't reach the debt book.
 ok((await fsGet("customers/c1",aliTok)).s===403,"worker can't read customers directly");

@@ -9,7 +9,7 @@ let env;
 const NOW = Date.now(), DAY = new Date().toISOString().slice(0, 10);
 const POS = "@pos.shahm-debts.app";
 const perms = (o = {}) => ({ sell: true, debt: true, items: false, void: false, ...o });
-const sale = (id, by, extra = {}) => ({ id, no: "1", at: NOW, date: DAY, items: [], subtotal: 1000, discount: 0, total: 1000, cash: 1000, debt: 0, by: "x", byId: by, status: "done", ...extra });
+const sale = (id, by, extra = {}) => ({ id, no: "1", at: NOW, date: DAY, items: [{ pid: "p1", name: "شاي", qty: 1, price: 1000, total: 1000 }], subtotal: 1000, discount: 0, total: 1000, cash: 1000, debt: 0, by: "x", byId: by, status: "done", ...extra });
 
 before(async () => {
   env = await initializeTestEnvironment({ projectId: "shahm-test-pos", firestore: { rules: readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8") } });
@@ -58,6 +58,14 @@ test("cashier worker sells under their own uid and reads the cashier", async () 
   await assertSucceeds(getDoc(doc(db, "products/p1")));
   await assertSucceeds(getDoc(doc(db, "settings/pos")));
   await assertSucceeds(setDoc(doc(db, "sales/s1"), sale("s1", "ali")));
+  // A worker's invoice must add up: no hidden discount, no credit above the total, no empty or negative invoice.
+  await assertFails(setDoc(doc(db, "sales/t1"), sale("t1", "ali", { total: 500 })));
+  await assertFails(setDoc(doc(db, "sales/t2"), sale("t2", "ali", { cash: 0, debt: 5000 })));
+  await assertFails(setDoc(doc(db, "sales/t3"), sale("t3", "ali", { cash: -1000 })));
+  await assertFails(setDoc(doc(db, "sales/t4"), sale("t4", "ali", { items: [] })));
+  await assertFails(setDoc(doc(db, "sales/t5"), sale("t5", "ali", { subtotal: -1000, total: -1000 })));
+  await assertFails(setDoc(doc(db, "sales/t6"), sale("t6", "ali", { discount: -500, total: 1500 })));
+  await assertSucceeds(setDoc(doc(db, "sales/t7"), sale("t7", "ali", { cash: 400, debt: 600 })));
   await assertFails(setDoc(doc(db, "sales/s2"), sale("s2", "boss")));
   await assertSucceeds(updateDoc(doc(db, "products/p1"), { stock: 9 }));
   await assertFails(updateDoc(doc(db, "products/p1"), { price: 1 }));
@@ -110,6 +118,7 @@ test("shop cashier accounts work in their shop only", async () => {
   const db = pos("sali");
   await assertSucceeds(getDoc(doc(db, "shops/shopA/products/p1")));
   await assertSucceeds(setDoc(doc(db, "shops/shopA/sales/s1"), sale("s1", "sali")));
+  await assertFails(setDoc(doc(db, "shops/shopA/sales/s2"), sale("s2", "sali", { total: 1 })));
   await assertFails(getDoc(doc(db, "products/p1")));
   await assertFails(getDoc(doc(pos("ali"), "shops/shopA/products/p1")));
   await env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore(), "shops/shopA"), { pos: false }));
