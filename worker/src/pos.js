@@ -45,7 +45,11 @@ export const POS_DOMAIN = "pos.shahm-debts.app";
 export const PERMS = ["sell", "hold", "debt", "balance", "newCustomer", "shortages", "chat", "priceAsk", "discount", "void", "items", "reports", "cost"];
 export const DEFAULT_PERMS = { sell: true, hold: true, debt: true, balance: false, newCustomer: true, shortages: true, chat: true, priceAsk: true, discount: false, void: false, items: false, reports: false, cost: false };
 const ITER = 30000;
-const MAX_FAILS = 5, LOCK_MS = 5 * 60e3;
+const MAX_FAILS = 5;
+// A wrong PIN five times locks the login, each time longer while the wrong tries go on (a guesser gets about 20 tries a
+// day after the first hours, not 1,440); a right PIN, or a day without a lock, starts again from 5 minutes.
+export const LOCKS = [5 * 60e3, 30 * 60e3, 2 * 3600e3, 6 * 3600e3];
+export const lockFor = n => LOCKS[Math.max(0, Math.min(n - 1, LOCKS.length - 1))];
 
 export const isPosEmail = e => typeof e === "string" && e.toLowerCase().endsWith("@" + POS_DOMAIN);
 export const validUser = u => typeof u === "string" && /^[a-z0-9_.]{3,30}$/.test(u);
@@ -236,6 +240,8 @@ async function posSchema(env) {
     env.DB.prepare("CREATE INDEX IF NOT EXISTS pos_push_t ON pos_push (t)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_pushed (id TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_links (code TEXT PRIMARY KEY, book TEXT NOT NULL, email TEXT NOT NULL, pw TEXT NOT NULL, uid TEXT NOT NULL, exp INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID"),
+    // How many times in a row a login was locked for wrong PINs (n), and when last (at): the next lock is longer.
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pos_lockouts (uid TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID"),
   ]));
   // The linked book of a cashier (null = the cashier's own tenant, as /pos/setup makes it). Added once to older databases.
   try { await env.DB.prepare("ALTER TABLE pos_sys ADD COLUMN book TEXT").run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
@@ -244,6 +250,16 @@ async function posSchema(env) {
   posReady = true;
 }
 const credBy = (env, k, v) => retry(() => env.DB.prepare(`SELECT * FROM pos_creds WHERE ${k} = ?`).bind(v).first());
+export const waitText = ms => ms >= 3600e3 ? `${Math.ceil(ms / 3600e3)} ساعة` : `${Math.max(1, Math.ceil(ms / 60e3))} دقيقة`;
+// A short note to the app's owner on Telegram (the backup bot), when the server has its keys. Never fails a request.
+async function tgNote(env, text) {
+  if (!env.TELEGRAM_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true }) });
+    if (!r.ok) log("warn", "pos.telegram.failed", { status: r.status });
+  } catch (e) { log("warn", "pos.telegram.failed", { err: e }); }
+}
 
 /* ---------- who is asking ---------- */
 const lookups = new Map(), staffSeen = new Map();
@@ -439,14 +455,36 @@ export async function handlePos(request, env, json, cors, ctx) {
       const row = await credBy(env, "username", username);
       if (!row) { await pinHash(pin, "x"); throw bad; }
       const now = Date.now();
-      if (row.until > now) throw new PosError(`محاولات كثيرة غلط. انتظر ${Math.ceil((row.until - now) / 60e3)} دقائق أو راجع المدير.`, 429);
+      const locked = until => new PosError(until > now ? `محاولات كثيرة غلط. انتظر ${waitText(until - now)} أو راجع المدير.` : "محاولات كثيرة. انتظر دقيقة.", 429);
+      if (row.until > now) throw locked(row.until);
+      // This try is counted before the PIN is checked, in one statement: tries sent at the same moment can't pass the limit together.
+      const tries = await retry(() => env.DB.prepare("UPDATE pos_creds SET fails = fails + 1 WHERE uid = ? AND until <= ? AND fails < ? RETURNING fails")
+        .bind(row.uid, now, MAX_FAILS).first("fails"));
+      if (tries == null) {
+        const r2 = (await credBy(env, "uid", row.uid)) || {};
+        // Five tries are in flight right now, or a request stopped before it could set the lock: never left stuck, a minute at most.
+        if (!(r2.until > now)) await retry(() => env.DB.prepare("UPDATE pos_creds SET fails = 0, until = ? WHERE uid = ? AND until <= ? AND fails >= ?").bind(now + 60e3, row.uid, now, MAX_FAILS).run());
+        throw locked(r2.until || 0);
+      }
       if (!sameStr(await pinHash(pin, row.salt), row.hash)) {
-        const f = row.fails + 1;
-        await retry(() => env.DB.prepare("UPDATE pos_creds SET fails = ?, until = ? WHERE uid = ?").bind(f >= MAX_FAILS ? 0 : f, f >= MAX_FAILS ? now + LOCK_MS : 0, row.uid).run());
-        log("warn", "pos.login.bad", { t: row.t, uid: row.uid, fails: f });
+        log("warn", "pos.login.bad", { t: row.t, uid: row.uid, fails: tries });
+        if (tries >= MAX_FAILS) {
+          const n = await retry(() => env.DB.prepare("INSERT INTO pos_lockouts (uid, n, at) VALUES (?1, 1, ?2) ON CONFLICT(uid) DO UPDATE SET n = CASE WHEN at < ?2 - 86400000 THEN 1 ELSE n + 1 END, at = ?2 RETURNING n")
+            .bind(row.uid, now).first("n"));
+          const ms = lockFor(n);
+          await retry(() => env.DB.prepare("UPDATE pos_creds SET fails = 0, until = ? WHERE uid = ?").bind(now + ms, row.uid).run());
+          log("warn", "pos.login.locked", { t: row.t, uid: row.uid, n, minutes: ms / 60e3 });
+          // From the second lock in a row someone is probably guessing: the app's owner hears of it.
+          if (n >= 2) {
+            const note = tgNote(env, `🔐 تخمين رمز كاشير؟\nالحساب: ${row.username}\nانقفل ${n} مرات ورا بعض (${MAX_FAILS} رموز غلط كل مرة). القفل هسه ${waitText(ms)}.\nإذا ما تعرف السبب بلّغ مدير المحل يغيّر الرمز.`);
+            if (ctx && ctx.waitUntil) ctx.waitUntil(note); else await note;
+          }
+          throw locked(now + ms);
+        }
         throw bad;
       }
-      if (row.fails) await retry(() => env.DB.prepare("UPDATE pos_creds SET fails = 0, until = 0 WHERE uid = ?").bind(row.uid).run());
+      await retry(() => env.DB.batch([env.DB.prepare("UPDATE pos_creds SET fails = 0, until = 0 WHERE uid = ?").bind(row.uid),
+        env.DB.prepare("DELETE FROM pos_lockouts WHERE uid = ?").bind(row.uid)]));
       // A frozen account is told so here, not after it has signed in.
       const fpw = await openPw(env, row.fpw);
       const j = await signIn(env, row.email, fpw);
@@ -548,7 +586,8 @@ export async function handlePos(request, env, json, cors, ctx) {
           if (!validPin(pin)) throw new PosError("الرمز لازم يكون 4 خانات على الأقل.");
           if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "mp:" + u.uid })).success) throw new PosError("انتظر دقيقة.", 429);
           const salt = randomKey(12), hash = await pinHash(pin, salt);
-          await retry(() => env.DB.prepare("UPDATE pos_creds SET salt = ?, hash = ?, fails = 0, until = 0 WHERE uid = ?").bind(salt, hash, row.uid).run());
+          await retry(() => env.DB.batch([env.DB.prepare("UPDATE pos_creds SET salt = ?, hash = ?, fails = 0, until = 0 WHERE uid = ?").bind(salt, hash, row.uid),
+          env.DB.prepare("DELETE FROM pos_lockouts WHERE uid = ?").bind(row.uid)]));
           await rotate(env, row);
           staffSeen.delete(row.uid);
           log("info", "pos.manager.pin", { t, uid: row.uid });
@@ -632,7 +671,8 @@ export async function handlePos(request, env, json, cors, ctx) {
       if (upd.username) await retry(() => env.DB.prepare("UPDATE pos_creds SET username = ? WHERE uid = ?").bind(upd.username, row.uid).run());
       if (body.pin != null) {
         const salt = randomKey(12), hash = await pinHash(normDigits(body.pin), salt);
-        await retry(() => env.DB.prepare("UPDATE pos_creds SET salt = ?, hash = ?, fails = 0, until = 0 WHERE uid = ?").bind(salt, hash, row.uid).run());
+        await retry(() => env.DB.batch([env.DB.prepare("UPDATE pos_creds SET salt = ?, hash = ?, fails = 0, until = 0 WHERE uid = ?").bind(salt, hash, row.uid),
+          env.DB.prepare("DELETE FROM pos_lockouts WHERE uid = ?").bind(row.uid)]));
       }
       // A new PIN or a freeze signs the account out everywhere (its devices also see the profile change at once).
       if ((body.pin != null && !self) || upd.status === "disabled") await rotate(env, { ...row, ...(await credBy(env, "uid", row.uid)) });

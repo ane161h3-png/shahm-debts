@@ -125,3 +125,16 @@ test("cashier and bridge passwords are sealed at rest, opened back, and old clea
   assert.equal(await openPw(env, done[1].a[0]), "b");
   assert.equal(await sealOld({ DB }), 0);                 // no key: nothing touched
 });
+
+test("wrong PINs lock the login longer each time in a row", async () => {
+  const { lockFor, LOCKS, waitText } = await import("../../worker/src/pos.js");
+  assert.equal(lockFor(1), 5 * 60e3);
+  assert.equal(lockFor(2), 30 * 60e3);
+  assert.equal(lockFor(3), 2 * 3600e3);
+  assert.equal(lockFor(4), 6 * 3600e3);
+  assert.equal(lockFor(40), LOCKS[LOCKS.length - 1]);
+  assert.equal(lockFor(0), 5 * 60e3);
+  assert.equal(waitText(5 * 60e3), "5 دقيقة");
+  assert.equal(waitText(2 * 3600e3), "2 ساعة");
+  assert.equal(waitText(1000), "1 دقيقة");
+});

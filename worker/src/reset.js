@@ -172,24 +172,28 @@ export async function handleReset(request, env, json, cors) {
   const code = String(b.code || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
   const pw = typeof b.pw === "string" ? b.pw : "";
   if (pw.length < PW_MIN || pw.length > 128) return json({ error: `كلمة المرور ${PW_MIN} أحرف على الأقل.` }, 400, cors);
-  if (!row || row.exp < now || row.tries >= MAX_TRIES) return json({ error: "الرمز انتهى. اطلب رمز جديد.", expired: true }, 400, cors);
-  if (code.length !== 6 || !same(await hmac(env, phone + ":" + code), row.h)) {
-    await env.DB.prepare("UPDATE reset_codes SET tries = tries + 1 WHERE p = ?").bind(phone).run();
-    const left = MAX_TRIES - row.tries - 1;
+  const gone = () => json({ error: "الرمز انتهى. اطلب رمز جديد.", expired: true }, 400, cors);
+  if (!row || row.exp < now || row.tries >= MAX_TRIES) return gone();
+  // This try is counted before the code is checked, in one statement, so tries sent at the same moment can't pass the
+  // limit together; the code checked is the one the count was taken on.
+  const cur = await env.DB.prepare("UPDATE reset_codes SET tries = tries + 1 WHERE p = ? AND tries < ? AND exp >= ? RETURNING tries, h, uid").bind(phone, MAX_TRIES, now).first();
+  if (!cur) return gone();
+  if (code.length !== 6 || !same(await hmac(env, phone + ":" + code), cur.h)) {
+    const left = MAX_TRIES - cur.tries;
     log("info", "reset.wrong", { left });
     return json(left > 0 ? { error: `الرمز غلط. باقي ${left} ${left === 1 ? "محاولة" : "محاولات"}.` } : { error: "الرمز غلط وانتهت المحاولات. اطلب رمز جديد.", expired: true }, 400, cors);
   }
   const t = await adminToken(env);
   if (!t) return json({ error: "تعذّر الاتصال بحسابات Firebase. حاول بعد شوية." }, 502, cors);
   const r = await fetch(`${authBase(env)}/accounts:update`, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
-    body: JSON.stringify({ localId: row.uid, password: pw }) });
+    body: JSON.stringify({ localId: cur.uid, password: pw }) });
   if (!r.ok) {
     const e = (await r.json().catch(() => ({}))).error || {};
     log("error", "reset.update.failed", { status: r.status, err: String(e.message || "").slice(0, 160) });
     return json({ error: /WEAK_PASSWORD/.test(e.message || "") ? "كلمة المرور ضعيفة. اختار وحدة أطول." : "تعذّر تغيير كلمة المرور. حاول مرة ثانية." }, 502, cors);
   }
   await env.DB.prepare("DELETE FROM reset_codes WHERE p = ?").bind(phone).run();
-  log("info", "reset.done", { uid: row.uid });
+  log("info", "reset.done", { uid: cur.uid });
   await telegram(env, `✅ تغيّرت كلمة مرور الحساب ${phone} بالرمز.`);
   return json({ ok: true }, 200, cors);
 }
