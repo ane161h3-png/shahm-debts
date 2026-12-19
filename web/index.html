@@ -1140,6 +1140,108 @@ td{padding-block:13px}
     box-shadow:inset 0 1px 0 color-mix(in srgb,var(--navy-ink) 35%,transparent),inset 0 -2px 0 var(--accent),0 6px 18px color-mix(in srgb,var(--navy) 40%,transparent)}
 }
 
+/* ---- Phone account page (2026-12-19): the account fills the screen width, the tools sit in one row of round icons,
+   the movements read as compact rows (what, when, amount, balance) instead of a wide table. Presentation only. ---- */
+.d-av{width:46px;height:46px;font-size:19px;flex:none}
+@media (max-width:820px){
+  .detail-pane{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .detail{padding:2px 0 8px!important;gap:12px}
+  .detail-head{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px;row-gap:12px}
+  .detail-head .back{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;font-size:0;gap:0}
+  .detail-head .back svg{width:20px;height:20px}
+  .detail-head .who{min-width:0}
+  .detail-head h2{font-size:19px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .detail-head .phone{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .head-tools{grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:6px;align-items:stretch}
+  .head-tools>.btn{flex:1 1 0;min-width:0;min-height:0;flex-direction:column;gap:5px;padding:8px 2px;font-size:11px;line-height:1.2;font-weight:600;border-radius:14px;text-align:center;white-space:normal}
+  .head-tools>.btn svg{width:34px;height:34px;padding:8px;box-sizing:border-box;border-radius:50%;background:var(--accent-soft);color:var(--accent);flex:none}
+  .head-tools>.btn.danger-text svg{background:var(--debt-soft);color:var(--debt)}
+  .head-tools>.btn{background:none!important;border:0!important;box-shadow:none!important;color:var(--ink)}
+  .head-tools>.btn.danger-text{color:var(--debt)}
+  .balance-card{padding:14px 14px 12px;gap:10px;border-radius:18px}
+  .balance-card>div:first-child{width:100%}
+  .balance-card .amt{font-size:30px}
+  .balance-card .limit-row{font-size:12.5px;gap:6px}
+  .balance-card .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+  .balance-card .actions .btn{min-height:46px;padding:8px 6px;font-size:15.5px;border-radius:14px}
+  .bal-spark{margin:0;padding:8px 12px 6px}
+  .bal-spark svg{height:40px}
+  .bal-spark .bs-head{font-size:12px}
+  .detail>.btn.block{min-height:40px;font-size:13.5px;background:none!important;border:1px dashed color-mix(in srgb,var(--accent) 40%,var(--line))!important;color:var(--accent)}
+  .rem-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .rem-pair>.btn.block{min-height:44px;padding:8px 6px;font-size:13px;line-height:1.25;white-space:normal;text-align:center}
+  .banner{font-size:13px}
+  /* movements: one compact card per row */
+  .ledger .period{flex-wrap:nowrap;gap:8px}
+  .ledger .period h3{margin:0}
+  .ledger .period select{min-height:36px;padding-block:4px;font-size:13px}
+  .ledger .period .btn{min-height:36px;padding:4px 10px;font-size:12.5px}
+  .ledger-scroll{overflow:visible;border-radius:16px}
+  .ledger table,.ledger tbody{display:block;width:100%;min-width:0}
+  .ledger thead{display:none}
+  .ledger tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"d a" "x r";align-items:center;column-gap:10px;row-gap:2px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .ledger tbody tr:last-child{border-bottom:0}
+  .ledger tbody td{display:block;padding:0;border:0;background:none!important;min-width:0;width:auto}
+  .ledger td.desc{grid-area:d;font-size:14px;font-weight:600;min-width:0}
+  .ledger td.desc .d{font-weight:400;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ledger td.amt-d,.ledger td.amt-p{grid-area:a;font-size:16px;font-weight:800;text-align:end}
+  .ledger td.amt-d:empty,.ledger td.amt-p:empty,.ledger td.x:empty{display:none}
+  .ledger td.amt-d .num::before{content:"+ "}.ledger td.amt-p .num::before{content:"− "}
+  .ledger td.amt-p{color:var(--paid)}
+  .ledger td.run{grid-area:r;font-size:11.5px;font-weight:600;color:var(--muted);text-align:end}
+  .ledger td.run::before{content:"الرصيد "}
+  .ledger td.x{grid-area:x;display:flex;gap:2px;justify-content:flex-start}
+  .ledger td.x .icon-btn{width:30px;height:30px;padding:5px}
+  .ledger td.x .icon-btn svg{width:17px;height:17px}
+  .ledger tr.edge{grid-template-areas:"d r";padding-block:8px}
+  .ledger tr.edge td:first-child{grid-area:d;font-size:12px;font-weight:600;color:var(--muted)}
+  .ledger tr.edge td.run{font-size:13px;color:var(--ink)}
+  .ledger tr.edge td.run::before{content:none}
+  .mini-sums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:11.5px}
+  .mini-sums span{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+  .mini-sums b{font-size:14px}
+}
+@media (max-width:820px) and (hover:none){
+  .btn:active,.head-tools>.btn:active{transform:scale(.96)}
+  .ledger tbody tr:active{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+}
+
+/* ---- Neon accents: soft light around what matters (the current section, the balance, the debt / payment buttons).
+   Colours come from the theme, so the light mode glows softly and the dark mode glows brighter. Off for reduced motion. ---- */
+:root{--glow:.28}
+:root[data-theme="dark"]{--glow:.55}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glow:.55}}
+.nav-pill{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--paper) 45%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent),0 0 18px color-mix(in srgb,var(--accent) calc(var(--glow) * 100%),transparent)}
+.bottom-nav button[aria-current="page"] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) calc(var(--glow) * 120%),transparent))}
+.balance-card.owes{box-shadow:inset -4px 0 0 var(--debt),0 0 0 1px color-mix(in srgb,var(--debt) 22%,transparent),0 10px 30px -8px color-mix(in srgb,var(--debt) calc(var(--glow) * 90%),transparent)}
+.balance-card.credit{box-shadow:inset -4px 0 0 var(--paid),0 0 0 1px color-mix(in srgb,var(--paid) 22%,transparent),0 10px 30px -8px color-mix(in srgb,var(--paid) calc(var(--glow) * 90%),transparent)}
+.balance-card.owes .amt{text-shadow:0 0 18px color-mix(in srgb,var(--debt) calc(var(--glow) * 90%),transparent)}
+.balance-card.credit .amt{text-shadow:0 0 18px color-mix(in srgb,var(--paid) calc(var(--glow) * 90%),transparent)}
+.btn.debt{box-shadow:0 6px 18px -6px color-mix(in srgb,var(--debt) calc(var(--glow) * 160%),transparent)}
+.btn.paid{box-shadow:0 6px 18px -6px color-mix(in srgb,var(--paid) calc(var(--glow) * 160%),transparent)}
+.btn.primary{box-shadow:0 6px 18px -6px color-mix(in srgb,var(--accent) calc(var(--glow) * 160%),transparent)}
+.btn.debt:focus-visible,.btn.paid:focus-visible,.btn.primary:focus-visible{outline:0;box-shadow:0 0 0 3px var(--ring),0 0 22px color-mix(in srgb,var(--accent) 50%,transparent)}
+.summary .sum-hero::before{content:"";position:absolute;inset-inline:18px;top:0;height:2px;border-radius:0 0 2px 2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 14px 1px color-mix(in srgb,var(--accent) 70%,transparent)}
+.cust-row .chip.debt,.cust .chip.debt{box-shadow:0 0 12px -2px color-mix(in srgb,var(--debt) calc(var(--glow) * 100%),transparent)}
+@media (prefers-reduced-motion:no-preference){
+  .balance-card.owes::after,.balance-card.credit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;
+    background:conic-gradient(from var(--na,0deg),transparent 0 70%,var(--nc) 85%,transparent 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+    animation:neonRun 6s linear infinite;opacity:calc(var(--glow) * 1.6)}
+  .balance-card{position:relative}
+  .balance-card.owes{--nc:var(--debt)}.balance-card.credit{--nc:var(--paid)}
+  @property --na{syntax:"<angle>";inherits:false;initial-value:0deg}
+  @keyframes neonRun{to{--na:360deg}}
+  .summary .sum-hero::before{animation:neonSweep 5s ease-in-out infinite}
+  @keyframes neonSweep{0%,100%{opacity:.55;transform:scaleX(.6)}50%{opacity:1;transform:scaleX(1)}}
+  .detail.d-in>*{animation:dIn .38s cubic-bezier(.2,.8,.2,1) both}
+  .detail.d-in>*:nth-child(2){animation-delay:.04s}.detail.d-in>*:nth-child(3){animation-delay:.08s}.detail.d-in>*:nth-child(4){animation-delay:.12s}
+  .detail.d-in>*:nth-child(5){animation-delay:.16s}.detail.d-in>*:nth-child(n+6){animation-delay:.2s}
+  @keyframes dIn{from{opacity:0;transform:translateY(10px)}}
+}
+@media (prefers-reduced-motion:reduce){.balance-card::after{display:none}}
+
 /* ---------- launch splash: the ش tile pops in, the letter draws itself, the three fruit dots drop in, then it lifts away.
    Sits over the gate while the app loads underneath (never waits on data). Tap to skip. Once per app launch (sessionStorage). */
 .splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
@@ -3041,9 +3143,11 @@ function renderDetail(){
   const balLbl=sup?(per.bal>0?"الباقي له علينا":per.bal<0?"لنا رصيد عنده":"الحساب مسدد"):(per.bal>0?"الباقي عليه":per.bal<0?"له رصيد عندك":"الحساب مسدد");
   const remind=!sup&&c.phone?waLink(c.phone,fillTpl("remind",c)):"";
   const over=c.limit>0&&per.bal>c.limit;
-  el.innerHTML=`<div class="detail">
+  const dIn=renderDetail.last!==c.id;renderDetail.last=c.id;
+  el.innerHTML=`<div class="detail${dIn?" d-in":""}">
     <div class="detail-head">
-      <button class="btn ghost back" type="button" data-act="back">${I.back}رجوع</button>
+      <button class="btn ghost back" type="button" data-act="back" aria-label="رجوع">${I.back}رجوع</button>
+      <span class="avatar d-av" aria-hidden="true">${initial(c.name)}</span>
       <div class="who"><h2>${esc(c.name)}</h2><div class="phone">${sup?"مورد":"زبون"}${sup&&c.visit&&c.visit.length?" · يزورك: "+c.visit.slice().sort().map(i=>AR_DAYS[i]).join("، "):""} · ${c.phone?'<span class="num">'+esc(c.phone)+'</span>':"بدون رقم هاتف"}${c.note?" · "+esc(c.note):""}</div></div>
       <div class="head-tools">
         ${waNumber(c.phone)?`<a class="btn sm" href="tel:+${waNumber(c.phone)}">${I.call}اتصال</a>`:""}
