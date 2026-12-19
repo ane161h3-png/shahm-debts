@@ -17,20 +17,22 @@ const sel='.balance-card [data-cu^="bal:"]';const b0=num(await p.textContent(sel
 ok(await p.locator(".cu-badge").count()===0,"first view: no animation");
 await p.click('[data-act="debt"]');await p.waitForTimeout(800);
 await p.fill("#tAmt",String(A));await p.evaluate(()=>{const w=document.querySelector("#tWa");if(w)w.checked=false;document.querySelector("#tf").requestSubmit()});
-const seen=[];for(let i=0;i<20;i++){if(i===5)await p.screenshot({path:"cu-mid.png"});seen.push(num(await p.textContent(sel))+(await p.locator(".cu-badge").count()?"b":""));await p.waitForTimeout(60)}console.log("    seen",seen.join(" "));
+const badge=()=>p.evaluate(()=>{const b=document.querySelector(".balance-card .cu-badge");return b?{t:b.textContent,c:b.className}:null});
+// read the badge while it is up: on a slow machine the count-up can end (and the badge go) before the loop does
+let bd=null;const seen=[];for(let i=0;i<20;i++){if(i===5)await p.screenshot({path:"cu-mid.png"});const x=await badge();if(x&&!bd)bd=x;seen.push(num(await p.textContent(sel))+(x?"b":""));await p.waitForTimeout(60)}console.log("    seen",seen.join(" "));
 const mid=seen.map(x=>parseInt(x)).find(x=>x>b0&&x<b0+A);console.log("    mid",mid);
 ok(mid>b0&&mid<b0+A,"number is counting up mid-way ("+mid+")");
-ok(await p.locator(".balance-card .cu-badge").count()===1,"+25,000 badge shows");
-ok((await p.textContent(".balance-card .cu-badge")).includes(A.toLocaleString("en-US")),"badge says 25,000");
+ok(!!bd,"+25,000 badge shows");
+ok(!!bd&&bd.t.includes(A.toLocaleString("en-US")),"badge says 25,000");
 
 await p.waitForTimeout(1600);
 ok(num(await p.textContent(sel))===b0+A,"ends at the exact new balance");
 ok(await p.locator(".cu-badge").count()===0,"badge gone");
 await p.click('[data-act="pay"]');await p.waitForTimeout(800);
 await p.fill("#tAmt",String(P));await p.evaluate(()=>{for(const id of ["#tPdf","#tWa"]){const x=document.querySelector(id);if(x)x.checked=false}document.querySelector("#tf").requestSubmit()});
-await p.waitForTimeout(250);
+let pb=null;for(let i=0;i<10&&!pb;i++){await p.waitForTimeout(25);pb=await badge()}
 const m2=num(await p.textContent(sel));ok(m2<b0+A&&m2>b0+A-P,"payment counts down ("+m2+")");
-ok((await p.getAttribute(".balance-card .cu-badge","class")).includes("cu-paid"),"payment badge is green");
+ok(!!pb&&pb.c.includes("cu-paid"),"payment badge is green");
 await p.waitForTimeout(1800);ok(num(await p.textContent(sel))===b0+A-P,"ends at balance after payment");
 await p.locator('.bottom-nav [data-go="home"]').click();await p.waitForTimeout(150);
 ok(await p.locator(".sum-hero .cu-badge").count()===1,"home total animates too");
