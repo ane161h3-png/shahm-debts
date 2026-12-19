@@ -1225,14 +1225,15 @@ td{padding-block:13px}
   background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 14px 1px color-mix(in srgb,var(--accent) 70%,transparent)}
 .cust-row .chip.debt,.cust .chip.debt{box-shadow:0 0 12px -2px color-mix(in srgb,var(--debt) calc(var(--glow) * 100%),transparent)}
 @media (prefers-reduced-motion:no-preference){
-  .balance-card.owes::after,.balance-card.credit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;
+  /* one sweep of light round the balance card when an account opens; never a loop, so slow phones stay smooth */
+  .detail.d-in .balance-card.owes::after,.detail.d-in .balance-card.credit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;
     background:conic-gradient(from var(--na,0deg),transparent 0 70%,var(--nc) 85%,transparent 100%);
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-    animation:neonRun 6s linear infinite;opacity:calc(var(--glow) * 1.6)}
+    animation:neonRun 1.6s cubic-bezier(.4,0,.2,1) .2s both}
   .balance-card{position:relative}
   .balance-card.owes{--nc:var(--debt)}.balance-card.credit{--nc:var(--paid)}
   @property --na{syntax:"<angle>";inherits:false;initial-value:0deg}
-  @keyframes neonRun{to{--na:360deg}}
+  @keyframes neonRun{0%{--na:0deg;opacity:0}15%{opacity:calc(var(--glow) * 1.8)}80%{opacity:calc(var(--glow) * 1.8)}100%{--na:360deg;opacity:0}}
   .summary .sum-hero::before{animation:neonSweep 5s ease-in-out infinite}
   @keyframes neonSweep{0%,100%{opacity:.55;transform:scaleX(.6)}50%{opacity:1;transform:scaleX(1)}}
   .detail.d-in>*{animation:dIn .38s cubic-bezier(.2,.8,.2,1) both}
