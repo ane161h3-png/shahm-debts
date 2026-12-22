@@ -30,3 +30,16 @@ test("/push: the same entry twice reaches the phone once", async () => {
   assert.equal((await ask("a2")).sent, 1, "another entry still goes");
   assert.equal(sends, 2);
 });
+
+// pushEntry: what the server records itself (the cashier's debts) rings the owner's phones too, once per entry, in the app's words.
+test("pushEntry: a cashier debt reaches the owner's phone once", async () => {
+  const { pushEntry, actText } = await import("../../worker/src/push.js");
+  const act = { id: "pos1", kind: "add", what: "debt", by: "علي", customerName: "أحمد", amount: 25000 };
+  assert.deepEqual(actText(act), ["debt", "🔴 علي سجّل دين 25,000 د.ع", "على أحمد"]);
+  const before = sends;
+  assert.equal(await pushEntry(env, "", "bridge", act), 1);
+  assert.equal(await pushEntry(env, "", "bridge", act), 0, "same entry again: dropped");
+  assert.equal(await pushEntry(env, "", "bridge", { ...act, id: "pos2", what: "customer" }), 0, "a kind this phone didn't pick: not sent");
+  assert.equal(await pushEntry({ ...env, VAPID_JWK: "" }, "", "bridge", { ...act, id: "pos3" }), 0, "no push key: nothing, no error");
+  assert.equal(sends, before + 1);
+});

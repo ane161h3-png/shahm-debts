@@ -94,7 +94,7 @@ tag = "v1"
 new_sqlite_classes = ["Live"]
 
 [triggers]
-crons = ["7 4,9,14,19 * * *", "*/10 * * * *"]
+crons = ["7 4,9,14,19 * * *", "0 23 * * *", "*/10 * * * *"]
 
 # ---- Staging: a separate test server (shahm-ai-staging) for trying changes before they reach the shops. Deployed only by
 # .github/workflows/staging.yml, which adds its own D1 (shahm-db-staging) and KV, and passes the test Firebase project's
