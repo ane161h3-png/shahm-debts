@@ -63,6 +63,8 @@ export const validTenant = t => typeof t === "string" && (t === "main" || /^[A-Z
 export const validId = id => typeof id === "string" && id.length > 0 && id.length <= 100 && !id.includes("/");
 
 let schemaReady = false;
+// When the permissions of a book last changed (see rolesBumped below).
+const ROLE_TABLE = env => env.DB.prepare("CREATE TABLE IF NOT EXISTS role_epoch (t TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID");
 export async function schema(env) {
   if (schemaReady) return;
   await retry(() => env.DB.batch([
@@ -73,6 +75,7 @@ export async function schema(env) {
     env.DB.prepare("CREATE INDEX IF NOT EXISTS docs_cust ON docs (t, c, json_extract(d, '$.customerId'))"),
     // Books whose D1 copy a full check has filled (see seeded below); main was filled before this table existed.
     env.DB.prepare("CREATE TABLE IF NOT EXISTS books (t TEXT PRIMARY KEY, seeded INTEGER NOT NULL) WITHOUT ROWID"),
+    ROLE_TABLE(env),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS stlinks (t TEXT NOT NULL, cid TEXT NOT NULL, k TEXT NOT NULL UNIQUE, nm TEXT, at INTEGER NOT NULL, by TEXT, PRIMARY KEY (t, cid)) WITHOUT ROWID"),
   ]));
   schemaReady = true;
@@ -93,6 +96,25 @@ export const barred = doc => { const m = doc && doc.fields && doc.fields.perms &
 const roles = new Map(), logins = new Map();
 const ROLE_KEEP = 6 * 3600e3, LOGIN_TTL = 5 * 60e3;
 const remember = (m, k, v) => { if (m.size > 2000) m.clear(); m.set(k, v); };
+// A stopped worker must not go on saving for the rest of ROLE_TTL: the owner's app says so (POST /acc/roles, src/gate.js)
+// as soon as it changed someone, and any role remembered from before that moment is asked again. Each worker copy looks at
+// the book's mark in D1 at most every EPOCH_TTL, which costs Firestore nothing. No mark, or D1 not answering: ROLE_TTL alone.
+const epochs = new Map();
+const EPOCH_TTL = 10e3, EPOCH_MARGIN = 2e3; // the margin covers clocks that differ between worker copies
+export const isStale = (seenAt, bumpedAt) => bumpedAt > 0 && seenAt <= bumpedAt + EPOCH_MARGIN;
+async function rolesBumped(env, tenant) {
+  const e = epochs.get(tenant), now = Date.now();
+  if (e && now - e.at < EPOCH_TTL) return e.v;
+  let v = e ? e.v : 0;
+  try { v = Number(await env.DB.prepare("SELECT at FROM role_epoch WHERE t = ?").bind(tenant).first("at")) || 0; } catch (x) {}
+  remember(epochs, tenant, { at: now, v });
+  return v;
+}
+export async function bumpRoles(env, tenant) {
+  const at = Date.now();
+  await retry(() => env.DB.batch([ROLE_TABLE(env), env.DB.prepare("INSERT INTO role_epoch (t, at) VALUES (?, ?) ON CONFLICT(t) DO UPDATE SET at = MAX(at, excluded.at)").bind(tenant, at)]));
+  epochs.set(tenant, { at, v: at });
+}
 export async function access(request, env, tenant) {
   // A browser can't set headers on a WebSocket, so the live link sends the login as its second protocol.
   const proto = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map(x => x.trim());
@@ -109,7 +131,8 @@ export async function access(request, env, tenant) {
     user = { at: now, uid: u.localId, email: u.email };
     remember(logins, token, user);
   }
-  const uid = user.uid, key = tenant + "|" + uid, hit = roles.get(key);
+  const uid = user.uid, key = tenant + "|" + uid, last = roles.get(key);
+  const hit = last && !isStale(last.at, await rolesBumped(env, tenant)) ? last : null;
   if (hit && now - hit.at < ROLE_TTL) return hit.a;
   const docs = `${env.FIRESTORE_URL || "https://firestore.googleapis.com"}/v1/projects/${env.FIREBASE_PROJECT}/databases/(default)/documents`;
   let down = false;

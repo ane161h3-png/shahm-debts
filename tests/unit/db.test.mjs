@@ -137,3 +137,11 @@ test("full pull pages are shared after saves; a record saved again still arrives
     assert.equal(second.get("c5").v, 2, "the newer value arrives on the last page and wins");
   } finally { globalThis.fetch = real; }
 });
+
+test("a role remembered before the owner changed someone is asked again", async () => {
+  const { isStale } = await import("../../worker/src/db.js");
+  assert.equal(isStale(1000, 0), false);          // no change ever
+  assert.equal(isStale(5000, 10000), true);       // remembered before the change
+  assert.equal(isStale(11000, 10000), true);      // within the clocks' margin
+  assert.equal(isStale(13000, 10000), false);     // asked after it
+});

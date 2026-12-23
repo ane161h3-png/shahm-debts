@@ -99,6 +99,38 @@ ok(sm.fields&&sm.fields.lockCodeSet&&sm.fields.lockCodeSet.booleanValue===true&&
 const adm=await idt("signInWithPassword","admin@shahm-debts.app","123456");
 const chk=await (await fetch(`${W}/lock/check?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adm.idToken},body:JSON.stringify({code:"4321"})})).json();
 ok(chk.ok===true,"and the same code opens through the server");
+
+console.log("The server's gate account");
+const raw=(p,o={})=>fetch(`${DOCS}/${p}`,o),gateDoc=async()=>(await raw("settings/gate",{headers:{Authorization:"Bearer owner"}})).json();
+for(let i=0;i<20&&!(await gateDoc()).fields;i++)await new Promise(r=>setTimeout(r,500));
+const gu=(await gateDoc()).fields;ok(gu&&gu.uid.stringValue,"the owner's app had it made by itself");
+const acc=async(p,tok,b)=>{const r=await fetch(W+"/acc/"+p,{method:"POST",headers:{"Content-Type":"application/json","CF-Connecting-IP":ip(),...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify(b||{})});return {s:r.status,j:await r.json().catch(()=>({}))}};
+ok((await acc("gate",out.idToken)).s===403,"a stranger can't make one");
+ok((await acc("gate",adm.idToken)).s===200&&(await gateDoc()).fields.uid.stringValue===gu.uid.stringValue,"asking again keeps the same one");
+const PM="0778"+suf+"6",mm="moved"+suf+"@example.com",mu=await idt("signUp",mm,"moved-pass-1");
+await god("logins/"+PM,{email:mm,uid:mu.localId,at:Date.now()});
+ok((await raw("logins/"+PM)).status===403,"nobody reads the e-mail behind a number");
+ok((await raw("logins/"+PM,{headers:{Authorization:"Bearer "+mu.idToken}})).status===200,"its own account does");
+let al=await acc("login","",{phone:PM,pw:"wrong-pass"});ok(al.s===200&&!al.j.email,"a wrong password learns nothing");
+al=await acc("login","",{phone:"07790000001",pw:"wrong-pass"});ok(al.s===200&&!al.j.email,"a number nobody moved answers the same");
+al=await acc("login","",{phone:"+964 "+PM.slice(1),pw:"moved-pass-1"});ok(al.s===200&&al.j.email===mm,"the right password gets the login");
+// A trial shop straight through the public key, as an attacker would, without the server's limits.
+const ge="fake"+suf+"@pos.shahm-debts.app",gf=await idt("signUp",ge,"12345678"),fid=gf.localId,enc=v=>typeof v==="boolean"?{booleanValue:v}:val(v),fl=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,enc(v)])),base="projects/shahm-demo/databases/(default)/documents/";
+const fake=await fetch(`${DOCS}:commit`,{method:"POST",headers:{Authorization:"Bearer "+gf.idToken,"Content-Type":"application/json"},body:JSON.stringify({writes:[
+  {update:{name:base+"shops/"+fid,fields:fl({id:fid,owner:fid,kind:"pos",name:"وهمي",ownerName:"وهمي",phone:"07700000000",username:"fk",status:"active",trial:true,until:Date.now()+13*864e5,pos:true,book:false,createdAt:Date.now()})}},
+  {update:{name:base+`shops/${fid}/posStaff/${fid}`,fields:{...fl({id:fid,name:"وهمي",username:"fk",role:"owner",status:"active",createdAt:Date.now(),by:""}),perms:{mapValue:{fields:{}}}}}}]})});
+ok(fake.status===403,"a trial shop can't be opened around the sign-up");
+r=await post("/pos/signup",{shop:"محل بعد البوابة "+suf,name:"سعد",phone:"0774"+suf+"33",username:"gg"+suf,pin:"8642"});ok(r.s===200,"and the sign-up itself still opens one");
+
+console.log("A stopped worker");
+const pull=async()=>(await fetch(`${W}/db/pull?tenant=${S}&since=0`,{headers:{Authorization:"Bearer "+ed.idToken}})).status;
+ok(await pull()===200,"an active worker reads the book");
+await god(`shops/${S}/users/${ed.localId}`,{id:ed.localId,name:"سامي",username:"sami",role:"editor",status:"disabled",createdAt:now});
+ok(await pull()===200,"stopped, but the server still remembers the role");
+ok((await acc("roles?tenant="+S,ed.idToken)).s===403,"the worker can't touch the memory");
+ok((await acc("roles?tenant="+S,own.idToken)).s===200&&await pull()===403,"the owner's app tells the server: refused at once");
+await god(`shops/${S}/users/${ed.localId}`,{id:ed.localId,name:"سامي",username:"sami",role:"editor",status:"active",createdAt:now});
+await acc("roles?tenant="+S,adm.idToken);ok(await pull()===200,"the app's owner can say so too (a shop stopped or opened)");
 await br.close();
 
 console.log(bad?`${bad} FAILED`:"all good");process.exit(bad?1:0);

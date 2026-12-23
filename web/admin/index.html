@@ -282,13 +282,21 @@ function gate(msg,bad){
     b.disabled=true;er.textContent="";
     try{await signInAny(id,pw)}catch(x){er.textContent=/invalid-credential|user-not-found|wrong-password|invalid-login|invalid-email/.test(x&&x.code||"")?"اسم المستخدم أو كلمة المرور غلط.":x&&x.code==="auth/too-many-requests"?"محاولات كثيرة. انتظر شوية وحاول.":"تعذّر الدخول. تحقق من الإنترنت.";b.disabled=false}});
 }
-async function aliasOf(id){try{const s=await db.doc("logins/"+id).get();return s.exists&&s.data().email||""}catch(e){return ""}}
+// The login e-mail a moved number leads to. The server (worker /acc/login) tells it only to whoever types that account's
+// password; reading logins/{number} directly works only until the server's gate account is made (firestore.rules).
+// null = the server asked to slow down.
+async function aliasOf(id,pw){
+  if(window.AI_URL){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+    try{const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/acc/login",{method:"POST",signal:c.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:id,pw})});
+      if(r.ok)return (await r.json()).email||"";if(r.status===429)return null}catch(e){}finally{clearTimeout(t)}}
+  try{const s=await db.doc("logins/"+id).get();return s.exists&&s.data().email||""}catch(e){return ""}
+}
 async function signInAny(id,pw){
   if(id.includes("@"))return auth.signInWithEmailAndPassword(id,pw);
   if(looksPhone(id))id=phoneId(id);
-  const moved=/^\d{10,15}$/.test(id)?await aliasOf(id):"";
+  const moved=/^\d{10,15}$/.test(id)?await aliasOf(id,pw):"";
   if(moved){try{return await auth.signInWithEmailAndPassword(moved,pw)}catch(e){if(!/invalid-credential|user-not-found|wrong-password|invalid-login/.test(e.code||""))throw e}}
-  return auth.signInWithEmailAndPassword(id+"@"+DOMAIN,pw);
+  try{return await auth.signInWithEmailAndPassword(id+"@"+DOMAIN,pw)}catch(e){throw moved===null&&/invalid-credential|user-not-found|wrong-password|invalid-login/.test(e.code||"")?Object.assign(new Error("slow down"),{code:"auth/too-many-requests"}):e}
 }
 /* Who may open the panel (isAdmin in firestore.rules): the panel's own account (settings/owner.admin) once the owner made
    one in the debt book (Settings > لوحة المالك); until then the owner (settings/owner.uid, or the original admin@ login).
@@ -436,7 +444,12 @@ function openChat(id){
   const x=S.shops.get(id)||{},t=S.threads.get(id);openChatId=id;
   ShahmSupport.open(id,{title:x.name||(t&&t.name)||"محل",sub:x.ownerName||"",onThread:th=>{S.threads.set(id,th);render()},onClose:()=>{openChatId=null;if(location.hash)history.replaceState(null,"",location.pathname)}});
 }
-function setShop(id,patch,done,detail){db.doc("shops/"+id).update(patch).then(()=>{if(done)toast(done);if(detail)log(detail)},writeFail)}
+// A shop stopped or reopened counts on the server within seconds instead of minutes (worker /acc/roles).
+async function rolesChanged(id){
+  if(!window.AI_URL||!auth.currentUser)return;
+  try{await fetch(window.AI_URL.replace(/\/$/,"")+"/acc/roles?tenant="+encodeURIComponent(id),{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken()}})}catch(e){console.warn("roles",e&&e.message)}
+}
+function setShop(id,patch,done,detail){db.doc("shops/"+id).update(patch).then(()=>{rolesChanged(id);if(done)toast(done);if(detail)log(detail)},writeFail)}
 function act(a,id){
   const x=S.shops.get(id);if(!x)return;
   if(a==="chat")return openChat(id);

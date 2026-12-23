@@ -12,6 +12,7 @@ import { handleStatement } from "./statement.js";
 import { handleSupport } from "./support.js";
 import { handleReset } from "./reset.js";
 import { handleLock } from "./lock.js";
+import { handleGate } from "./gate.js";
 import { handleHealth, selfCheck } from "./health.js";
 import { originOk } from "./origin.js";
 import { log } from "./log.js";
@@ -467,6 +468,10 @@ export default {
     }
     if (new URL(request.url).pathname === "/lock" || new URL(request.url).pathname.startsWith("/lock/")) {
       try { return await handleLock(request, env, json, cors); }
+      catch (e) { log("error", "route.failed", { path: new URL(request.url).pathname, err: e }); return json({ error: "تعذّر الاتصال بالسيرفر. حاول مرة ثانية." }, 502, cors); }
+    }
+    if (new URL(request.url).pathname.startsWith("/acc/")) {
+      try { return await handleGate(request, env, json, cors); }
       catch (e) { log("error", "route.failed", { path: new URL(request.url).pathname, err: e }); return json({ error: "تعذّر الاتصال بالسيرفر. حاول مرة ثانية." }, 502, cors); }
     }
     if (new URL(request.url).pathname === "/st") {

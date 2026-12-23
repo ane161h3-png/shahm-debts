@@ -114,3 +114,21 @@ test("ownerAccess off keeps the debt book's owner out of the cashier, and they c
   await assertSucceeds(setDoc(doc(as("own"), "settings/pos"), { ownerAccess: true }, { merge: true }));
   await assertSucceeds(getDoc(doc(as("own"), "products/p1")));
 });
+
+// The server's gate account (settings/gate, worker/src/gate.js): once it exists only it opens cashier-only shops.
+const gate = () => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), "settings/gate"), { uid: "gate", at: NOW }));
+test("with the gate account, only it opens a trial shop, within the same limits", async () => {
+  await gate();
+  await assertFails(signup(pos("n5"), "n5"));
+  await assertFails(signup(as("n5"), "n5"));
+  const g = as("gate");
+  await assertFails(signup(g, "n5", { until: NOW + 40 * DAY }));
+  await assertFails(signup(g, "n5", { status: "pending" }));
+  await assertFails(signup(g, "n5", {}, { role: "staff" }));
+  await assertSucceeds(signup(g, "n5"));
+  // The shop's manager then works in it as before; the gate account has no other business there.
+  await assertSucceeds(setDoc(doc(pos("n5"), "shops/n5/products/p1"), { id: "p1", name: "شاي", price: 500 }));
+  await assertFails(getDoc(doc(g, "shops/n5/products/p1")));
+  await assertFails(updateDoc(doc(g, "shops/n5"), { until: NOW + 90 * DAY }));
+  await assertFails(setDoc(doc(g, "shops/old/posStaff/x"), ownerProf("x")));
+});
