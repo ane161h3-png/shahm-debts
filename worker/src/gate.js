@@ -4,12 +4,15 @@
 //                             e-mail a phone number (logins/{number}) leads to, and open cashier-only shops (/pos/signup).
 //                             The owner's app calls it by itself; calling again only checks it still works.
 //   POST /acc/login           { phone, pw } → { email } only when the password is that account's, otherwise {}.
+//   POST /acc/forgot          { phone } → { mail } the e-mail with most of it hidden, after having Firebase send it the
+//                             reset link; {} when the number leads to no real e-mail.
 //   POST /acc/roles?tenant=X  the book's owner (or the owner's panel): someone's permissions changed, so every remembered
 //                             role in that book is asked again within seconds (see rolesBumped in src/db.js).
 // Until settings/gate exists the rules behave as before, so the app, the server and the rules can go out in any order.
 import { access, bumpRoles, retry, validTenant } from "./db.js";
-import { signUp, signIn, fsGet, fsCommit, setW, sealPw, openPw, randomKey } from "./pos.js";
+import { idt, signUp, signIn, fsGet, fsCommit, setW, sealPw, openPw, randomKey } from "./pos.js";
 import { phoneId } from "./reset.js";
+import { originOk } from "./origin.js";
 import { log } from "./log.js";
 
 let ready = false;
@@ -32,6 +35,7 @@ export async function gateToken(env) {
 }
 
 const bearer = request => (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+export const hideMail = m => m.replace(/^(.{2}).*(@.*)$/, "$1•••$2");
 const slow = async (env, key) => !!env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key })).success;
 // The owner's panel account, or the owner while the panel has none (as isAdmin in firestore.rules).
 async function isPanel(env, token, uid) {
@@ -41,7 +45,7 @@ async function isPanel(env, token, uid) {
 
 export async function handleGate(request, env, json, cors) {
   const url = new URL(request.url), what = url.pathname.slice("/acc/".length);
-  if (request.method !== "POST" || !["gate", "login", "roles"].includes(what)) return json({ error: "Not found" }, 404, cors);
+  if (request.method !== "POST" || !["gate", "login", "forgot", "roles"].includes(what)) return json({ error: "Not found" }, 404, cors);
 
   if (what === "login") {
     if (await slow(env, "al:" + (request.headers.get("CF-Connecting-IP") || "x"))) return json({ error: "محاولات كثيرة. انتظر دقيقة." }, 429, cors);
@@ -57,6 +61,25 @@ export async function handleGate(request, env, json, cors) {
       return json({}, 200, cors);
     }
     return json({ email: l.email }, 200, cors);
+  }
+
+  if (what === "forgot") {
+    const b = await request.json().catch(() => null), phone = phoneId(b && b.phone);
+    // Per address and per number, so nobody's mailbox is flooded from many addresses.
+    for (const key of ["fg:" + (request.headers.get("CF-Connecting-IP") || "x"), "fg:" + phone])
+      if (env.RESET_LIMIT && !(await env.RESET_LIMIT.limit({ key })).success) return json({ error: "طلبات كثيرة. انتظر دقيقة وحاول." }, 429, cors);
+    if (!phone) return json({}, 200, cors);
+    const g = await gateToken(env), l = await fsGet(env, g && g.token, "logins/" + phone), mail = l && typeof l.email === "string" ? l.email : "";
+    if (!mail || mail.endsWith("@shahm-debts.app")) return json({}, 200, cors);
+    // The link comes back to the app that asked (its address is one of ours: src/origin.js).
+    const origin = request.headers.get("Origin");
+    try { await idt(env, "sendOobCode", { requestType: "PASSWORD_RESET", email: mail, ...(origin && originOk(origin, env) ? { continueUrl: origin + "/" } : {}) }, { "X-Firebase-Locale": "ar" }); }
+    catch (e) {
+      if (/EMAIL_NOT_FOUND/.test(e.message)) return json({}, 200, cors);
+      if (/EXCEED|TOO_MANY/.test(e.message)) return json({ error: "طلبات كثيرة. انتظر شوية وحاول." }, 429, cors);
+      throw e;
+    }
+    return json({ mail: hideMail(mail) }, 200, cors);
   }
 
   const tenant = what === "gate" ? "main" : url.searchParams.get("tenant") || "main";

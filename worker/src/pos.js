@@ -111,8 +111,8 @@ const docsUrl = env => `${env.FIRESTORE_URL || "https://firestore.googleapis.com
 
 class PosError extends Error { constructor(msg, status = 400, extra) { super(msg); this.status = status; this.extra = extra; } }
 
-async function idt(env, op, body) {
-  const r = await fetch(`${authUrl(env)}/v1/accounts:${op}?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export async function idt(env, op, body, headers = {}) {
+  const r = await fetch(`${authUrl(env)}/v1/accounts:${op}?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const m = (j.error && j.error.message) || String(r.status); if (r.status >= 500 || r.status === 429) throw new PosError("الخادم مشغول، حاول بعد شوية.", 503); throw new PosError("auth:" + m, 400); }
   return j;

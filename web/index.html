@@ -2045,8 +2045,16 @@ async function resetMailOf(id){
   if(id.includes("@"))return id;
   if(looksPhone(id))id=phoneId(id);
   const m=loginMap()[id];if(m&&!isFakeEmail(m))return m;
-  if(/^\d{10,15}$/.test(id)){const a=await aliasOf(id);if(a&&!isFakeEmail(a))return a}
+  if(/^\d{10,15}$/.test(id))try{const s=await db.doc("logins/"+id).get(),a=s.exists&&s.data().email||"";if(!isFakeEmail(a))return a}catch(e){}
   return "";
+}
+// A number's e-mail is known only to the server (worker /acc/forgot): it has the link sent and says where, mostly hidden.
+// "" = this number leads to no e-mail; null = no answer, so the app looks itself as before (resetMailOf).
+async function forgotByPhone(v){
+  if(!window.AI_URL||!looksPhone(v))return null;
+  let r;try{r=await fetch(window.AI_URL.replace(/\/$/,"")+"/acc/forgot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:phoneId(v)})})}catch(e){return null}
+  if(r.status===429)throw Object.assign(new Error("slow down"),{code:"auth/too-many-requests"});
+  return r.ok?(await r.json().catch(()=>({}))).mail||"":null;
 }
 /* Forgot the password, two ways: a 6-digit code to the account's phone number on WhatsApp (worker /reset, for accounts that
    sign in with their number), or Firebase's link to the e-mail linked to the account. */
@@ -2088,10 +2096,10 @@ function showForgot(prefill){
       btn.disabled=true;btn.textContent="جارِ الإرسال…";
       const done=()=>{btn.disabled=false;btn.innerHTML=label};
       try{
-        const m=await resetMailOf(v);
+        const sent=loginMap()[phoneId(v)]?null:await forgotByPhone(v),m=sent===null?await resetMailOf(v):sent;
         if(!m||isFakeEmail(m)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){err.textContent=cb.hidden?"هذا الحساب ما مربوط بإيميل، أو الرقم غلط. اكتب الإيميل نفسه إذا تعرفه، أو اطلب من صاحب المحل أو المدير.":"هذا الحساب ما مربوط بإيميل. اضغط «دز رمز على رقمي» بدالها.";done();return}
-        auth.languageCode="ar";await auth.sendPasswordResetEmail(m,{url:location.origin+location.pathname});
-        const hid=v.includes("@")?m:m.replace(/^(.{2}).*(@.*)$/,"$1•••$2");
+        if(!sent){auth.languageCode="ar";await auth.sendPasswordResetEmail(m,{url:location.origin+location.pathname})}
+        const hid=sent||v.includes("@")?m:m.replace(/^(.{2}).*(@.*)$/,"$1•••$2");
         showLogin(`إذا الحساب موجود، وصلك رابط تحقق على ${hid}. افتحه واكتب كلمة مرور جديدة. شوف البريد المزعج (Spam) هم.`,"info");
       }catch(x){err.textContent=x&&x.code==="auth/user-not-found"?"هذا الإيميل مو مربوط بأي حساب.":x&&x.code==="auth/too-many-requests"?"طلبات كثيرة. انتظر شوية وحاول.":authMsg(x);done()}
     });
@@ -2195,7 +2203,7 @@ function showRegister(){
       const shop=MULTI?{shop:$("#rShop").value.trim(),phone}:null;
       if(shop&&!shop.shop){err.textContent="اكتب اسم المحل.";return}
       const label=btn.textContent;btn.disabled=true;btn.textContent="جارِ الإنشاء…";
-      if(await aliasOf(phone)){err.textContent="هذا الرقم مسجّل من قبل. ادخل بيه من «تسجيل الدخول».";btn.disabled=false;btn.textContent=label;return}
+      if(await loginTaken(phone).catch(()=>false)){err.textContent="هذا الرقم مسجّل من قبل. ادخل بيه من «تسجيل الدخول».";btn.disabled=false;btn.textContent=label;return}
       REG={name:r.name,username:r.username,shop,phone,mail};
       // The phone number is the login's unique name (phone@domain), so one number makes one account. A real e-mail, when
       // given, becomes the login once the person opens the link Firebase mails them, and from then on «نسيت كلمة المرور؟» works.

@@ -114,6 +114,9 @@ ok((await raw("logins/"+PM,{headers:{Authorization:"Bearer "+mu.idToken}})).stat
 let al=await acc("login","",{phone:PM,pw:"wrong-pass"});ok(al.s===200&&!al.j.email,"a wrong password learns nothing");
 al=await acc("login","",{phone:"07790000001",pw:"wrong-pass"});ok(al.s===200&&!al.j.email,"a number nobody moved answers the same");
 al=await acc("login","",{phone:"+964 "+PM.slice(1),pw:"moved-pass-1"});ok(al.s===200&&al.j.email===mm,"the right password gets the login");
+r=await post("/acc/forgot",{phone:PM});ok(r.s===200&&r.j.mail==="mo•••@example.com","forgot by number: the link is sent, the e-mail mostly hidden");
+const oobs=(await (await fetch(`${A}/emulator/v1/projects/shahm-demo/oobCodes`)).json()).oobCodes.filter(x=>x.email===mm&&x.requestType==="PASSWORD_RESET");ok(oobs.length===1,"one reset link went to it");
+r=await post("/acc/forgot",{phone:"07790000001"});ok(r.s===200&&!r.j.mail,"a number with no e-mail: none sent");
 // A trial shop straight through the public key, as an attacker would, without the server's limits.
 const ge="fake"+suf+"@pos.shahm-debts.app",gf=await idt("signUp",ge,"12345678"),fid=gf.localId,enc=v=>typeof v==="boolean"?{booleanValue:v}:val(v),fl=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,enc(v)])),base="projects/shahm-demo/databases/(default)/documents/";
 const fake=await fetch(`${DOCS}:commit`,{method:"POST",headers:{Authorization:"Bearer "+gf.idToken,"Content-Type":"application/json"},body:JSON.stringify({writes:[
