@@ -62,5 +62,21 @@ ok(num(pr.price)===1700&&!("cost" in pr)&&num(pc.cost)===1000,"worker's item edi
 await boss.waitForTimeout(2500);
 const scw=await get("saleCosts/sw1");
 ok(scw&&num(scw.c.arrayValue.values[0])===1000,"manager's device wrote the worker's sale costs (today's 1000, not the 900 the worker sent)");
+
+// A worker's sale under the item's price (never possible from the selling screen) is shown to the manager; one at a price the
+// item had when it was sold is not.
+const low={...sale("sl1",wid),no:"77",by:"كريم",subtotal:2000,total:2000,cash:2000};low.items=[{...low.items[0],price:1000,total:2000}];
+await w.evaluate(s=>window.firebase.app("pos").firestore().collection("sales").doc(s.id).set(s),low);
+await boss.waitForTimeout(1500);
+await boss.evaluate(()=>{const x=document.querySelector('[data-go="sales"]');x&&x.click()});await boss.waitForTimeout(1500);
+const lt=await boss.evaluate(()=>{const x=document.querySelector("#lowBtn");return x?x.textContent:""});
+ok(/^\s*1 مادة انباعت بأقل من سعرها \(ناقص 1,000/.test(lt),"the manager's sales page points at the one line sold too cheap: "+lt);
+await boss.screenshot({path:"poscost-low.png"});
+await boss.evaluate(()=>{const x=document.querySelector("#lowBtn");x&&x.click()});await boss.waitForTimeout(500);
+const li=await boss.evaluate(()=>[...document.querySelectorAll("#modalRoot [data-sale]")].map(x=>x.dataset.sale));
+ok(li.length===1&&li[0]==="sl1","its list opens that invoice only");
+await boss.screenshot({path:"poscost-low2.png"});
+await boss.click('#modalRoot [data-sale="sl1"]');await boss.waitForTimeout(700);
+ok(/انباعت بأقل من سعرها بـ 1,000/.test(await boss.textContent("#modalRoot")),"the invoice says which item and by how much");
 await b.close();
 console.log(bad?`${bad} failed`:"all passed");process.exit(bad?1:0);

@@ -7,6 +7,7 @@
 // The new password is set with the Firebase Admin API, which needs the FIREBASE_SA secret (a service account key JSON).
 //   GET  /reset          → { on, auto }   is it set up, and does the code go out by itself
 //   POST /reset/start    { phone }                 → { ok, auto }   (the same answer whether the number has an account or not)
+//                                                   a number with no account is counted and answered the same way at every step
 //   POST /reset/finish   { phone, code, pw }       → { ok }         sets the new password; the app then signs in with it
 // Codes: 6 digits, kept only as an HMAC, 5 wrong tries end a code, at most 3 codes per number an hour.
 import { log } from "./log.js";
@@ -130,7 +131,7 @@ async function shopName(env, t, uid) {
   return (f.name && f.name.stringValue || "").slice(0, 60);
 }
 
-export async function handleReset(request, env, json, cors) {
+export async function handleReset(request, env, json, cors, ctx) {
   const path = new URL(request.url).pathname;
   const on = configured(env) && !!env.DB;
   if (path === "/reset" && request.method === "GET") return json({ on, auto: autoWa(env) }, 200, cors);
@@ -147,25 +148,29 @@ export async function handleReset(request, env, json, cors) {
 
   if (path === "/reset/start") {
     const auto = autoWa(env);
-    const answer = json({ ok: true, auto }, 200, cors); // the same whether the number has an account or not
     if (row && row.win > now - 3600e3 && row.n >= MAX_PER_HOUR) return json({ error: "طلبت رموز كثيرة لهذا الرقم. انتظر ساعة وحاول، أو تواصل ويانا." }, 429, cors);
     const t = await adminToken(env);
     if (!t) return json({ error: "تعذّر الاتصال بحسابات Firebase. حاول بعد شوية." }, 502, cors);
     const u = await accountOf(env, t, phone);
-    if (!u) { log("info", "reset.start.none", {}); return answer; }
+    // No account: a code nobody knows is still kept (uid ""), so the hourly limit and the wrong-code answers below don't
+    // tell a stranger which numbers have accounts. Old rows are dropped as new ones come.
     const code = newCode();
     const fresh = !row || row.win <= now - 3600e3;
-    let sent = auto && await sendWa(env, phone, code);
+    let sent = auto && (!u || await sendWa(env, phone, code));
     const ttl = sent ? CODE_TTL_AUTO : CODE_TTL_MANUAL;
     await env.DB.prepare("INSERT INTO reset_codes (p, uid, h, exp, tries, n, win) VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6) ON CONFLICT(p) DO UPDATE SET uid = ?2, h = ?3, exp = ?4, tries = 0, n = ?5, win = ?6")
-      .bind(phone, u.localId, await hmac(env, phone + ":" + code), now + ttl, fresh ? 1 : row.n + 1, fresh ? now : row.win).run();
-    if (!sent) {
+      .bind(phone, u ? u.localId : "", await hmac(env, phone + ":" + code), now + ttl, fresh ? 1 : row.n + 1, fresh ? now : row.win).run();
+    const later = p => (ctx && ctx.waitUntil ? ctx.waitUntil(p) : p);
+    later(env.DB.prepare("DELETE FROM reset_codes WHERE exp < ? AND win < ?").bind(now - 86400e3, now - 86400e3).run().catch(() => {}));
+    if (!u) { log("info", "reset.start.none", {}); return json({ ok: true, auto }, 200, cors); }
+    // After the answer, so its time doesn't differ either.
+    if (!sent) later((async () => {
       const m = manualText(phone, code, await shopName(env, t, u.localId));
-      sent = await telegram(env, m.text, { text: "📲 إرسال الرمز على واتساب", url: m.url });
-    }
-    log("info", "reset.start", { uid: u.localId, auto: !!(auto && sent) });
+      await telegram(env, m.text, { text: "📲 إرسال الرمز على واتساب", url: m.url });
+    })());
+    log("info", "reset.start", { uid: u.localId, auto: !!sent });
     // Browser tests on the local emulators read the code back (RESET_ECHO); never on a live address (local() is false there).
-    return json({ ok: true, auto: auto && sent, ...(local(env) && env.RESET_ECHO === "1" ? { code } : {}) }, 200, cors);
+    return json({ ok: true, auto: !!sent, ...(local(env) && env.RESET_ECHO === "1" ? { code } : {}) }, 200, cors);
   }
 
   // finish
@@ -178,7 +183,7 @@ export async function handleReset(request, env, json, cors) {
   // limit together; the code checked is the one the count was taken on.
   const cur = await env.DB.prepare("UPDATE reset_codes SET tries = tries + 1 WHERE p = ? AND tries < ? AND exp >= ? RETURNING tries, h, uid").bind(phone, MAX_TRIES, now).first();
   if (!cur) return gone();
-  if (code.length !== 6 || !same(await hmac(env, phone + ":" + code), cur.h)) {
+  if (code.length !== 6 || !cur.uid || !same(await hmac(env, phone + ":" + code), cur.h)) {
     const left = MAX_TRIES - cur.tries;
     log("info", "reset.wrong", { left });
     return json(left > 0 ? { error: `الرمز غلط. باقي ${left} ${left === 1 ? "محاولة" : "محاولات"}.` } : { error: "الرمز غلط وانتهت المحاولات. اطلب رمز جديد.", expired: true }, 400, cors);

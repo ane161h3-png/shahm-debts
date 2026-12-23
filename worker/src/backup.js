@@ -1,13 +1,17 @@
 // Daily cloud copies of each shop's book, kept in Workers KV (binding BK), so a shop can get back what was deleted.
 // The data comes from the shop's own device (its local copy, already in sync), so it costs no Firestore reads.
-//   POST /backup?tenant=X&c=&t=&by=  body: the app's backup file, gzipped by the device. Any signed-in member of that
-//                                book: stores the day's copy once (the first upload of a Baghdad day wins, so a delete
-//                                later that day can't replace the good copy) and the month's first copy, kept with no end.
+//   POST /backup?tenant=X&c=&t=&by=  body: the app's backup file, gzipped by the device. The book's
+//                                owner or an editor: stores the day's copy once (the first upload of a Baghdad day wins,
+//                                so a delete later that day can't replace the good copy) and the month's first copy, kept
+//                                with no end. A worker's copy is kept beside the owner's (key ending ":w"), never instead
+//                                of it, so a bad or forged copy from a worker's device can't take the owner's place.
 //   GET  /backup?tenant=X        the book's owner only: the list of copies (date, counts).
 //   GET  /backup?tenant=X&key=K  the book's owner only: one copy, gzipped (the app opens it).
 // tenant is a shop's id (its owner's uid) or "main" for the root book. Copies are sealed with AES-GCM under BK_SECRET
 // (made once by .github/workflows/ai-worker.yml; never regenerate it, or older copies can't be opened). The device does
 // the gzip and the worker never parses the data, so a big book stays within the free plan's few milliseconds of CPU.
+
+import { access } from "./db.js";
 
 const DAY_TTL = 32 * 86400; // daily copies: about a month
 const BAGHDAD = 3 * 3600e3;
@@ -27,7 +31,7 @@ async function open(env, buf) {
 
 const validTenant = t => typeof t === "string" && (t === "main" || /^[A-Za-z0-9]{10,40}$/.test(t));
 
-// Who is asking, from their Firebase ID token; and can they read this book (member) / are they its owner.
+// Who is asking, from their Firebase ID token; and are they this book's owner.
 async function who(request, env, tenant) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return { error: "سجّل دخولك أولاً.", status: 401 };
@@ -44,9 +48,7 @@ async function who(request, env, tenant) {
     const uid = od && od.fields && od.fields.uid && od.fields.uid.stringValue;
     owner = uid ? uid === user.localId : o.status === 404 && user.email === env.OWNER_EMAIL;
   } else owner = user.localId === tenant;
-  // A member is whoever the rules let read the book's settings (an active member of an open shop, or of the root book).
-  const s = await get(tenant === "main" ? "settings/main" : `shops/${tenant}/settings/main`);
-  return { user, owner, member: owner || s.ok || s.status === 404 };
+  return { user, owner };
 }
 
 const dayOf = ms => new Date(ms + BAGHDAD).toISOString().slice(0, 10);
@@ -79,11 +81,15 @@ export async function handleBackup(request, env, json, cors) {
   if (!validTenant(tenant)) return json({ error: "طلب غير صحيح." }, 400, cors);
   const w = await who(request, env, tenant);
   if (w.error) return json({ error: w.error }, w.status, cors);
-  if (!w.member) return json({ error: "ما عندك صلاحية على هذا الدفتر." }, 403, cors);
+  if (!w.owner) {
+    const a = await access(request, env, tenant);
+    if (a.error) return json({ error: a.error }, a.status, cors);
+    if (a.role !== "editor") return json({ error: "ما عندك صلاحية على هذا الدفتر." }, 403, cors);
+  }
   if (env.BK_LIMIT && !(await env.BK_LIMIT.limit({ key: w.user.localId })).success) return json({ error: "انتظر شوية." }, 429, cors);
   const now = Date.now(), day = dayOf(now), month = day.slice(0, 7);
-  const meta = { at: now, day, c: num("c"), t: num("t"), by: String(url.searchParams.get("by") || "").slice(0, 40) };
-  const dayKey = `bk:${tenant}:d:${day}`, monthKey = `bk:${tenant}:m:${month}`;
+  const meta = { at: now, day, c: num("c"), t: num("t"), by: String(url.searchParams.get("by") || "").slice(0, 40), ...(w.owner ? {} : { w: 1 }) };
+  const side = w.owner ? "" : ":w", dayKey = `bk:${tenant}:d:${day}${side}`, monthKey = `bk:${tenant}:m:${month}${side}`;
   const [hasDay, hasMonth] = await Promise.all([env.BK.get(dayKey, "stream").then(s => { if (s) s.cancel(); return !!s; }), env.BK.get(monthKey, "stream").then(s => { if (s) s.cancel(); return !!s; })]);
   if (hasDay && hasMonth) return json({ ok: true, kept: true, day }, 200, cors);
   const body = new Uint8Array(await request.arrayBuffer());

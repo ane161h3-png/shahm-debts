@@ -1205,15 +1205,24 @@ const rememberLogin=(user,email)=>{try{const m=loginMap();if(email&&!isFakeEmail
 const badLogin=e=>/invalid-credential|user-not-found|wrong-password|invalid-login|invalid-email/.test((e&&e.code)||"");
 // A shop that signed up with its phone number logs in with it, typed any way (same as phoneId in ../index.html).
 const phoneId=v=>{let d=String(v).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(/^964\d{10}$/.test(d))d="0"+d.slice(3);if(/^7\d{9}$/.test(d))d="0"+d;return d};
+// The login e-mail a moved number leads to. The server (worker /acc/login) tells it only to whoever types that account's
+// password; reading logins/{number} directly works only until the server's gate account is made (firestore.rules).
+// null = the server asked to slow down.
+async function aliasOf(id,pw){
+  if(window.AI_URL){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+    try{const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/acc/login",{method:"POST",signal:c.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:id,pw})});
+      if(r.ok)return (await r.json()).email||"";if(r.status===429)return null}catch(e){}finally{clearTimeout(t)}}
+  try{const s=await db.doc("logins/"+id).get();return s.exists&&s.data().email||""}catch(e){return ""}
+}
 async function signInAny(id,pw){
   if(id.includes("@"))return auth.signInWithEmailAndPassword(id,pw);
   if(/^[+\d\s()\-٠-٩]+$/.test(id.trim())&&id.replace(/[^\d٠-٩]/g,"").length>=10)id=phoneId(id);
   const mapped=loginMap()[id];
   if(mapped){try{return await auth.signInWithEmailAndPassword(mapped,pw)}catch(e){if(!badLogin(e))throw e}}
   // A number moved to an account in the debt book (Settings > حسابي): logins/{number} points at that account's login.
-  let moved="";if(/^\d{10,15}$/.test(id))try{const s=await db.doc("logins/"+id).get();moved=s.exists&&s.data().email||""}catch(e){}
+  const moved=/^\d{10,15}$/.test(id)?await aliasOf(id,pw):"";
   if(moved&&moved!==emailOf(id)){try{return await auth.signInWithEmailAndPassword(moved,pw)}catch(e){if(!badLogin(e))throw e}}
-  return auth.signInWithEmailAndPassword(emailOf(id),pw);
+  try{return await auth.signInWithEmailAndPassword(emailOf(id),pw)}catch(e){throw moved===null&&badLogin(e)?Object.assign(new Error("slow down"),{code:"auth/too-many-requests"}):e}
 }
 async function ownerCheck(u){
   const orig=isFakeEmail(u.email)&&u.email.split("@")[0]===OWNER_USER;
@@ -3485,6 +3494,42 @@ function summarize(list){
     items:[...items.values()].map(x=>({...x,qty:round3(x.qty)})).sort((a,b)=>b.total-a.total),who:[...who].sort((a,b)=>b[1].v-a[1].v),
     cats:[...byCat].sort((a,b)=>b[1]-a[1]),days:[...days].sort((a,b)=>a[0]<b[0]?1:-1)};
 }
+/* A line sold under the item's price. The selling screen lets a worker lower a price only through an offer or the manager's
+   approval, so such a line was made some other way and the manager should look at it. The rules can't check this (they can't
+   go through a sale's lines), so it is found here, against every price that could have been right: the item's price now, its
+   offer, wholesale on a wholesale invoice, and what it was before any change since a day before the sale (a device that was
+   offline sells at the price it knew). Where the item changed since and nothing tells its old price, the line is left alone. */
+const LOW_SLACK=864e5;
+function lowLine(s,i,ix){
+  const p=i.pid&&S.products.get(i.pid),q=Number(i.qty)||0;
+  if(!p||!(q>0)||s.status==="void"||(S.me&&s.byId===S.me.id)||(s.iaps||[]).some(x=>x.i===ix))return 0;
+  const pack=Number(i.n)>1||(i.unit&&i.unit!==baseUnit(p))?packsOf(p).find(k=>k.name===i.unit&&Number(k.n)===Number(i.n)):null;
+  if(!pack&&(Number(i.n)>1||(i.unit&&i.unit!==baseUnit(p))))return 0;
+  const edited=Number(p.updatedAt)>s.at-LOW_SLACK,log=S.prices||[],since=s.at-LOW_SLACK;
+  if(edited&&(pack||!S.prices||(log.length>=60&&log[log.length-1].at>since)))return 0;
+  const o=!pack&&!s.wholesale?p.offer:null;
+  if((i.was||i.deal)&&!(o&&Number(o.price)>0)&&edited)return 0;
+  const units=[priceFor(p,pack,false)];
+  if(s.wholesale)units.push(priceFor(p,pack,true));
+  if(!pack)for(const x of log)if(x.pid===p.id&&x.at>since){units.push(x.from,x.to);if(s.wholesale)units.push(x.wfrom,x.wto)}
+  const price=Math.min(...units.map(Number).filter(v=>v>0));if(!isFinite(price))return 0;
+  let least=price*q;
+  if(o&&Number(o.price)>0&&(!o.to||s.date<=o.to)){
+    if(o.type==="price")least=Math.min(least,Number(o.price)*q);
+    else if(o.type==="qty"&&Number(o.n)>=2)least=Math.min(least,lineTotal({price,qty:q,deal:{n:Number(o.n),price:Number(o.price)}}))}
+  // A weight is kept to the gram, so an amount asked for by price can be off by a gram's worth.
+  const gap=Math.round(least-(Number(i.total)||0));return gap>1+price*0.002?gap:0;
+}
+const lowOf=s=>(s.items||[]).map((i,ix)=>({i,gap:lowLine(s,i,ix)})).filter(x=>x.gap>0);
+function lowSales(list){return list.map(s=>({s,l:lowOf(s)})).filter(x=>x.l.length).sort((a,b)=>b.s.at-a.s.at)}
+function lowModal(list){
+  const w=lowSales(list);
+  openModal(`<h3>مواد انباعت بأقل من سعرها</h3><p class="hint">بدون عرض ولا موافقة منك على الخصم. اضغط الفاتورة حتى تشوفها.</p>
+    <ul class="rows">${w.map(({s,l})=>`<li><button class="r" type="button" data-sale="${esc(s.id)}">
+      <div class="m"><b>${esc(l.map(x=>itemName(x.i)).join("، "))}</b><span>#<span class="num">${esc(s.no)}</span> · ${esc(s.date)} · ${hm12(s.at)} · ${esc(s.by||"")}</span></div>
+      <div class="a"><span class="num">${fmt(l.reduce((a,x)=>a+x.gap,0))}</span><small>ناقص</small></div></button></li>`).join("")}</ul>
+    <div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`,null,"wide");
+}
 const baseUnitName=i=>{const p=i.pid&&S.products.get(i.pid);return p?baseUnit(p):(Number(i.n)>1?"":i.unit||"")};
 function renderSales(){
   const v=$("#view");if(!v)return;
@@ -3515,7 +3560,9 @@ function renderSales(){
         <div class="m"><b>${esc(dayName(d))}</b><span><span class="num">${x.n}</span> فاتورة</span></div>
         <div class="a"><span class="num">${fmt(x.v)}</span>${admin?`<small>ربح <span class="num">${fmt(x.profit)}</span></small>`:""}</div></button></li>`).join("")}</ul>`
         :`<div class="empty"><b>ماكو مبيعات بهذا الشهر</b></div>`}</section>`;
-  v.innerHTML=head+`
+  const low=admin?lowSales(list):[],lowN=low.reduce((a,x)=>a+x.l.length,0);
+  const lowBar=lowN?`<button class="banner warn pr-note" type="button" id="lowBtn" style="width:100%;margin:0 0 12px">${I.bell}<span><b class="num">${fmt(lowN)}</b> ${lowN===1?"مادة انباعت":"مواد انباعت"} بأقل من سعرها (ناقص <span class="num">${fmt(low.reduce((a,x)=>a+x.l.reduce((b,y)=>b+y.gap,0),0))}</span> ${CUR}) · <b>اضغط حتى تشوفها</b></span></button>`:"";
+  v.innerHTML=head+lowBar+`
     <div class="stats">
       <div class="stat main"><div class="k">مجموع المبيعات</div><div class="v"><span class="num">${fmt(r.total)}</span><small>${CUR}</small></div></div>
       ${profitStat}
@@ -3531,6 +3578,7 @@ function renderSales(){
         <section class="pane"><h2>حسب الكاشير</h2>${r.who.length?`<ul class="rows">${r.who.map(([k,w])=>`<li><div class="r static"><div class="m"><b>${esc(k)}</b><span><span class="num">${w.n}</span> فاتورة</span></div><div class="a num">${fmt(w.v)}</div></div></li>`).join("")}</ul>`:`<div class="empty">—</div>`}</section>
       </div>
     </div>`;
+  const lb=$("#lowBtn");if(lb)lb.onclick=()=>lowModal(list);
   const ib=$("#invBtn");if(ib)ib.onclick=()=>openModal(invoices.replace('<section class="pane">','<section class="pane inv-win">')+`<div class="foot"><button class="btn" type="button" data-close>إغلاق</button></div>`,null,"wide");
   if(prevFocus==="repDay")$("#repDay").focus();if(prevFocus==="repMonth")$("#repMonth").focus();
 }
@@ -3540,6 +3588,7 @@ function saleDetail(id){
   if(sale.customerId){needCust();watchTxns(sale.customerId)}
   openModal(`<h3>فاتورة #<span class="num">${esc(sale.no)}</span> ${sale.status==="void"?`<span class="chip zero">ملغية</span>`:""}</h3>
     <p class="hint">${esc(sale.date)} · ${hm12(sale.at)} · ${esc(sale.by||"")}${sale.wholesale?" · بسعر الجملة":""}</p>
+    ${isAdmin()?lowOf(sale).map(x=>`<p class="banner warn" style="margin:0">«${esc(itemName(x.i))}» انباعت بأقل من سعرها بـ <span class="num">${fmt(x.gap)}</span> ${CUR}</p>`).join(""):""}
     <div class="rcpt">${(sale.items||[]).map(i=>`<div class="ln"><span>${esc(itemName(i))} <small style="color:var(--muted)">${i.w?kgHtml(Number(i.qty)||0):`<span class="num">${qtyText(i.qty)}</span>`} × <span class="num">${fmt(i.price)}</span></small>${itemOffer(i)?` <span class="of">${esc(itemOffer(i))}</span>`:""}</span><span class="num">${fmt(i.total)}</span></div>`).join("")}
       <hr>${sale.discount?`<div class="ln"><span>المجموع</span><span class="num">${fmt(sale.subtotal)}</span></div><div class="ln"><span>الخصم</span><span class="num">-${fmt(sale.discount)}</span></div>`:""}
       <div class="ln big"><span>المطلوب</span><span class="num">${fmt(sale.total)}</span></div>

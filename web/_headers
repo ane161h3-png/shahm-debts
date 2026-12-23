@@ -1,0 +1,11 @@
+# Security headers Cloudflare Pages adds to every page (the <meta> CSP in each page can't carry these).
+# frame-ancestors/X-Frame-Options: no other site may show the app inside a frame and trick someone into tapping buttons.
+# Camera, microphone, serial and Bluetooth are left as they are: the cashier uses them. No Cross-Origin-Opener-Policy:
+# the Google sign-in window has to talk back to the page.
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: geolocation=(), payment=(), usb=()

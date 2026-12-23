@@ -1430,13 +1430,21 @@ async function signInAny(id,pw){
   if(looksPhone(id))id=phoneId(id);
   const mapped=loginMap()[id];
   if(mapped){try{return await auth.signInWithEmailAndPassword(mapped,pw)}catch(e){if(!badLogin(e))throw e}}
-  const moved=/^\d{10,15}$/.test(id)?await aliasOf(id):"";
+  const moved=/^\d{10,15}$/.test(id)?await aliasOf(id,pw):"";
   if(moved&&moved!==emailOf(id)){try{return await auth.signInWithEmailAndPassword(moved,pw)}catch(e){if(!badLogin(e))throw e}}
-  return auth.signInWithEmailAndPassword(emailOf(id),pw);
+  try{return await auth.signInWithEmailAndPassword(emailOf(id),pw)}catch(e){throw moved===null&&badLogin(e)?Object.assign(new Error("slow down"),{code:"auth/too-many-requests"}):e}
 }
 /* A phone number someone moved their account to (Settings > حسابي > رقم الهاتف): logins/{number} points it at the account's
    own login (its first number@domain), which never changes, so the new number signs in to the same account. */
-async function aliasOf(id){try{const s=await db.doc("logins/"+id).get();return s.exists&&s.data().email||""}catch(e){return ""}}
+// The login e-mail a moved number leads to. The server (worker /acc/login) tells it only to whoever types that account's
+// password; reading logins/{number} directly works only until the server's gate account is made (firestore.rules).
+// null = the server asked to slow down.
+async function aliasOf(id,pw){
+  if(window.AI_URL){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+    try{const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/acc/login",{method:"POST",signal:c.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:id,pw})});
+      if(r.ok)return (await r.json()).email||"";if(r.status===429)return null}catch(e){}finally{clearTimeout(t)}}
+  try{const s=await db.doc("logins/"+id).get();return s.exists&&s.data().email||""}catch(e){return ""}
+}
 /* An account that moved to a real e-mail (linked in Settings, or given at sign-up) no longer signs in as number@domain:
    point its number at the e-mail, so the number keeps working on any device. Once per device and e-mail. */
 async function syncPhoneLogin(user,u){
@@ -1444,8 +1452,11 @@ async function syncPhoneLogin(user,u){
   const k="shahm-lsync:"+u.uid+":"+user+":"+u.email;try{if(localStorage.getItem(k))return}catch(e){}
   try{const r=db.doc("logins/"+user),s=await r.get({source:"server"});
     if(!s.exists||(s.data().uid===u.uid&&s.data().email!==u.email))await r.set({email:u.email,uid:u.uid,at:Date.now()});
-    try{localStorage.setItem(k,"1")}catch(e){}}catch(e){}
+    try{localStorage.setItem(k,"1")}catch(e){}}
+  catch(x){if(x&&x.code==="permission-denied")try{localStorage.setItem(k,"1")}catch(e){}}  // another account's number: not ours to point
 }
+// Whether another account holds a number: its entry can't be read then (firestore.rules), which is an answer too.
+const loginTaken=ph=>db.doc("logins/"+ph).get({source:"server"}).then(s=>s.exists&&s.data().uid!==(auth.currentUser||{}).uid,e=>{if(e&&e.code==="permission-denied")return true;throw e});
 // The owner is the uid in settings/owner; until that exists, the original admin@ login (firestore.rules does the same).
 async function ownerCheck(u){
   const orig=isFakeEmail(u.email)&&u.email.split("@")[0]===OWNER_USER;
@@ -1944,13 +1955,27 @@ const DBN=coll=>coll==="accounts"?"users":coll;
 function local(coll){return coll==="customers"?S.customers:coll==="txns"?S.txns:S.accounts}
 function writeFail(e){console.warn(e);toast(e&&e.code==="permission-denied"?"ما عندك صلاحية لهذا التعديل.":"تعذّر الحفظ. تحقق من الإنترنت وحاول مرة أخرى.")}
 const WRITES=new Map(); // id -> promise of the write reaching the server (sendAutoWa waits for it)
+// The server remembers each worker's role for a few minutes. After a worker is stopped, removed or changed it is told to ask
+// again, so the change counts within seconds (worker /acc/roles). If that fails, the few minutes apply as before.
+async function rolesChanged(t=bkTenant()){
+  if(!window.AI_URL||!isAdmin()||!auth.currentUser)return;
+  try{await fetch(window.AI_URL.replace(/\/$/,"")+"/acc/roles?tenant="+encodeURIComponent(t),{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken()}})}catch(e){console.warn("roles",e&&e.message)}
+}
+// The main book's owner has the server make its gate account (worker /acc/gate), and checks it weekly: nothing to press.
+const GATE_ON_KEY="shahm-gate-ok";
+async function gateSetup(){
+  if(!window.AI_URL||SHOP||!S.isOwner||!navigator.onLine||!auth.currentUser)return;
+  try{if(Date.now()-Number(localStorage.getItem(GATE_ON_KEY)||0)<7*864e5)return}catch(e){}
+  try{const r=await fetch(window.AI_URL.replace(/\/$/,"")+"/acc/gate",{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken()}});
+    if(r.ok)localStorage.setItem(GATE_ON_KEY,String(Date.now()))}catch(e){console.warn("gate",e&&e.message)}
+}
 async function put(coll,obj){
   local(coll).set(obj.id,obj);const sync=coll==="customers"||coll==="txns";if(sync)UT.set(obj.id,Infinity);render();d1Queue(coll,obj.id,obj);
-  try{const w=db.collection(P(DBN(coll))).doc(obj.id).set(sync?stamped(obj):obj);WRITES.set(obj.id,w);const done=()=>{if(WRITES.get(obj.id)===w)WRITES.delete(obj.id)};w.then(done,e=>{done();writeFail(e)});return true}catch(e){writeFail(e);return false}
+  try{const w=db.collection(P(DBN(coll))).doc(obj.id).set(sync?stamped(obj):obj);WRITES.set(obj.id,w);const done=()=>{if(WRITES.get(obj.id)===w)WRITES.delete(obj.id);if(coll==="accounts")rolesChanged()};w.then(done,e=>{done();writeFail(e)});return true}catch(e){writeFail(e);return false}
 }
 async function del(coll,id){
   local(coll).delete(id);UT.delete(id);render();d1Queue(coll,id,null);
-  try{db.collection(P(DBN(coll))).doc(id).delete().catch(writeFail);goneNote(coll,id)}catch(e){writeFail(e)}
+  try{db.collection(P(DBN(coll))).doc(id).delete().then(()=>{if(coll==="accounts")rolesChanged()},writeFail);goneNote(coll,id)}catch(e){writeFail(e)}
 }
 async function log(kind,what,info){
   const a={id:uid(),at:Date.now(),kind,what,by:S.me?S.me.name:"",byRole:S.me?S.me.role:"",...info};
@@ -2020,8 +2045,16 @@ async function resetMailOf(id){
   if(id.includes("@"))return id;
   if(looksPhone(id))id=phoneId(id);
   const m=loginMap()[id];if(m&&!isFakeEmail(m))return m;
-  if(/^\d{10,15}$/.test(id)){const a=await aliasOf(id);if(a&&!isFakeEmail(a))return a}
+  if(/^\d{10,15}$/.test(id))try{const s=await db.doc("logins/"+id).get(),a=s.exists&&s.data().email||"";if(!isFakeEmail(a))return a}catch(e){}
   return "";
+}
+// A number's e-mail is known only to the server (worker /acc/forgot): it has the link sent and says where, mostly hidden.
+// "" = this number leads to no e-mail; null = no answer, so the app looks itself as before (resetMailOf).
+async function forgotByPhone(v){
+  if(!window.AI_URL||!looksPhone(v))return null;
+  let r;try{r=await fetch(window.AI_URL.replace(/\/$/,"")+"/acc/forgot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:phoneId(v)})})}catch(e){return null}
+  if(r.status===429)throw Object.assign(new Error("slow down"),{code:"auth/too-many-requests"});
+  return r.ok?(await r.json().catch(()=>({}))).mail||"":null;
 }
 /* Forgot the password, two ways: a 6-digit code to the account's phone number on WhatsApp (worker /reset, for accounts that
    sign in with their number), or Firebase's link to the e-mail linked to the account. */
@@ -2063,10 +2096,10 @@ function showForgot(prefill){
       btn.disabled=true;btn.textContent="جارِ الإرسال…";
       const done=()=>{btn.disabled=false;btn.innerHTML=label};
       try{
-        const m=await resetMailOf(v);
+        const sent=loginMap()[phoneId(v)]?null:await forgotByPhone(v),m=sent===null?await resetMailOf(v):sent;
         if(!m||isFakeEmail(m)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){err.textContent=cb.hidden?"هذا الحساب ما مربوط بإيميل، أو الرقم غلط. اكتب الإيميل نفسه إذا تعرفه، أو اطلب من صاحب المحل أو المدير.":"هذا الحساب ما مربوط بإيميل. اضغط «دز رمز على رقمي» بدالها.";done();return}
-        auth.languageCode="ar";await auth.sendPasswordResetEmail(m,{url:location.origin+location.pathname});
-        const hid=v.includes("@")?m:m.replace(/^(.{2}).*(@.*)$/,"$1•••$2");
+        if(!sent){auth.languageCode="ar";await auth.sendPasswordResetEmail(m,{url:location.origin+location.pathname})}
+        const hid=sent||v.includes("@")?m:m.replace(/^(.{2}).*(@.*)$/,"$1•••$2");
         showLogin(`إذا الحساب موجود، وصلك رابط تحقق على ${hid}. افتحه واكتب كلمة مرور جديدة. شوف البريد المزعج (Spam) هم.`,"info");
       }catch(x){err.textContent=x&&x.code==="auth/user-not-found"?"هذا الإيميل مو مربوط بأي حساب.":x&&x.code==="auth/too-many-requests"?"طلبات كثيرة. انتظر شوية وحاول.":authMsg(x);done()}
     });
@@ -2170,7 +2203,7 @@ function showRegister(){
       const shop=MULTI?{shop:$("#rShop").value.trim(),phone}:null;
       if(shop&&!shop.shop){err.textContent="اكتب اسم المحل.";return}
       const label=btn.textContent;btn.disabled=true;btn.textContent="جارِ الإنشاء…";
-      if(await aliasOf(phone)){err.textContent="هذا الرقم مسجّل من قبل. ادخل بيه من «تسجيل الدخول».";btn.disabled=false;btn.textContent=label;return}
+      if(await loginTaken(phone).catch(()=>false)){err.textContent="هذا الرقم مسجّل من قبل. ادخل بيه من «تسجيل الدخول».";btn.disabled=false;btn.textContent=label;return}
       REG={name:r.name,username:r.username,shop,phone,mail};
       // The phone number is the login's unique name (phone@domain), so one number makes one account. A real e-mail, when
       // given, becomes the login once the person opens the link Firebase mails them, and from then on «نسيت كلمة المرور؟» works.
@@ -2270,7 +2303,7 @@ function caughtUp(...ks){for(const k of ks)caught.add(k);
 // What this device's last attempt did, shown on the settings card: {at, ok, msg}.
 const BK_LAST="shahm-cloudbk-last",bkLast=v=>{try{if(v)localStorage.setItem(BK_LAST,JSON.stringify(v));else return JSON.parse(localStorage.getItem(BK_LAST)||"null")}catch(e){return null}};
 async function cloudBackup(){
-  if(!S.me||!dataOn||!navigator.onLine||!S.ready.c||!S.ready.t||!auth.currentUser||typeof CompressionStream!=="function")return;
+  if(!S.me||!canWrite()||!dataOn||!navigator.onLine||!S.ready.c||!S.ready.t||!auth.currentUser||typeof CompressionStream!=="function")return; // a viewer's device sends none (the worker refuses it)
   const flag="shahm-cloudbk:"+bkTenant()+":"+shopDay();try{if(localStorage.getItem(flag))return}catch(e){}
   if(Date.now()-(cloudBackup.tried||0)<30*60e3)return; // every change re-checks; after a failed try, wait a while
   cloudBackup.tried=Date.now();
@@ -2290,7 +2323,7 @@ async function cloudList(){
     const r=await fetch(bkUrl()+"?tenant="+encodeURIComponent(bkTenant()),{headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken()}});const j=await r.json().catch(()=>({}));
     if(!r.ok){box.innerHTML=`<span class="ro-note">${esc(j.error||"تعذّر جلب النسخ.")}</span>`;return}
     const it=j.items||[];if(!it.length){box.innerHTML=`<span class="ro-note">بعد ما انحفظت نسخة. أول نسخة تنحفظ وحدها اليوم من أحد الأجهزة.</span>`;return}
-    box.innerHTML=`<ul class="sub-hist">${it.map(x=>`<li><span class="num">${esc((x.day||"").split("-").reverse().join("/"))}</span><span>${x.kind==="m"?"نسخة الشهر (دائمية)":"نسخة يومية"}</span><span class="num">${fmt(x.c||0)} حساب · ${fmt(x.t||0)} حركة</span><button class="btn sm" type="button" data-cloudget="${esc(x.key)}">استرجاع</button></li>`).join("")}</ul>`;
+    box.innerHTML=`<ul class="sub-hist">${it.map(x=>`<li><span class="num">${esc((x.day||"").split("-").reverse().join("/"))}</span><span>${x.kind==="m"?"نسخة الشهر (دائمية)":"نسخة يومية"}${x.w?` · من جهاز موظف${x.by?" ("+esc(x.by)+")":""}`:""}</span><span class="num">${fmt(x.c||0)} حساب · ${fmt(x.t||0)} حركة</span><button class="btn sm" type="button" data-cloudget="${esc(x.key)}">استرجاع</button></li>`).join("")}</ul>`;
   }catch(e){box.innerHTML=`<span class="ro-note">تعذّر الاتصال. تأكد من الإنترنت.</span>`}
 }
 async function cloudGet(key){
@@ -2646,6 +2679,7 @@ function startData(){
     unsubs.push(db.collection(P("users")).onSnapshot(s=>{S.accounts=new Map(s.docs.filter(d=>!d.data().bridge).map(d=>[d.id,{...d.data(),id:d.id}]));S.ready.a=true;render();if(!s.metadata.fromCache)staffSync()},fail));
     if(S.superOwner)unsubs.push(db.doc("meta/trial").onSnapshot(s=>{S.trialDays=s.exists?Number(s.data().days)||0:0;if(S.view==="settings")render()},()=>{}));
     if(S.superOwner){stopShops.u=db.collection("shops").onSnapshot(s=>{S.shops=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render();subTick()},fail);unsubs.push(stopShops.u)}
+    setTimeout(gateSetup,6000);
     setTimeout(async()=>{try{const old=await db.collection(P("activity")).where("at","<",Date.now()-120*864e5).limit(100).get();for(const d of old.docs)d.ref.delete().catch(()=>{})}catch(e){}},8000);
   }
 }
@@ -4605,8 +4639,7 @@ async function changePhone(){
   btn.disabled=true;
   try{
     await reauth(u,pw);
-    const taken=await db.doc("logins/"+ph).get({source:"server"});
-    if(taken.exists&&taken.data().uid!==u.uid){err.textContent="هذا الرقم مسجّل بحساب ثاني.";btn.disabled=false;return}
+    if(await loginTaken(ph)){err.textContent="هذا الرقم مسجّل بحساب ثاني.";btn.disabled=false;return}
     // The new number points at the account's login (its first number@domain, or the real e-mail it moved to).
     const base=u.email;
     if(base&&base!==emailOf(ph))await db.doc("logins/"+ph).set({email:base,uid:u.uid,at:Date.now()});
@@ -5684,7 +5717,7 @@ function shopsPage(){
 }
 function shopAction(act,id){
   const x=S.shops.get(id);if(!x||!S.superOwner)return;
-  const set=patch=>db.doc("shops/"+id).update(patch).catch(writeFail);
+  const set=patch=>db.doc("shops/"+id).update(patch).then(()=>rolesChanged(id),writeFail);
   if(act==="activate"||act==="sub"){subForm(id);return}
   // The shop's cashier (web/pos/): on only after the rules that hold it are published (meta/rules-v4).
   if(act==="pos"){
@@ -5736,7 +5769,7 @@ function panelForm(){
       // The rules that know the panel's own account must be published first, or the new account could not reach the shops.
       try{await db.doc("meta/rules-v5").get({source:"server"})}catch(x){btn.disabled=false;err.textContent=x&&x.code==="permission-denied"?"انشر قواعد firestore.rules الجديدة من Firebase أول، وبعدها ارجع سوّيه.":"تحقق من الإنترنت وحاول مرة ثانية.";return}
       try{
-        const taken=mail?null:await db.doc("logins/"+ph).get({source:"server"});if(taken&&taken.exists){btn.disabled=false;err.textContent="هذا الرقم مستخدم بحساب ثاني. اختار رقم ثاني.";return}
+        if(!mail&&(await loginTaken(ph)||(await db.doc("logins/"+ph).get({source:"server"})).exists)){btn.disabled=false;err.textContent="هذا الرقم مستخدم بحساب ثاني. اختار رقم ثاني.";return}
         const sec=firebase.apps.find(x=>x.name==="sec")||firebase.initializeApp(window.FIREBASE_CONFIG,"sec");
         const sa=sec.auth();try{await sa.setPersistence(firebase.auth.Auth.Persistence.NONE)}catch(x){}
         if(window.FIREBASE_EMULATOR&&!sec._emu){sec._emu=1;sa.useEmulator("http://127.0.0.1:9099",{disableWarnings:true});sec.firestore().useEmulator("127.0.0.1",8080)}

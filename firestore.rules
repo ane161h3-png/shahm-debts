@@ -15,6 +15,11 @@ service cloud.firestore {
     // account, and no longer the owner, manages the shops; without it the owner does, as before. Nobody else is either.
     function adminUid() { return exists(ownerDoc()) ? get(ownerDoc()).data.get('admin', '') : ''; }
     function isAdmin() { return signedIn() && (adminUid() != '' ? adminUid() == request.auth.uid : isOwner()); }
+    // The server's own account (worker/src/gate.js): settings/gate.uid, written with the owner's login. Without it (not made
+    // yet) the doors it guards work as before.
+    function gateDoc() { return /databases/$(database)/documents/settings/gate; }
+    function gateOn() { return exists(gateDoc()); }
+    function isGate() { return signedIn() && gateOn() && get(gateDoc()).data.uid == request.auth.uid; }
     function hasProf() { return signedIn() && !posEmail() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
     function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function active() { return isOwner() || (hasProf() && prof().status == 'active'); }
@@ -366,10 +371,12 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid && d().diff(resource.data).affectedKeys().hasOnly(['username', 'phone'])
         && d().username is string && d().username.matches('^[0-9]{10,15}$') && d().get('phone', '') == d().username;
     }
-    // A number moved to an account (logins/{number} → that account's own login e-mail): anyone may look one up to sign in;
+    // A number moved to an account (logins/{number} → that account's own login e-mail);
     // only the account itself writes or removes its own, and a number another account holds can't be taken.
     match /logins/{p} {
-      allow get: if true;
+      // The e-mail behind a number is for this server only (worker/src/gate.js /acc/login gives it to whoever has the
+      // password); an account sees its own, and anyone learns that a number is free.
+      allow get: if !gateOn() || isGate() || resource == null || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if loginOk(p);
       allow update: if resource.data.uid == request.auth.uid && loginOk(p);
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
@@ -434,8 +441,9 @@ service cloud.firestore {
     // of kind 'pos' (no debt book) with a free trial of at most 14 days by the server clock, and its own owner profile, in one
     // write. After the trial the manager enters an activation code this app's owner made (posCodes/{code}): the same write adds
     // the code's days to the shop's end date and marks the code used, so a code opens one shop once.
+    // Once the server's gate account exists, only it opens them, so the sign-up limits there can't be walked around.
     function posShopNew(s) {
-      return posEmail() && request.auth.uid == s
+      return (gateOn() ? isGate() : posEmail() && request.auth.uid == s)
         && d().keys().hasOnly(['id', 'owner', 'kind', 'name', 'ownerName', 'phone', 'username', 'status', 'trial', 'until', 'pos', 'book', 'createdAt'])
         && d().id == s && d().owner == s && d().kind == 'pos' && nameOk(d().name) && nameOk(d().ownerName) && str(d().phone, 30)
         && str(d().username, 40) && d().status == 'active' && d().trial == true && d().pos == true && d().book == false
@@ -444,7 +452,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/shops/$(s)/posStaff/$(s)).data.role == 'owner';
     }
     function posOwnerNew(s, uid) {
-      return posEmail() && request.auth.uid == uid && uid == s && !exists(shopPath(s))
+      return (gateOn() ? isGate() : posEmail() && request.auth.uid == uid) && uid == s && !exists(shopPath(s))
         && getAfter(shopPath(s)).data.kind == 'pos' && getAfter(shopPath(s)).data.owner == uid
         && d().keys().hasOnly(['id', 'name', 'username', 'role', 'status', 'perms', 'createdAt', 'by'])
         && d().id == uid && d().role == 'owner' && d().status == 'active' && nameOk(d().name) && str(d().username, 40);

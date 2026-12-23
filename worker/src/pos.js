@@ -38,6 +38,7 @@
 //                                                                     important message (today's prices, a price alert, a circular)
 //   POST /pos/unlock            {customerId, code?}                   the manager; others with the debt book's unlock code
 import { handleDb, schema, retry, validTenant, validId, readsHere, access } from "./db.js";
+import { gateToken } from "./gate.js";
 import { log } from "./log.js";
 import { sendPush, vapidPublic } from "./push.js";
 import { lockCodeOf, lockVerify } from "./lock.js";
@@ -110,17 +111,17 @@ const docsUrl = env => `${env.FIRESTORE_URL || "https://firestore.googleapis.com
 
 class PosError extends Error { constructor(msg, status = 400, extra) { super(msg); this.status = status; this.extra = extra; } }
 
-async function idt(env, op, body) {
-  const r = await fetch(`${authUrl(env)}/v1/accounts:${op}?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export async function idt(env, op, body, headers = {}) {
+  const r = await fetch(`${authUrl(env)}/v1/accounts:${op}?key=${env.FIREBASE_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const m = (j.error && j.error.message) || String(r.status); if (r.status >= 500 || r.status === 429) throw new PosError("الخادم مشغول، حاول بعد شوية.", 503); throw new PosError("auth:" + m, 400); }
   return j;
 }
-const signUp = (env, email, password) => idt(env, "signUp", { email, password, returnSecureToken: true });
-const signIn = (env, email, password) => idt(env, "signInWithPassword", { email, password, returnSecureToken: true });
+export const signUp = (env, email, password) => idt(env, "signUp", { email, password, returnSecureToken: true });
+export const signIn = (env, email, password) => idt(env, "signInWithPassword", { email, password, returnSecureToken: true });
 
-async function fsGet(env, token, p) {
-  const r = await fetch(`${docsUrl(env)}/${p}`, { headers: { Authorization: "Bearer " + token } });
+export async function fsGet(env, token, p) {
+  const r = await fetch(`${docsUrl(env)}/${p}`, { headers: token ? { Authorization: "Bearer " + token } : {} });
   if (r.status === 404) return null;
   if (r.status === 403) throw new PosError("ما عندك صلاحية.", 403);
   if (!r.ok) throw new PosError("تعذّر الاتصال بقاعدة البيانات.", 503);
@@ -134,7 +135,7 @@ export function setW(env, p, data, { stamp = false, merge = false } = {}) {
   return w;
 }
 const delW = (env, p) => ({ delete: `${docsRoot(env)}/${p}` });
-async function fsCommit(env, token, writes) {
+export async function fsCommit(env, token, writes) {
   const r = await fetch(`${docsUrl(env)}:commit`, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ writes }) });
   if (r.ok) return;
   const t = await r.text().catch(() => "");
@@ -431,8 +432,9 @@ async function human(env, token, ip) {
   const j = r && r.ok ? await r.json().catch(() => ({})) : {};
   if (!j.success) throw new PosError("التحقق ما نجح. حاول مرة ثانية.", 400);
 }
-// The shop's document and its manager's profile, written in one go with the manager's own login (firestore.rules: a cashier
-// account may create shops/{its uid} of kind "pos" with a trial of at most TRIAL_DAYS, and its own owner profile in it).
+// The shop's document and its manager's profile, written in one go with the gate account's login (src/gate.js), so nobody
+// opens trial shops around this route's limits (firestore.rules, posShopNew: a trial of at most TRIAL_DAYS). Until the
+// gate account is made, with the manager's own login as before.
 export function shopDocs(env, uid, { shop, name, phone, username }, now) {
   const doc = { id: uid, owner: uid, kind: "pos", name: shop, ownerName: name, phone, username, status: "active", trial: true, until: now + TRIAL_DAYS * 864e5, pos: true, book: false, createdAt: now };
   const prof = { id: uid, name, username, role: "owner", status: "active", perms: cleanPerms({}), createdAt: now, by: "" };
@@ -522,7 +524,7 @@ export async function handlePos(request, env, json, cors, ctx) {
       const sealed = await sealPw(env, fpw);
       try { await retry(() => env.DB.prepare("INSERT INTO pos_creds (username, t, uid, email, fpw, salt, hash, fails, until, at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)").bind(username, uid, uid, email, sealed, salt, hash, now).run()); }
       catch (e) { await undo(); if (/UNIQUE|constraint/i.test(String(e && e.message))) throw new PosError("اسم المستخدم هذا مأخوذ. اختار غيره.", 409); throw e; }
-      try { await fsCommit(env, a.idToken, shopDocs(env, uid, { shop, name, phone, username }, now)); }
+      try { const g = await gateToken(env); await fsCommit(env, g ? g.token : a.idToken, shopDocs(env, uid, { shop, name, phone, username }, now)); }
       catch (e) { await retry(() => env.DB.prepare("DELETE FROM pos_creds WHERE uid = ?").bind(uid).run()).catch(() => {}); await undo(); throw e; }
       await retry(() => env.DB.prepare("INSERT INTO pos_signups (t, ip, name, phone, at) VALUES (?, ?, ?, ?, ?)").bind(uid, ip, shop, phone, now).run());
       log("info", "pos.signup", { t: uid });
