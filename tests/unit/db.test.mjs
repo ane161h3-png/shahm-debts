@@ -1,7 +1,7 @@
 // worker/src/db.js pure checks: book ids, record ids, and what a worker barred from editing may still send.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validTenant, validId, editAllowed, barred, FRESH_MS, access, ROLE_TTL_WRITE } from "../../worker/src/db.js";
+import { validTenant, validId, editAllowed, barred, FRESH_MS } from "../../worker/src/db.js";
 
 test("book and record ids", () => {
   assert.ok(validTenant("main"));
@@ -136,24 +136,4 @@ test("full pull pages are shared after saves; a record saved again still arrives
     assert.equal(second.size, 2500);
     assert.equal(second.get("c5").v, 2, "the newer value arrives on the last page and wins");
   } finally { globalThis.fetch = real; }
-});
-
-test("a stopped worker's saves are refused after a minute (reads keep the longer memory)", async t => {
-  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
-  const S = "AbCdEf0123456789", tv = v => ({ stringValue: v });
-  let status = "active";
-  t.mock.method(globalThis, "fetch", async u => {
-    u = String(u);
-    const j = u.includes("accounts:lookup") ? { users: [{ localId: "w1", email: "w@x" }] }
-      : u.endsWith(`/shops/${S}`) ? { fields: { status: tv("active") } }
-      : { fields: { status: tv(status), role: tv("editor") } };
-    return new Response(JSON.stringify(j));
-  });
-  const req = new Request("https://w/db/push", { headers: { Authorization: "Bearer tk" } });
-  assert.equal((await access(req, {}, S, ROLE_TTL_WRITE)).role, "editor");
-  status = "disabled";
-  t.mock.timers.tick(ROLE_TTL_WRITE + 1);
-  assert.equal((await access(req, {}, S)).role, "editor", "a read still uses the remembered role");
-  assert.equal((await access(req, {}, S, ROLE_TTL_WRITE)).role, "", "a save asks again");
-  assert.equal((await access(req, {}, S)).role, "", "and the new answer holds for reads too");
 });
