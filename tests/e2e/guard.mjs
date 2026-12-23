@@ -7,6 +7,7 @@ const post=async(p,b)=>{const r=await fetch(W+p,{method:"POST",headers:{"Content
 const val=v=>typeof v==="number"?{integerValue:String(v)}:{stringValue:String(v)};
 const god=(p,o)=>fetch(`${DOCS}/${p}`,{method:"PATCH",headers:{Authorization:"Bearer owner","Content-Type":"application/json"},body:JSON.stringify({fields:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,val(v)]))})});
 const suf=String(Date.now()).slice(-6);
+const idt=async(op,email,pw)=>(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:${op}?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pw,returnSecureToken:true})})).json());
 
 console.log("Cashier PIN");
 const u1="gd"+suf,u2="ge"+suf;
@@ -34,8 +35,19 @@ const said=burst.filter(x=>/الرمز غلط/.test(x.j.error||"")).length;
 ok(said<=5&&burst.every(x=>x.s===400),`12 wrong codes at once: ${said} checked (never more than 5)`);
 r=await post("/reset/finish",{phone:PH,code,pw:"guess12345"});ok(r.s===400&&r.j.expired,"after them even the right code is spent");
 
+// A number with no account must answer like one that has: same start, same wrong-code words, same hourly limit.
+const strip=x=>{const j={...x.j};delete j.code;return x.s+JSON.stringify(j)};
+const seen=[];for(const p of ["0776"+suf+"6","0779"+suf+"9"]){
+  if(p.startsWith("0776"))await idt("signUp",p+"@shahm-debts.app","12345678");
+  const a=[];let c="";
+  for(let i=0;i<2;i++){const x=await post("/reset/start",{phone:p});c=x.j.code||c;a.push(strip(x))}
+  const w=c==="000000"?"111111":"000000";
+  for(let i=0;i<6;i++)a.push(strip(await post("/reset/finish",{phone:p,code:w,pw:"guess12345"})));
+  for(let i=0;i<2;i++)a.push(strip(await post("/reset/start",{phone:p})));
+  seen.push(a.join("|"))}
+ok(seen[0]===seen[1]&&/^200/.test(seen[0])&&/429[^|]*$/.test(seen[0]),"a stranger can't tell from the answers which number has an account");
+
 console.log("Unlock code (رمز الفتح) on the server");
-const idt=async(op,email,pw)=>(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:${op}?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pw,returnSecureToken:true})})).json());
 const OPH="0778"+suf+"7",own=await idt("signUp",OPH+"@shahm-debts.app","12345678"),ed=await idt("signUp","ed"+suf+"@x.com","12345678");
 const S=own.localId,now=Date.now();
 await god("shops/"+S,{id:S,owner:S,name:"محل القفل",ownerName:"علي",phone:OPH,username:OPH,status:"active",createdAt:now});
@@ -58,6 +70,22 @@ const many2=await Promise.all(Array.from({length:12},()=>lk("/check",ed.idToken,
 ok(many2.filter(x=>x.s===401).length<=4,"12 wrong codes at once: never more than 5 checked");
 r=await lk("/set",own.idToken,{clear:true});r=await lk("",ed.idToken);ok(r.j.set===false,"the owner removes the code");
 r=await lk("/set",own.idToken,{code:"12"});ok(r.s===400,"a code shorter than 4 is refused");
+
+console.log("Cloud copies: a worker's copy never takes the owner's place");
+const vw=await idt("signUp","vw"+suf+"@x.com","12345678"),out=await idt("signUp","out"+suf+"@x.com","12345678");
+await god(`shops/${S}/users/${vw.localId}`,{id:vw.localId,name:"مشاهد",username:"vw"+suf,role:"viewer",status:"active",createdAt:now});
+const gz=async t=>new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+const bk=async(tok,text,by)=>(await fetch(`${W}/backup?tenant=${S}&c=1&t=1&by=${by}`,{method:"POST",headers:{Authorization:"Bearer "+tok},body:await gz(text)})).status;
+const bget=(tok,q="")=>fetch(`${W}/backup?tenant=${S}${q}`,{headers:{Authorization:"Bearer "+tok}});
+ok(await bk(vw.idToken,"forged by a viewer","v")===403,"a viewer can't store a copy");
+ok(await bk(out.idToken,"forged by a stranger","x")===403,"a stranger can't either");
+ok(await bk(ed.idToken,"the worker's copy, first of the day","sami")===200,"an editor's copy is stored");
+ok(await bk(own.idToken,"the owner's true copy of the book","ali")===200,"the owner's copy the same day too");
+ok((await bget(ed.idToken)).status===403,"a worker can't list the copies");
+const its=(await (await bget(own.idToken)).json()).items;
+ok(its.length===4&&its.filter(x=>x.w).length===2,"the owner sees both, the worker's marked");
+const txt=async x=>new Response((await bget(own.idToken,"&key="+encodeURIComponent(x.key))).body.pipeThrough(new DecompressionStream("gzip"))).text();
+ok((await Promise.all(its.filter(x=>!x.w).map(txt))).every(x=>x.startsWith("the owner's")),"the owner's day and month copies hold the owner's data");
 
 console.log("Debt book app moves an old code off the settings");
 const { chromium } = await import(process.env.PW);

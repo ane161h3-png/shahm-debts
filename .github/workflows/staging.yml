@@ -38,9 +38,9 @@ jobs:
             [ "$FB_PROJECT" != "shahm-debts-a080e" ] || { echo "::error::STAGING_FIREBASE_PROJECT is the live project. Use a separate test project."; exit 1; }
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.ready.outputs.ok == 'true'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.ready.outputs.ok == 'true'
         with: { node-version: 22 }
       - name: Test server (shahm-ai-staging) with its own D1 and KV
@@ -75,5 +75,5 @@ jobs:
           for f in site/index.html site/pos/index.html site/admin/index.html; do
             [ -f "$f" ] && sed -i "s#connect-src 'self'#connect-src 'self' https://$host wss://$host#" "$f"
           done
-          npx --yes wrangler@4 pages deploy site --project-name shahm-debts --branch staging --commit-dirty=true
+          npx --yes wrangler@4.147.0 pages deploy site --project-name shahm-debts --branch staging --commit-dirty=true
           echo "Staging: https://staging.shahm-debts.pages.dev"

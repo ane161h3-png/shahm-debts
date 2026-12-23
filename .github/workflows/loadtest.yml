@@ -34,14 +34,14 @@ jobs:
         run: |
           for v in FB_KEY FB_PROJECT OWNER_EMAIL OWNER_PASSWORD; do [ -n "${!v}" ] || { echo "::error::Missing staging secret for $v (loadtest/README.md)"; exit 1; }; done
           curl -sf -m 20 "$BASE/health" || { echo "::error::The staging server does not answer. Run the Staging workflow first."; exit 1; }
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - name: Test accounts
         run: N=${{ inputs.accounts }} OUT=$PWD/loadtest/accounts.json node loadtest/make-accounts.mjs
       - name: Quick check (100 people)
         run: USERS=100 ACCOUNTS=$PWD/loadtest/accounts.json node loadtest/smoke.mjs
-      - uses: grafana/setup-k6-action@v1
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
       - name: k6
         run: |
           ulimit -n 65535 || true
@@ -58,6 +58,6 @@ jobs:
             ...["http_req_duration","login_ms"].map(m=>`| ${m} | ${g(m,"p(95)")} | ${g(m,"avg")} |`),
             `requests: ${g("http_reqs","count")}, failed: ${s.http_req_failed?(s.http_req_failed.value*100).toFixed(2):"-"}%, 429: ${g("rate_limited_429","count")}`];
             console.log(L.join("\n"))' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: { name: k6-summary, path: loadtest/summary.json, if-no-files-found: ignore }

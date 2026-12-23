@@ -2270,7 +2270,7 @@ function caughtUp(...ks){for(const k of ks)caught.add(k);
 // What this device's last attempt did, shown on the settings card: {at, ok, msg}.
 const BK_LAST="shahm-cloudbk-last",bkLast=v=>{try{if(v)localStorage.setItem(BK_LAST,JSON.stringify(v));else return JSON.parse(localStorage.getItem(BK_LAST)||"null")}catch(e){return null}};
 async function cloudBackup(){
-  if(!S.me||!dataOn||!navigator.onLine||!S.ready.c||!S.ready.t||!auth.currentUser||typeof CompressionStream!=="function")return;
+  if(!S.me||!canWrite()||!dataOn||!navigator.onLine||!S.ready.c||!S.ready.t||!auth.currentUser||typeof CompressionStream!=="function")return; // a viewer's device sends none (the worker refuses it)
   const flag="shahm-cloudbk:"+bkTenant()+":"+shopDay();try{if(localStorage.getItem(flag))return}catch(e){}
   if(Date.now()-(cloudBackup.tried||0)<30*60e3)return; // every change re-checks; after a failed try, wait a while
   cloudBackup.tried=Date.now();
@@ -2290,7 +2290,7 @@ async function cloudList(){
     const r=await fetch(bkUrl()+"?tenant="+encodeURIComponent(bkTenant()),{headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken()}});const j=await r.json().catch(()=>({}));
     if(!r.ok){box.innerHTML=`<span class="ro-note">${esc(j.error||"تعذّر جلب النسخ.")}</span>`;return}
     const it=j.items||[];if(!it.length){box.innerHTML=`<span class="ro-note">بعد ما انحفظت نسخة. أول نسخة تنحفظ وحدها اليوم من أحد الأجهزة.</span>`;return}
-    box.innerHTML=`<ul class="sub-hist">${it.map(x=>`<li><span class="num">${esc((x.day||"").split("-").reverse().join("/"))}</span><span>${x.kind==="m"?"نسخة الشهر (دائمية)":"نسخة يومية"}</span><span class="num">${fmt(x.c||0)} حساب · ${fmt(x.t||0)} حركة</span><button class="btn sm" type="button" data-cloudget="${esc(x.key)}">استرجاع</button></li>`).join("")}</ul>`;
+    box.innerHTML=`<ul class="sub-hist">${it.map(x=>`<li><span class="num">${esc((x.day||"").split("-").reverse().join("/"))}</span><span>${x.kind==="m"?"نسخة الشهر (دائمية)":"نسخة يومية"}${x.w?` · من جهاز موظف${x.by?" ("+esc(x.by)+")":""}`:""}</span><span class="num">${fmt(x.c||0)} حساب · ${fmt(x.t||0)} حركة</span><button class="btn sm" type="button" data-cloudget="${esc(x.key)}">استرجاع</button></li>`).join("")}</ul>`;
   }catch(e){box.innerHTML=`<span class="ro-note">تعذّر الاتصال. تأكد من الإنترنت.</span>`}
 }
 async function cloudGet(key){

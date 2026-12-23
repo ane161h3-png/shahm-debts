@@ -58,6 +58,7 @@ const MAX_OPS = 400;
 const PAGE = 1000;
 const MAX_DOC = 100_000; // characters of one record's JSON
 const ROLE_TTL = 5 * 60e3;
+export const ROLE_TTL_WRITE = 60e3; // saves ask again sooner, so a worker the owner stopped can't keep changing the book
 
 export const validTenant = t => typeof t === "string" && (t === "main" || /^[A-Za-z0-9]{10,40}$/.test(t));
 export const validId = id => typeof id === "string" && id.length > 0 && id.length <= 100 && !id.includes("/");
@@ -88,12 +89,12 @@ export const barred = doc => { const m = doc && doc.fields && doc.fields.perms &
 
 // Who is asking and what they may do in this book: {uid, role: "owner" | "editor" | "viewer" | ""}.
 // Two memories, so a busy hour costs Firebase little: a login (token) → its account for a few minutes, and an account's
-// role in a book for ROLE_TTL. When Firestore can't answer (its daily limit, an outage) the last role it gave is used for
+// role in a book for ROLE_TTL (saves: ROLE_TTL_WRITE). When Firestore can't answer (its daily limit, an outage) the last role it gave is used for
 // up to ROLE_KEEP instead of refusing everyone; with none known the answer is 503 (try again), never a cached refusal.
 const roles = new Map(), logins = new Map();
 const ROLE_KEEP = 6 * 3600e3, LOGIN_TTL = 5 * 60e3;
 const remember = (m, k, v) => { if (m.size > 2000) m.clear(); m.set(k, v); };
-export async function access(request, env, tenant) {
+export async function access(request, env, tenant, ttl = ROLE_TTL) {
   // A browser can't set headers on a WebSocket, so the live link sends the login as its second protocol.
   const proto = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map(x => x.trim());
   const token = proto[0] === "bearer" && proto[1] ? proto[1] : (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -110,7 +111,7 @@ export async function access(request, env, tenant) {
     remember(logins, token, user);
   }
   const uid = user.uid, key = tenant + "|" + uid, hit = roles.get(key);
-  if (hit && now - hit.at < ROLE_TTL) return hit.a;
+  if (hit && now - hit.at < ttl) return hit.a;
   const docs = `${env.FIRESTORE_URL || "https://firestore.googleapis.com"}/v1/projects/${env.FIREBASE_PROJECT}/databases/(default)/documents`;
   let down = false;
   const get = async p => { const x = await fetch(`${docs}/${p}`, { headers: { Authorization: "Bearer " + token } });
@@ -199,7 +200,7 @@ export async function handleDb(request, env, json, cors, ctx) {
   if (!env.DB) return json({ error: "قاعدة البيانات الجديدة بعدها ما مفعّلة على السيرفر.", off: true }, 503, cors);
   const url = new URL(request.url), what = url.pathname.slice(4), tenant = url.searchParams.get("tenant");
   if (!validTenant(tenant)) return json({ error: "طلب غير صحيح." }, 400, cors);
-  const a = await access(request, env, tenant);
+  const a = await access(request, env, tenant, what === "push" || what === "seeded" ? ROLE_TTL_WRITE : ROLE_TTL);
   if (a.error) return json({ error: a.error }, a.status, cors);
   if (!a.role) return json({ error: "ما عندك صلاحية على هذا الدفتر." }, 403, cors);
   if (what === "live") {
@@ -289,8 +290,9 @@ export async function handleDb(request, env, json, cors, ctx) {
           ON CONFLICT (t, c, id) DO UPDATE SET ${del ? "" : "d = excluded.d, "}u = excluded.u, del = excluded.del, by = excluded.by`).bind(...args));
       }
     }
-    await retry(() => env.DB.batch(stmts));
-    const u = await retry(() => env.DB.prepare("SELECT u FROM ctr WHERE t = ?").bind(tenant).first("u"));
+    // The new counter is read in the same batch: one trip to D1 a save instead of two (it runs one query at a time).
+    stmts.push(env.DB.prepare("SELECT u FROM ctr WHERE t = ?").bind(tenant));
+    const u = (await retry(() => env.DB.batch(stmts))).at(-1).results[0].u;
     if (env.LIVE) try { await liveOf(env, tenant).fetch("https://live/notify", { method: "POST", body: JSON.stringify({ u }) }); } catch (e) { log("warn", "db.live.notify.failed", { tenant, err: e }); }
     return json({ ok: true, n, u, ...(skipped ? { skipped } : {}) }, 200, cors);
   }

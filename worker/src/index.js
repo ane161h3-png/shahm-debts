@@ -13,6 +13,7 @@ import { handleSupport } from "./support.js";
 import { handleReset } from "./reset.js";
 import { handleLock } from "./lock.js";
 import { handleHealth, selfCheck } from "./health.js";
+import { originOk } from "./origin.js";
 import { log } from "./log.js";
 export { Live };
 
@@ -144,9 +145,7 @@ const json = (body, status, cors) => new Response(JSON.stringify(body), { status
 
 function corsFor(request, env) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
-  const ok = allowed.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-  return ok ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin" } : { Vary: "Origin" };
+  return originOk(origin, env) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin" } : { Vary: "Origin" };
 }
 
 // Only the owner and active editors may use it (the same people who can add debts in the app).
@@ -413,8 +412,7 @@ async function clientError(request, env) {
   const none = new Response(null, { status: 204 });
   if (request.method !== "POST") return none;
   const origin = request.headers.get("Origin") || "";
-  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(x => x.trim());
-  if (!allowed.includes(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return none;
+  if (!originOk(origin, env)) return none;
   if (env.LOG_LIMIT && !(await env.LOG_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") || "?" })).success) return none;
   const text = await request.text().catch(() => "");
   if (text.length > 4000) return none;
@@ -464,7 +462,7 @@ export default {
       catch (e) { log("error", "route.failed", { path: new URL(request.url).pathname, err: e }); return json({ error: "تعذّر الاتصال بالدعم الفني. حاول مرة ثانية." }, 502, cors); }
     }
     if (new URL(request.url).pathname === "/reset" || new URL(request.url).pathname.startsWith("/reset/")) {
-      try { return await handleReset(request, env, json, cors); }
+      try { return await handleReset(request, env, json, cors, ctx); }
       catch (e) { log("error", "route.failed", { path: new URL(request.url).pathname, err: e }); return json({ error: "تعذّر الاتصال بالسيرفر. حاول مرة ثانية." }, 502, cors); }
     }
     if (new URL(request.url).pathname === "/lock" || new URL(request.url).pathname.startsWith("/lock/")) {
