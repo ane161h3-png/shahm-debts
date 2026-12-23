@@ -3561,7 +3561,7 @@ function renderSales(){
         <div class="a"><span class="num">${fmt(x.v)}</span>${admin?`<small>ربح <span class="num">${fmt(x.profit)}</span></small>`:""}</div></button></li>`).join("")}</ul>`
         :`<div class="empty"><b>ماكو مبيعات بهذا الشهر</b></div>`}</section>`;
   const low=admin?lowSales(list):[],lowN=low.reduce((a,x)=>a+x.l.length,0);
-  const lowBar=lowN?`<button class="banner warn pr-note" type="button" id="lowBtn">${I.bell}<span><b class="num">${fmt(lowN)}</b> ${lowN===1?"مادة انباعت":"مواد انباعت"} بأقل من سعرها (ناقص <span class="num">${fmt(low.reduce((a,x)=>a+x.l.reduce((b,y)=>b+y.gap,0),0))}</span> ${CUR}) · <b>اضغط حتى تشوفها</b></span></button>`:"";
+  const lowBar=lowN?`<button class="banner warn pr-note" type="button" id="lowBtn" style="width:100%;margin:0 0 12px">${I.bell}<span><b class="num">${fmt(lowN)}</b> ${lowN===1?"مادة انباعت":"مواد انباعت"} بأقل من سعرها (ناقص <span class="num">${fmt(low.reduce((a,x)=>a+x.l.reduce((b,y)=>b+y.gap,0),0))}</span> ${CUR}) · <b>اضغط حتى تشوفها</b></span></button>`:"";
   v.innerHTML=head+lowBar+`
     <div class="stats">
       <div class="stat main"><div class="k">مجموع المبيعات</div><div class="v"><span class="num">${fmt(r.total)}</span><small>${CUR}</small></div></div>
