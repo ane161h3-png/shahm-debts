@@ -1353,8 +1353,8 @@ td.x{width:auto}
 
 /* the marker of the current section */
 .nav-pill{background:var(--accent-soft);border:0;box-shadow:none!important;border-radius:12px;-webkit-backdrop-filter:none;backdrop-filter:none}
-/* tablet: today's card takes the row, the other two share the next one */
-@media (min-width:768px) and (max-width:999px){.hb.wide .hb-track{grid-template-columns:repeat(2,minmax(0,1fr))}.hb.wide .hb-card:only-child,.hb.wide .hb-card:first-child:nth-last-child(3){grid-column:1/-1}}
+/* tablet: the three cards stay side by side (one glance), so they drop what isn't a number or a name */
+@media (min-width:768px) and (max-width:999px){.hb.wide .hb-card{padding:14px 12px}.hb.wide .hb-ic,.hb.wide .hb-ri .avatar,.hb.wide .hb-ri .av{display:none}.hb.wide .hb-stats{grid-template-columns:1fr}.hb.wide .hb-st{flex-direction:row;align-items:baseline;justify-content:space-between;container-type:normal}.hb.wide .hb-st .v[style*="--l"]{font-size:18px!important}.hb.wide .hb-ri{padding-inline:10px;gap:6px}.hb.wide .hb-ri .a{font-size:16px}}
 @media (min-width:821px){
   header.top{box-shadow:0 1px 0 color-mix(in srgb,var(--navy-ink) 8%,transparent);min-height:68px}
   header.top .brand h1{font-size:17px}header.top .brand small{font-size:13px}
