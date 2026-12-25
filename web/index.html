@@ -1531,6 +1531,47 @@ td.x{width:auto}
   .modal .foot .btn.primary,.modal .foot .btn.debt,.modal .foot .btn.paid,.modal .foot .btn.wa{flex:2 1 0}
   .modal .foot .btn.ghost{background:var(--paper-2)}
 }
+/* quick entry */
+.qk input{border:1.5px solid var(--line-strong,var(--line));background:var(--paper);color:var(--ink);font-family:inherit;padding:0 14px;border-radius:14px;box-sizing:border-box}
+.qk input:focus{outline:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent)}
+body:has(.modal.qk) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.modal.qk{max-width:940px;gap:14px}
+.qk-top{display:flex;align-items:center;justify-content:space-between}.qk-x{width:44px;height:44px;padding:0;justify-content:center;font-size:24px}
+.qk-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start;min-height:400px}
+.qk-main,#qkBody{display:flex;flex-direction:column;gap:12px;min-width:0}
+.qk-seg button{min-height:46px;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:700}.qk-seg svg{width:18px;height:18px}
+.qk[data-ty="debt"] [data-qkt="debt"][aria-pressed="true"]{background:var(--debt-soft);color:var(--debt)}
+.qk[data-ty="pay"] [data-qkt="pay"][aria-pressed="true"]{background:var(--paid-soft);color:var(--paid)}
+.qk-date{display:flex;align-items:center;gap:8px}.qk-date .chips{margin:0;flex:none}.qk-date input{flex:1;min-width:0;min-height:44px;font-size:15px}
+.qk-line{position:relative}.qk-line input{width:100%;min-height:58px;font-size:20px;font-weight:600;border-radius:16px;padding-inline-end:60px}
+.qk-line .s-mic svg{width:22px;height:22px}.qk-line .s-mic{border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;cursor:pointer;position:absolute;inset-inline-end:7px;top:7px;width:44px;height:44px}
+.qk-h{margin:0;font-size:14px;color:var(--muted)}.qk-h:empty{display:none}.qk-k{margin:0}
+.qk-list{display:flex;flex-direction:column;gap:6px}
+.qk-c{display:flex;align-items:center;gap:12px;min-height:58px;padding:7px 12px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.qk-c .m,.qk-side .m{flex:1;min-width:0;display:flex;flex-direction:column}.qk-c b{font-size:16px;overflow-wrap:anywhere}.qk-c small{color:var(--muted);font-size:13px;direction:ltr;text-align:right}
+.qk-c>.num{font-weight:700}.qk-c:hover,.qk-c[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.qk-who{display:flex;align-items:center;gap:12px}.qk-who b{flex:1;font-size:19px;min-width:0;overflow-wrap:anywhere}.qk-who small{color:var(--muted);font-size:14px}
+.qk #qkAmt{width:100%;min-height:68px;font-size:36px;font-weight:800;text-align:center;direction:ltr;border-radius:18px}
+.qk #qkNote{width:100%;min-height:50px;border-radius:14px}
+.qk-sum{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:16px;background:var(--paper-2)}
+.qk-sum div{display:flex;flex-direction:column}.qk-sum span{font-size:13px;color:var(--muted)}.qk-sum b{font-size:20px}.qk-sum i{font-style:normal;color:var(--muted)}
+.qk-sum.debt div:last-child b{color:var(--debt)}.qk-sum.pay div:last-child b{color:var(--paid)}
+.qk-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;direction:ltr}.qk-keys[hidden]{display:none}
+.qk-keys button{min-height:54px;border:0;border-radius:16px;background:var(--paper-2);color:var(--ink);font:inherit;font-size:22px;font-weight:700;cursor:pointer;touch-action:manipulation}.qk-keys button:active{background:var(--accent-soft)}
+.qk-side{background:var(--paper-2);border-radius:20px;padding:14px;min-width:0}
+.qk-tot{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;padding:2px 4px 10px}.qk-tot>b{margin-inline-end:auto}.qk-tot .debt{color:var(--debt)}.qk-tot .paid{color:var(--paid)}
+.qk-side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.qk-side li{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:14px;padding:8px 12px}.qk-side li b{font-size:15px;overflow-wrap:anywhere}.qk-side small{font-size:13px;color:var(--muted)}
+.qk-side li.debt .a{color:var(--debt)}.qk-side li.pay .a{color:var(--paid)}
+.qk-u,.qk-i{border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;min-height:44px;min-width:40px;cursor:pointer;display:grid;place-items:center;padding:0 4px}.qk-i svg{width:20px;height:20px}.qk-i.wa{color:var(--paid)}
+.qk-empty{display:flex;flex-direction:column;gap:6px;padding:20px 8px;text-align:center;font-size:14px;color:var(--muted)}.qk-empty b{color:var(--ink);font-size:15px}
+.modal.qk .qk-foot{display:flex;flex-direction:column;gap:8px}.modal.qk .qk-foot .btn{width:100%;min-height:56px;font-size:18px;flex:none;justify-content:center}.qk-foot .err{margin:0}.qk-foot .err:empty{display:none}
+.hs-go{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:0;border-radius:16px;background:var(--debt-soft);color:var(--debt);font:inherit;font-weight:700;font-size:16px;text-align:start;cursor:pointer}.hs-go.pay{background:var(--paid-soft);color:var(--paid)}.hs-go svg{width:22px;height:22px;flex:none}
+@media (max-width:820px){.qk-grid{grid-template-columns:minmax(0,1fr);gap:14px;min-height:0}.qk-side.none{display:none}}
+@media (max-width:600px){.qk.picked .qk-line,.qk.picked .qk-date,.qk.picked .qk-side{display:none}.modal.qk{height:calc(100% - 12px);max-height:none}.qk-grid{flex:1 0 auto;align-content:start}.qk-chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}.qk-chips button{flex:none}
+  /* phone: what was just saved, with its undo, sits above the next entry */
+  .qk-side{order:-1;padding:10px}.qk-side ul{max-height:134px;overflow:auto}}
+@media (max-width:600px) and (max-height:740px){.qk-keys button{min-height:44px}.qk #qkAmt{min-height:54px;font-size:30px}.qk-sum{padding:7px 14px}.qk.picked .qk-top{display:none}}
 @media (max-width:360px){
   .bottom-nav button{font-size:11.5px}.brand small{display:none}
   .row-q{gap:4px}.row-q button{width:40px}.cust .avatar{width:40px;height:40px}
@@ -3262,7 +3303,7 @@ function homeView(){
   return `<div class="home">
   <section class="pane card-pad home-search" aria-label="بحث عن زبون">
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="hq" type="search" placeholder="ابحث عن زبون أو مورد بالاسم أو الرقم" autocomplete="off" enterkeyhint="search" value="${esc(S.hq||"")}">${micBtn('class="s-mic" data-vsearch="hq"',"ابحث بالصوت")}</div>
+      <input id="hq" type="search" placeholder="ابحث، أو اكتب: محمد 5000" autocomplete="off" enterkeyhint="search" value="${esc(S.hq||"")}">${micBtn('class="s-mic" data-vsearch="hq"',"ابحث بالصوت")}</div>
     <ul class="hs-list" id="hsList" hidden></ul>
   </section>
   ${homeBoard(per)}
@@ -4348,6 +4389,12 @@ function phoneForm(c){
     });
   });
 }
+// The one way a new debt / payment is written: the entry, its activity line, Ctrl+Z, and the customer's promise after a payment.
+async function recordTxn(c,obj){
+  const isDebt=obj.type==="debt";
+  saveFx(isDebt);await put("txns",obj);log("add",obj.type,{customerName:c.name,amount:obj.amount,...(isSup(c)?{sup:true}:{})});lastAdd={id:obj.id,at:Date.now()};
+  const cur=S.customers.get(c.id)||c;if(!isDebt&&cur.promise){const left=cur.promise.amount?cur.promise.amount-obj.amount:0;put("customers",{...cur,promise:left>0?{...cur.promise,amount:left}:null})}
+}
 function txnForm(type,existing,pre){
   const c=S.customers.get(existing?existing.customerId:S.selected);if(!c)return;
   const isDebt=(existing?existing.type:type)==="debt";const bal=balanceOf(c.id);
@@ -4466,8 +4513,7 @@ function txnForm(type,existing,pre){
       if(waBox)try{localStorage.setItem(WA_AUTO_KEY,autoWa?"1":"0")}catch(e){}
       const pdfBox=m.querySelector("#tPdf"),autoPdf=!!(pdfBox&&pdfBox.checked);
       if(pdfBox)try{localStorage.setItem(PDF_AUTO_KEY,autoPdf?"1":"0")}catch(e){}
-      closeModal();saveFx(isDebt);await put("txns",obj);log("add",what,{customerName:c.name,amount:amt,...(sup?{sup:true}:{})});lastAdd={id:obj.id,at:Date.now()};
-      {const cur=S.customers.get(c.id)||c;if(!isDebt&&cur.promise){const left=cur.promise.amount?cur.promise.amount-amt:0;put("customers",{...cur,promise:left>0?{...cur.promise,amount:left}:null})}}
+      closeModal();await recordTxn(c,obj);
       const link=c.phone&&!isSup(c)?waLink(c.phone,fillTpl(what,c,{amount:amt,date,note,time:date===todayISO()?hm12(Date.now()):""})):"";
       const auto=autoWaOn(c);
       if(auto)sendAutoWa(obj).then(res=>autoWaToast(c,link,res));
@@ -4718,19 +4764,147 @@ function scanReview(rows,pics){
     });
   });
 }
-function pickCustomer(type){
-  openModal(`<h3>${type==="debt"?"دين جديد":"تسديد"}: اختر الزبون</h3>
-    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pq" type="search" placeholder="ابحث بالاسم أو الهاتف" autocomplete="off">${micBtn('class="s-mic" data-vsearch="pq"',"ابحث بالصوت")}</div>
-    <ul class="pick-list" id="pl"></ul>
-    <div class="foot"><button class="btn primary" type="button" id="pNew">${I.plus}زبون جديد</button><button class="btn" type="button" data-close>إلغاء</button></div>`,m=>{
-    const per=stats();
-    const draw=()=>{const q=normDigits(m.querySelector("#pq").value).trim().toLowerCase();
-      const sc=c=>!q?1:c.name.toLowerCase().includes(q)||normDigits(c.phone).includes(q)?Math.max(5,custScore(c,q)):custScore(c,q);
-      const arr=[...S.customers.values()].map(c=>({c,s:sc(c)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||per.get(b.c.id).last-per.get(a.c.id).last).slice(0,60).map(x=>x.c);
-      m.querySelector("#pl").innerHTML=arr.length?arr.map(c=>`<li><button type="button" data-pick="${esc(c.id)}"><span>${esc(c.name)}</span><span class="num" style="color:var(--muted)">${fmt(per.get(c.id).bal)}</span></button></li>`).join(""):`<li class="empty">لا يوجد زبون بهذا الاسم</li>`};
-    draw();m.querySelector("#pq").addEventListener("input",draw);
-    m.querySelector("#pl").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;closeModal();openCustomer(b.dataset.pick);txnForm(type)});
-    m.querySelector("#pNew").addEventListener("click",()=>{closeModal();customerForm(null,id=>{openCustomer(id);txnForm(type)})});
+/* ---------- quick entry: one screen for writing many debts / payments in a row ----------
+   «محمد 5000 خبز» + Enter on the laptop, or tap the customer and the amount on the phone. The screen stays open for the
+   next customer and lists what was saved, with an undo on each. Customers only: supplier invoices keep their own form.
+   Same guards as txnForm: lock, debt limit, the same entry twice in 5 minutes. */
+const QK={log:[],day:""};
+/* Reads a typed line: what is before the amount is the name, what is after it is the note. Written numbers («خمسين ألف»)
+   go through the voice parser. Never saves anything. */
+function qkParse(line){
+  const toks=normDigits(line).replace(/(\d)[,،٬](?=\d{3}(?!\d))/g,"$1").split(/\s+/).filter(Boolean);
+  const num=t=>{const m=/^([+-]?)(\d+(?:\.\d+)?(?:[+*×]\d+(?:\.\d+)?)*)(الف|ألف|الاف|آلاف)?(?:دينار|د\.ع)?$/.exec(t);if(!m||/^0\d{3,}/.test(m[2]))return null;
+    const v=calcEval(m[2]);return v>0?{v:m[3]?v*1000:v,k:!!m[3],neg:m[1]==="-"}:null};
+  const at=[];toks.forEach((t,i)=>{const n=num(t);if(n){if(!n.k&&/^(الف|ألف|الاف|آلاف)$/.test(toks[i+1]||"")){n.v*=1000;n.k=true;n.w=2}at.push({i,...n})}});
+  let type="",amount=0,assumedK=false,note="",name=toks;
+  const isPay=t=>V_PAY.has(vFold(t));
+  if(at.length){
+    const a=at.find(x=>x.k||x.v>=250)||at[0],end=a.i+(a.w||1);amount=a.v;
+    if(!a.k&&amount<250){amount*=1000;assumedK=true}
+    if(a.neg||toks.some(isPay))type="pay";
+    name=toks.slice(0,a.i);const rest=toks.slice(end).filter(t=>!isPay(t)&&!/^(دينار|د\.ع)$/.test(t));
+    if(name.some(t=>!isPay(t)&&t!=="على"&&t!=="من"&&!V_DEBT.has(vFold(t))))note=rest.join(" ");else name=rest;
+  }else{const r=parseVoice(line);if(r.amount>0)return {type:r.type==="pay"?"pay":"",amount:r.amount,assumedK:r.assumedK,note:"",name:r.name};if(toks.some(isPay)&&toks.length>1)type="pay"}
+  while(name.length>1&&(V_DEBT.has(vFold(name[0]))||name[0]==="على"||name[0]==="من"))name=name.slice(1);
+  if(name.length>1)name=name.filter(t=>!isPay(t));
+  return {type,amount:Math.round(amount),assumedK,note:note.slice(0,140),name:name.join(" ")};
+}
+/* Accounts for a typed name, best first. `sure` only when no other account could be meant. */
+function qkFind(name){
+  if(!foldAr(name))return {list:[],sure:null};
+  const per=stats(),list=[...S.customers.values()].filter(c=>!isSup(c)).map(c=>({c,s:custScore(c,name)})).filter(x=>x.s>0)
+    .sort((a,b)=>b.s-a.s||per.get(b.c.id).last-per.get(a.c.id).last);
+  const sure=list.length===1||(list.length>1&&list[0].s===10&&list[1].s<10)?list[0].c:null;
+  return {list:list.slice(0,8).map(x=>x.c),sure};
+}
+function qkRecent(){const per=stats();return [...S.customers.values()].filter(c=>!isSup(c)).sort((a,b)=>per.get(b.id).last-per.get(a.id).last).slice(0,8)}
+function quickEntry(type,o={}){
+  if(!canWrite())return;
+  if(QK.day!==todayISO()){QK.day=todayISO();QK.log=[]}
+  const touch=matchMedia("(pointer:coarse)").matches;
+  const Q={type:type||"debt",date:o.date||todayISO(),pick:o.pick||null,amt:o.amt||"",note:o.note||"",line:o.line||"",hi:-1,ok:new Set(o.ok||[]),err:"",busy:false};
+  openModal(`<div class="qk-top"><h3>تسجيل سريع</h3><button class="btn ghost qk-x" type="button" data-close aria-label="إغلاق">${I.x||"×"}</button></div>
+    <div class="qk-grid"><div class="qk-main">
+      <div class="seg qk-seg" role="group" aria-label="نوع الحركة"><button type="button" data-qkt="debt">${I.plus}دين</button><button type="button" data-qkt="pay">${I.minus}تسديد</button></div>
+      <div class="qk-line"><input id="qkLine" type="text" maxlength="160" autocomplete="off" enterkeyhint="next" aria-label="الزبون والمبلغ" placeholder="محمد 5000 خبز" value="${esc(Q.line)}">${micBtn('class="s-mic" id="qkMic"',"كول الاسم والمبلغ")}</div>
+      <div id="qkBody"></div></div>
+      <aside class="qk-side" id="qkSide" aria-label="اللي انسجل"></aside></div>
+    <div class="foot qk-foot"><p class="err" id="qkErr" role="alert"></p><button class="btn" type="button" id="qkSave"></button></div>`,m=>{
+    m.classList.add("wide","qk");
+    const line=m.querySelector("#qkLine"),body=m.querySelector("#qkBody"),side=m.querySelector("#qkSide"),err=m.querySelector("#qkErr"),save=m.querySelector("#qkSave");
+    const cur=()=>{const p=qkParse(line.value),f=qkFind(p.name),c=Q.pick?S.customers.get(Q.pick):f.sure;
+      const typed=Q.amt?Math.round(calcEval(Q.amt)):0;return {p,f,c,ty:Q.pick?Q.type:p.type||Q.type,amt:Q.amt?(typed>0?typed:0):p.amount,note:Q.pick?Q.note:p.note}};
+    const custBtn=(c,i,x)=>`<button type="button" class="qk-c" data-qkc="${esc(c.id)}" aria-pressed="${x===i}"><span class="avatar" aria-hidden="true">${initial(c.name)}</span><span class="m"><b>${esc(c.name)}</b>${c.phone?`<small class="num">${esc(c.phone)}</small>`:""}</span><span class="num">${fmt(balanceOf(c.id))}</span></button>`;
+    const sumHtml=z=>{const b=balanceOf(z.c.id),n=b+(z.ty==="debt"?z.amt:-z.amt);
+      return `<div class="qk-sum ${z.ty}"><div><span>الرصيد هسه</span><b class="num">${fmt(b)}</b></div><i aria-hidden="true">←</i><div><span>يصير</span><b class="num">${z.amt?fmt(n):"—"}</b></div></div>`};
+    const foot=z=>{err.textContent=Q.err;const ready=!!(z.c&&z.amt>0);save.className="btn "+(z.ty==="debt"?"debt":"paid");save.disabled=Q.busy||!ready;
+      save.innerHTML=ready?`حفظ ${z.ty==="debt"?"دين":"تسديد"} <span class="num">${fmt(z.amt)}</span>`:z.c?"اكتب المبلغ":"اختار الزبون";
+      m.querySelectorAll("[data-qkt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qkt===z.ty)));m.dataset.ty=z.ty};
+    const chips=z=>{const b=balanceOf(z.c.id),q=z.ty==="debt"?[250,500,1000,5000,10000,25000]:[1000,5000,10000,25000];
+      return (z.ty==="pay"&&b>0?`<button type="button" data-qkall="${b}">سداد كامل <span class="num">${fmt(b)}</span></button>`:"")+q.map(v=>`<button type="button" data-qkadd="${v}" class="num">+${fmt(v)}</button>`).join("")};
+    const draw=()=>{const z=cur();m.classList.toggle("picked",!!(Q.pick&&z.c));
+      if(Q.pick&&z.c){
+        body.innerHTML=`<div class="qk-who"><span class="avatar" aria-hidden="true">${initial(z.c.name)}</span><b>${esc(z.c.name)}</b><button class="btn sm" type="button" id="qkUn">تغيير</button></div>
+          <input id="qkAmt" class="big" ${touch?'inputmode="none"':'inputmode="numeric"'} autocomplete="off" placeholder="0" aria-label="المبلغ" value="${esc(Q.amt?(/^\d+$/.test(Q.amt)?fmt(Number(Q.amt)):Q.amt):z.amt?fmt(z.amt):"")}">
+          <div id="qkSum">${sumHtml(z)}</div><div class="quick qk-chips">${chips(z)}</div>
+          <div class="qk-keys" ${touch?"":"hidden"}>${["1","2","3","4","5","6","7","8","9","000","0","⌫"].map(k=>`<button type="button" data-qkk="${k}"${k==="⌫"?' aria-label="مسح"':""}>${k}</button>`).join("")}</div>
+          <input id="qkNote" maxlength="140" autocomplete="off" list="qkCats" placeholder="${z.ty==="debt"?"المواد (اختياري)":"ملاحظة (اختياري)"}" aria-label="ملاحظة" value="${esc(Q.note)}"><datalist id="qkCats">${cats().map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+      }else{
+        const list=z.p.name?z.f.list:qkRecent();
+        body.innerHTML=(z.c&&z.amt?`<div class="qk-who"><span class="avatar" aria-hidden="true">${initial(z.c.name)}</span><b>${esc(z.c.name)}</b>${z.note?`<small>${esc(z.note)}</small>`:""}</div>${sumHtml(z)}`:"")
+          +(z.p.assumedK?`<p class="ro-note qk-k">حسبتها بالألف: <b class="num">${fmt(z.p.amount)}</b> ${CUR}</p>`:"")
+          +(z.c&&z.amt?"":`<p class="qk-h">${!z.p.name?(list.length?"آخر الزبائن":"ماكو زبائن بعد"):list.length>1?"منو بيهم؟":list.length?"":`ما لكيت «${esc(z.p.name)}»`}</p><div class="qk-list" role="group" aria-label="الزبائن">${list.map((c,i)=>custBtn(c,i,Q.hi)).join("")}</div>`)
+          +(z.p.name&&!z.f.sure?`<button class="btn sm" type="button" id="qkNew">${I.plus}زبون جديد «${esc(z.p.name)}»</button>`:"")}
+      foot(z)};
+    const drawSide=()=>{QK.log=QK.log.filter(x=>S.txns.has(x.id));let d=0,p=0;
+      const rows=QK.log.map(x=>{const t=S.txns.get(x.id),c=S.customers.get(t.customerId);if(!c)return "";t.type==="debt"?d+=t.amount:p+=t.amount;
+        return `<li class="${t.type}"><div class="m"><b>${esc(c.name)}</b><small>${t.type==="debt"?"دين":"تسديد"}${t.date!==todayISO()?" · "+esc(dayName(t.date)):""}${t.note?" · "+esc(t.note):""}${x.wa?" · "+esc(x.wa):""}</small></div><b class="num a">${fmt(t.amount)}</b>
+          ${x.link?`<a class="qk-i wa" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="واتساب إلى ${esc(c.name)}" title="إرسال واتساب">${I.wa}</a>`:""}${t.type==="pay"?`<button type="button" class="qk-i" data-qkr="${esc(t.id)}" aria-label="سند قبض ${esc(c.name)}" title="سند قبض">${I.pdf}</button>`:""}<button type="button" class="qk-u" data-qku="${esc(t.id)}" aria-label="تراجع عن ${fmt(t.amount)} ${esc(c.name)}">تراجع</button></li>`}).reverse().join("");
+      side.innerHTML=QK.log.length?`<div class="qk-tot"><b>انسجل <span class="num">${QK.log.length}</span></b><span>ديون <b class="num debt">${fmt(d)}</b></span><span>تسديد <b class="num paid">${fmt(p)}</b></span></div><ul>${rows}</ul>`
+        :`<div class="qk-empty"><b>كل اللي تسجله يطلع هنا</b><span>${touch?"اختار الزبون، اكتب المبلغ، واحفظ. الشاشة تبقى مفتوحة للي بعده.":"اكتب مثل الورقة: الاسم، المبلغ، والمواد، وبعدها Enter. للتسديد اكتب «محمد دفع 5000»."}</span></div>`;
+      side.classList.toggle("none",!QK.log.length)};
+    const dateRow=()=>{let r=m.querySelector(".qk-date");if(!r){r=document.createElement("div");r.className="qk-date";m.querySelector(".qk-seg").after(r)}
+      const y=addDays(todayISO(),-1),pre=Q.date===todayISO()?0:Q.date===y?1:2;
+      r.innerHTML=`<div class="chips" role="group" aria-label="تاريخ الحركات"><button type="button" data-qkd="0" aria-pressed="${pre===0}">اليوم</button><button type="button" data-qkd="1" aria-pressed="${pre===1}">أمس</button></div><input type="date" id="qkDate" aria-label="تاريخ ثاني" max="${todayISO()}" value="${esc(Q.date)}">`};
+    const say=s=>{Q.err=s;err.textContent=s};
+    const focusAmt=()=>{const a=body.querySelector("#qkAmt");if(a){a.focus();a.setSelectionRange(a.value.length,a.value.length)}};
+    const pick=id=>{const z=cur();Q.pick=id;Q.type=z.ty;Q.amt=z.amt?String(z.amt):"";Q.note=z.p.note;Q.err="";line.value="";Q.hi=-1;draw();focusAmt();if(touch)m.scrollTop=0};
+    const amount=v=>{Q.amt=v;Q.err="";const a=body.querySelector("#qkAmt");if(a)a.value=/^\d+$/.test(v)?fmt(Number(v)):v;const z=cur();body.querySelector("#qkSum").innerHTML=sumHtml(z);foot(z)};
+    const again=()=>({pick:Q.pick,amt:Q.amt,note:Q.note,line:line.value,date:Q.date,ok:[...Q.ok]});
+    const commit=async()=>{
+      if(Q.busy)return;const z=cur(),c=z.c;
+      if(!c){say(z.f.list.length>1?"أكو أكثر من زبون بهالاسم. اختار واحد.":"اختار الزبون أول.");return}
+      if(!(z.amt>0)){say("اكتب مبلغاً أكبر من صفر.");focusAmt();return}
+      const isDebt=z.ty==="debt",bal=balanceOf(c.id),key=[c.id,z.ty,z.amt].join("|");
+      if(isDebt){const L=lockState(c);if(L&&L.locked){const keep=again();lockGate(c,L,()=>quickEntry(Q.type,keep));return}}
+      if(isDebt&&c.limit>0&&bal+z.amt>c.limit&&!Q.ok.has("lim|"+key)){Q.ok.add("lim|"+key);say(`يصير دين ${c.name} ${fmt(bal+z.amt)}، أكثر من حده ${fmt(c.limit)}${limitOf(c)?"، وينقفل الحساب بعده":""}. احفظ مرة ثانية للتأكيد.`);return}
+      if(!Q.ok.has("dup|"+key)&&[...S.txns.values()].some(t=>t.customerId===c.id&&t.type===z.ty&&t.amount===z.amt&&Date.now()-(t.createdAt||0)<5*60e3)){
+        Q.ok.add("dup|"+key);say(`نفس ال${isDebt?"دين":"تسديد"} (${fmt(z.amt)}) انسجل على ${c.name} قبل دقائق. احفظ مرة ثانية إذا هو جديد.`);return}
+      Q.busy=true;save.disabled=true;
+      const obj={id:uid(),customerId:c.id,type:z.ty,amount:z.amt,note:z.note.trim(),date:Q.date,createdAt:Date.now(),by:S.me.name};
+      const row={id:obj.id,promise:c.promise||null};
+      if(isDebt)stPrefetch(c);
+      try{await recordTxn(c,obj)}catch(e){console.warn(e);Q.busy=false;say("ما انحفظ. جرّب مرة ثانية.");return}
+      const auto=autoWaOn(c);row.link=c.phone?waLink(c.phone,fillTpl(z.ty,c,{amount:z.amt,date:Q.date,note:obj.note,time:Q.date===todayISO()?hm12(Date.now()):""})):"";
+      if(auto){const l=row.link;row.link="";row.wa="جاري إرسال واتساب";sendAutoWa(obj).then(r=>{row.wa=r.ok?"وصلته رسالة":"ما انرسلت الرسالة";if(!r.ok)row.link=l;if(document.body.contains(side))drawSide()})}
+      QK.log.push(row);
+      if(!document.body.contains(m))return;
+      Q.busy=false;Q.pick=null;Q.amt="";Q.note="";Q.err="";Q.ok.clear();Q.hi=-1;line.value="";draw();drawSide();if(!touch)line.focus();else m.scrollTop=0};
+    m.addEventListener("click",e=>{const t=e.target,g=s=>t.closest(s);let b;
+      if(b=g("[data-qkt]")){Q.type=b.dataset.qkt;Q.err="";if(!Q.pick){const p=qkParse(line.value);if(p.type&&p.type!==Q.type)line.value=[p.name,p.amount||"",p.note].filter(Boolean).join(" ")}draw();if(Q.pick)focusAmt();else if(!touch)line.focus()}
+      else if(b=g("[data-qkc]"))pick(b.dataset.qkc);
+      else if(g("#qkUn")){const a=Q.amt;Q.pick=null;line.value=a||"";Q.amt="";Q.note="";Q.err="";draw();if(!touch)line.focus()}
+      else if(b=g("[data-qkall]")){amount(b.dataset.qkall)}
+      else if(b=g("[data-qkadd]"))amount(String((cur().amt||0)+Number(b.dataset.qkadd)));
+      else if(b=g("[data-qkk]")){const k=b.dataset.qkk,v=String(Q.amt||"").replace(/\D/g,"");amount(k==="⌫"?v.slice(0,-1):(v+k).replace(/^0+/,"").slice(0,10))}
+      else if(b=g("[data-qkd]")){Q.date=addDays(todayISO(),-Number(b.dataset.qkd));dateRow()}
+      else if(b=g("[data-qkr]")){const x=S.txns.get(b.dataset.qkr),c=x&&S.customers.get(x.customerId);if(c)showReceipt(x,c)}
+      else if(b=g("[data-qku]")){const x=S.txns.get(b.dataset.qku),row=QK.log.find(r=>r.id===b.dataset.qku);if(!x)return;const c=S.customers.get(x.customerId);
+        del("txns",x.id);if(x.type==="pay"&&row&&row.promise&&c)put("customers",{...c,promise:row.promise});if(lastAdd&&lastAdd.id===x.id)lastAdd=null;
+        log("delete",x.type,{customerName:c?c.name:"",amount:x.amount,detail:"تراجع من التسجيل السريع"});QK.log=QK.log.filter(r=>r.id!==x.id);drawSide();draw()}
+      else if(g("#qkNew")){const p=qkParse(line.value),keep={...again(),line:"",amt:p.amount?String(p.amount):"",note:p.note},ty=p.type||Q.type;
+        S.kind="customer";customerForm(null,id=>quickEntry(ty,{...keep,pick:id}));setTimeout(()=>{const i=$("#cName");if(i&&!i.value)i.value=p.name},0)}
+      else if(g("#qkSave"))commit()});
+    m.addEventListener("input",e=>{const t=e.target;
+      if(t===line){Q.hi=-1;Q.err="";if(Q.pick){Q.pick=null;Q.amt="";Q.note=""}draw()}
+      else if(t.id==="qkAmt"){Q.amt=normDigits(t.value).replace(/[,،٬\s]/g,"").replace(/[×xX]/g,"*");Q.err="";const z=cur();body.querySelector("#qkSum").innerHTML=sumHtml(z);foot(z)}
+      else if(t.id==="qkNote")Q.note=t.value});
+    m.addEventListener("change",e=>{if(e.target.id==="qkDate"){const v=e.target.value;if(v&&v<=todayISO())Q.date=v;dateRow()}});
+    m.addEventListener("keydown",e=>{
+      if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target;
+      if(t===line&&(e.key==="ArrowDown"||e.key==="ArrowUp")){const n=body.querySelectorAll("[data-qkc]").length;if(!n)return;e.preventDefault();Q.hi=e.key==="ArrowDown"?Math.min(n-1,Q.hi+1):Math.max(0,Q.hi-1);draw();return}
+      if(e.key!=="Enter"||!t.matches("#qkLine,#qkAmt,#qkNote"))return;
+      e.preventDefault();if(e.repeat)return;
+      if(t===line){const z=cur(),bs=body.querySelectorAll("[data-qkc]");
+        if(Q.hi>=0&&bs[Q.hi]){pick(bs[Q.hi].dataset.qkc);return}
+        if(z.c&&!z.amt){pick(z.c.id);return}
+        if(!z.p.name)return}
+      commit()});
+    const mic=m.querySelector("#qkMic");if(mic)mic.addEventListener("click",()=>{if(!VC_LIVE){line.focus();toast("اضغط زر المايك 🎤 اللي بالكيبورد وتكلم");return}
+      listen(mic,{onText:t=>{line.value=t.replace(/[.،,!؟?]+$/,"");line.dispatchEvent(new Event("input",{bubbles:true}))},onState:s=>{if(/أسمعك/.test(s))line.placeholder=s;else{line.placeholder="محمد 5000 خبز";say(s)}}})});
+    dateRow();draw();drawSide();
+    // The phone's own keyboard would cover the recent customers: it opens only when the line is tapped.
+    setTimeout(()=>{if(!document.body.contains(m))return;if(Q.pick)focusAmt();else if(touch)document.activeElement&&document.activeElement.blur();else{line.focus();line.setSelectionRange(line.value.length,line.value.length)}},0);
   });
 }
 function statementText(c){
@@ -5786,8 +5960,9 @@ document.addEventListener("click",e=>{
     case "bizsave":bizExport(false);break;
     case "promise":if(canWrite()&&c)promiseForm(c);break;
     case "gosup":S.view="customers";S.kind="supplier";S.filter="due";S.selected=null;render();window.scrollTo(0,0);break;
-    case "quick":if(canWrite())pickCustomer("debt");break;
-    case "quickpay":if(canWrite())pickCustomer("pay");break;
+    case "quick":quickEntry("debt");break;
+    case "quickpay":quickEntry("pay");break;
+    case "quickline":{const l=($("#hq")||{}).value||S.hq||"";S.hq="";if($("#hq"))$("#hq").value="";homeSearch("");quickEntry("debt",{line:l});break}
     case "scan":if(canWrite())scanStart();break;
     case "newcust":if(canWrite())customerForm(null);break;
     case "debt":if(canWrite())txnForm("debt");break;
@@ -5855,7 +6030,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.biz){S.bizDraft={...(S.bizDraft||{}),[e.target.dataset.biz]:e.target.value};bizRedraw()}if(e.target.id==="q"){S.q=e.target.value;renderList()}if(e.target.id==="hq"){S.hq=e.target.value;homeSearch(S.hq)}if(e.target.id==="htq"){S.ht.q=e.target.value;renderHomeTable()}});
 /* Laptop shortcuts: Ctrl+Z undoes the last delete (while its «تراجع» is showing) or the last debt/payment saved here;
-   + / − open a debt / payment on the open account; / jumps to the search box; Ctrl+Enter (or \ beside Enter when not typing)
+   F2 opens the quick entry screen; + / − open a debt / payment on the open account; / jumps to the search box; Ctrl+Enter (or \ beside Enter when not typing)
    starts the voice search on the search box on screen. Typing in a field keeps its normal keys. */
 let lastAdd=null;
 function undoLast(){
@@ -5875,18 +6050,22 @@ document.addEventListener("keydown",e=>{
     const root=$("#modalRoot").innerHTML?$("#modalRoot"):document,mic=root.querySelector("[data-vsearch]");
     if(mic){e.preventDefault();voiceSearch(mic)}return}
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==="KeyZ"){if(typing)return;e.preventDefault();if(!$("#modalRoot").innerHTML)undoLast();return}
+  if(e.key==="F2"&&!e.ctrlKey&&!e.altKey&&!$("#modalRoot").innerHTML&&canWrite()){e.preventDefault();quickEntry("debt");return}
   if(typing||e.ctrlKey||e.metaKey||e.altKey||$("#modalRoot").innerHTML)return;
   const act=e.key==="+"||e.code==="NumpadAdd"?"debt":e.key==="-"||e.code==="NumpadSubtract"?"pay":"";
   if(act){const b=document.querySelector(`.actions [data-act="${act}"]`);if(b){e.preventDefault();b.click()}return}
   if(e.code==="Slash"||e.key==="/"){const s=$("#hq")||$("#q");if(s){e.preventDefault();s.focus();s.select()}}
 });
-document.addEventListener("keydown",e=>{if(e.target.id==="hq"&&e.key==="Enter"){const f=document.querySelector("#hsList [data-open]");if(f){e.preventDefault();openCustomer(f.dataset.open)}}});
+document.addEventListener("keydown",e=>{if(e.target.id==="hq"&&e.key==="Enter"){const g=document.querySelector("#hsList .hs-go");if(g){e.preventDefault();g.click();return}const f=document.querySelector("#hsList [data-open]");if(f){e.preventDefault();openCustomer(f.dataset.open)}}});
 function homeSearch(q){
   const ul=$("#hsList");if(!ul)return;
   if(!foldAr(q)){ul.hidden=true;ul.innerHTML="";return}
   const per=stats();
   const arr=[...S.customers.values()].map(c=>({c,s:custScore(c,q)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||per.get(b.c.id).last-per.get(a.c.id).last).slice(0,8);
   ul.hidden=false;
+  // «محمد 5000» in the search box: offer to write it down.
+  const g=canWrite()?qkParse(q):{amount:0},gf=g.amount&&g.name?qkFind(g.name):{list:[]};
+  if(gf.list.length){ul.innerHTML=`<li><button class="hs-go ${g.type}" type="button" data-act="quickline">${g.type==="pay"?I.minus:I.plus}<span>سجّل ${g.type==="pay"?"تسديد":"دين"} <span class="num">${fmt(g.amount)}</span> ${gf.sure?(g.type==="pay"?"من ":"على ")+esc(gf.sure.name):"واختار الزبون"}</span></button></li>`;return}
   ul.innerHTML=arr.length?arr.map(({c})=>{const b=per.get(c.id).bal,sup=isSup(c);
     return `<li class="cust-row"><button class="cust" type="button" data-open="${esc(c.id)}"><span class="avatar" aria-hidden="true">${initial(c.name)}</span>
       <span class="meta"><span class="name">${esc(c.name)}</span><span class="sub">${sup?"مورد":"زبون"}${c.phone?" · "+esc(c.phone):""}</span></span>
