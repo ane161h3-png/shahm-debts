@@ -395,14 +395,15 @@ async function sendWhatsApp(request, env, cors) {
   return json({ ok: true }, 200, cors);
 }
 
-// GitHub often skips its own scheduled runs, so Cloudflare's cron (wrangler.toml [triggers]) starts the periodic (5-hour) Telegram report
-// by dispatching .github/workflows/backup.yml. Needs the GH_DISPATCH_TOKEN secret (a GitHub token with Actions read/write on the repo).
-async function dispatchReport(env) {
+// GitHub often skips its own scheduled runs, or starts them hours late, so Cloudflare's cron (wrangler.toml [triggers]) starts
+// the periodic (5-hour) Telegram reports and the 2 AM daily backup by dispatching .github/workflows/backup.yml.
+// Needs the GH_DISPATCH_TOKEN secret (a GitHub token with Actions read/write on the repo).
+async function dispatchReport(env, mode = "periodic") {
   if (!env.GH_DISPATCH_TOKEN) { log("warn", "report.skipped", { why: "GH_DISPATCH_TOKEN not set" }); return; }
   const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/backup.yml/dispatches`, {
     method: "POST",
     headers: { Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "shahm-ai-cron", "X-GitHub-Api-Version": "2022-11-28" },
-    body: JSON.stringify({ ref: "main", inputs: { mode: "periodic", scheduled: "true" } }),
+    body: JSON.stringify({ ref: "main", inputs: { mode, scheduled: "true" } }),
   });
   if (!r.ok) throw new Error(`GitHub dispatch failed: ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
@@ -428,8 +429,9 @@ async function clientError(request, env) {
 
 export default {
   async scheduled(event, env, ctx) {
-    // Every 10 minutes: the self-check (src/health.js); the four daily times: the periodic Telegram report.
+    // Every 10 minutes: the self-check (src/health.js); 23:00 UTC (2 AM Baghdad): the daily backup; the four daily times: the periodic Telegram report.
     if (event.cron === "*/10 * * * *") ctx.waitUntil(selfCheck(env));
+    else if (event.cron === "0 23 * * *") ctx.waitUntil(dispatchReport(env, "daily"));
     else ctx.waitUntil(dispatchReport(env));
   },
 

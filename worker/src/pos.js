@@ -39,7 +39,7 @@
 //   POST /pos/unlock            {customerId, code?}                   the manager; others with the debt book's unlock code
 import { handleDb, schema, retry, validTenant, validId, readsHere, access } from "./db.js";
 import { log } from "./log.js";
-import { sendPush, vapidPublic } from "./push.js";
+import { sendPush, vapidPublic, pushEntry } from "./push.js";
 import { lockCodeOf, lockVerify } from "./lock.js";
 
 export const POS_DOMAIN = "pos.shahm-debts.app";
@@ -313,6 +313,12 @@ async function bridge(env, t) {
   const b = { token: j.idToken, uid: j.localId, exp: Date.now() + 45 * 60e3, book: row.book || row.t };
   bridges.set(t, b);
   return b;
+}
+// The book owner's phones hear of what a cashier worker records (a debt, a new customer, a cancelled invoice), as they do for
+// entries made in the debts app; the cashier manager's own entries included, since that is often not the book's owner.
+function ringOwner(env, t, btok, act, ctx) {
+  const p = pushEntry(env, t === "main" ? "" : t, btok, act);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(p); else return p;
 }
 // Saves records in the book's D1 copy through /db/push under the bridge's login, so every device of the book gets them live.
 async function d1Push(env, t, btok, ops, ctx) {
@@ -761,6 +767,7 @@ export async function handlePos(request, env, json, cors, ctx) {
       const act = { id: randomId(14), at: Date.now(), kind: old ? "edit" : "add", what: "customer", by: c.name, byRole: c.boss ? "owner" : "editor", source: "pos", customerName: name };
       await fsCommit(env, b.token, [setW(env, path(t, `customers/${id}`), rec, { stamp: true }), setW(env, path(t, `activity/${act.id}`), act)]);
       await d1Push(env, t, b.token, [["customers", id, rec]], ctx);
+      await ringOwner(env, t, b.token, act, ctx);
       return json({ ok: true, customer: { id, name, phone, kind, ...(note && kind === "supplier" ? { note } : {}) } }, 200, cors);
     }
 
@@ -792,6 +799,7 @@ export async function handlePos(request, env, json, cors, ctx) {
       const act = { id: randomId(14), at: now, kind: "add", what: "debt", by: c.name, byRole: c.boss ? "owner" : "editor", source: "pos", customerName: cust.name, amount, detail: `فاتورة كاشير #${no}` };
       await fsCommit(env, b.token, [setW(env, path(t, `txns/${id}`), txn, { stamp: true }), setW(env, path(t, `activity/${act.id}`), act)]);
       await d1Push(env, t, b.token, [["txns", id, txn]], ctx);
+      await ringOwner(env, t, b.token, act, ctx);
       log("info", "pos.debt", { t, uid: c.uid, saleId });
       return json({ ok: true, id }, 200, cors);
     }
@@ -807,6 +815,7 @@ export async function handlePos(request, env, json, cors, ctx) {
       const act = { id: randomId(14), at: Date.now(), kind: "delete", what: "debt", by: c.name, byRole: c.boss ? "owner" : "editor", source: "pos", customerName: (cust && cust.name) || "", amount: x.amount, detail: `إلغاء فاتورة كاشير #${String(body.no || "").slice(0, 20)}` };
       await fsCommit(env, b.token, [delW(env, path(t, `txns/${txnId}`)), setW(env, path(t, `gone/txns_${txnId}`), { c: "txns", id: txnId }, { stamp: true }), setW(env, path(t, `activity/${act.id}`), act)]);
       await d1Push(env, t, b.token, [["txns", txnId, null]], ctx);
+      await ringOwner(env, t, b.token, act, ctx);
       return json({ ok: true }, 200, cors);
     }
 

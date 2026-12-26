@@ -73,27 +73,69 @@ export async function handlePush(request, env, json, cors) {
   const user = lr.ok && ((await lr.json().catch(() => ({}))).users || [])[0];
   if (!user) return json({ error: "انتهت الجلسة. اطلع وادخل من جديد." }, 401, cors);
   if (env.PUSH_LIMIT && !(await env.PUSH_LIMIT.limit({ key: user.localId })).success) return json({ error: "إشعارات كثيرة ورا بعض." }, 429, cors);
+  const subs = await bookSubs(env, shop, token);
+  if (typeof subs === "number") return json({ error: "ما عندك صلاحية." }, subs === 404 ? 404 : 403, cors);
+  const want = subs.filter(s => (kind === "test" ? s.u === user.localId : s.u !== user.localId && s.k.includes(kind)));
+  const msg = { title: str(b.title, 120) || "دفتر الديون", body: str(b.body, 200), tag: str(b.tag, 40), force: kind === "test" };
+  if (kind !== "test" && await seenBefore(shop, msg.tag)) { log("info", "push.dup", { kind }); return json({ sent: 0, tried: 0, gone: [], dup: true }, 200, cors); }
+  const res = await Promise.all(want.map(s => sendPush(env, s, msg).catch(() => 0)));
+  const gone = want.filter((s, i) => res[i] === 404 || res[i] === 410).map(s => s.h);
+  log("info", "push.sent", { kind, sent: res.filter(x => x >= 200 && x < 300).length, of: want.length });
+  return json({ sent: res.filter(x => x >= 200 && x < 300).length, tried: want.length, gone }, 200, cors);
+}
+
+// The owner's devices stored for a book (settings/main.push), read with the caller's own login, or the HTTP status if it can't read them.
+async function bookSubs(env, shop, token) {
   const dbUrl = env.FIRESTORE_URL || "https://firestore.googleapis.com";
   const path = `${dbUrl}/v1/projects/${env.FIREBASE_PROJECT}/databases/(default)/documents/${shop ? `shops/${shop}/` : ""}settings/main?mask.fieldPaths=push`;
   const sr = await fetch(path, { headers: { Authorization: "Bearer " + token } });
-  if (!sr.ok) return json({ error: "ما عندك صلاحية." }, sr.status === 404 ? 404 : 403, cors);
+  if (!sr.ok) return sr.status;
   const doc = await sr.json().catch(() => ({}));
   const map = (((doc.fields || {}).push || {}).mapValue || {}).fields || {};
-  const subs = Object.entries(map).map(([h, v]) => {
+  return Object.entries(map).map(([h, v]) => {
     const f = (v.mapValue || {}).fields || {}, s = k => (f[k] && f[k].stringValue) || "";
     return { h, e: s("e"), p: s("p"), a: s("a"), u: s("u"), k: ((f.k && f.k.arrayValue && f.k.arrayValue.values) || []).map(x => x.stringValue) };
-  }).filter(s => s.e && s.p && s.a && (kind === "test" ? s.u === user.localId : s.u !== user.localId && s.k.includes(kind)));
-  const msg = { title: str(b.title, 120) || "دفتر الديون", body: str(b.body, 200), tag: str(b.tag, 40), force: kind === "test" };
-  // One entry (tag = its activity id) is pushed once: a second ask for the same entry within 30 minutes (a retry, a slow
-  // network sending it again) is dropped, so the owner's phone never rings twice for one debt.
-  const seen = kind !== "test" && msg.tag && typeof caches !== "undefined"
-    ? new Request(`https://push.seen.invalid/${shop || "main"}/${encodeURIComponent(msg.tag)}`) : null;
-  if (seen) {
-    try { if (await caches.default.match(seen)) { log("info", "push.dup", { kind }); return json({ sent: 0, tried: 0, gone: [], dup: true }, 200, cors); }
-      await caches.default.put(seen, new Response("1", { headers: { "Cache-Control": "max-age=1800" } })); } catch (e) {}
+  }).filter(s => s.e && s.p && s.a);
+}
+
+// One entry (tag = its activity id) is pushed once: a second ask for the same entry within 30 minutes (a retry, a slow
+// network sending it again) is dropped, so the owner's phone never rings twice for one debt.
+async function seenBefore(shop, tag) {
+  if (!tag || typeof caches === "undefined") return false;
+  const seen = new Request(`https://push.seen.invalid/${shop || "main"}/${encodeURIComponent(tag)}`);
+  try { if (await caches.default.match(seen)) return true;
+    await caches.default.put(seen, new Response("1", { headers: { "Cache-Control": "max-age=1800" } })); } catch (e) {}
+  return false;
+}
+
+// The same words the app shows for an entry (notifText in web/index.html): [kind, title, body], or null for entries nobody is told about.
+export function actText(a) {
+  const amt = a.amount ? ` ${Math.round(Number(a.amount) || 0).toLocaleString("en-US")} د.ع` : "", c = a.customerName || "";
+  if (a.what === "debt" || a.what === "pay") {
+    const w = a.sup ? (a.what === "debt" ? "فاتورة مورد" : "دفعة لمورد") : (a.what === "debt" ? "دين" : "تسديد");
+    const who = c ? `${a.sup ? "المورد" : a.what === "pay" ? "من" : "على"} ${c}` : "";
+    if (a.kind === "add") return [a.what, `${a.sup ? "🚚" : a.what === "debt" ? "🔴" : "🟢"} ${a.by} سجّل ${w}${amt}`, who];
+    return ["edit", `✏️ ${a.by} ${a.kind === "delete" ? "حذف" : "عدّل"} ${w}${amt}`, c];
   }
-  const res = await Promise.all(subs.map(s => sendPush(env, s, msg).catch(() => 0)));
-  const gone = subs.filter((s, i) => res[i] === 404 || res[i] === 410).map(s => s.h);
-  log("info", "push.sent", { kind, sent: res.filter(x => x >= 200 && x < 300).length, of: subs.length });
-  return json({ sent: res.filter(x => x >= 200 && x < 300).length, tried: subs.length, gone }, 200, cors);
+  if (a.what === "customer" && a.kind === "add") return ["cust", `👤 ${a.by} أضاف زبون جديد`, c];
+  return null;
+}
+
+// An entry the server itself records (the cashier's debts, its new customers, a cancelled invoice): rings the owner's
+// devices the same way the app's own entries do through /push. token = a login that can read the book's settings (the
+// cashier's bridge account). Never throws: a missed ring must not fail the save.
+export async function pushEntry(env, shop, token, act) {
+  try {
+    if (!env.VAPID_JWK) return 0;
+    const n = actText(act);
+    if (!n) return 0;
+    const subs = await bookSubs(env, shop, token);
+    const want = (Array.isArray(subs) ? subs : []).filter(s => s.k.includes(n[0]));
+    if (!want.length || await seenBefore(shop, act.id)) return 0;
+    const msg = { title: n[1], body: n[2] || "", tag: String(act.id).slice(0, 40) };
+    const res = await Promise.all(want.map(s => sendPush(env, s, msg).catch(() => 0)));
+    const sent = res.filter(x => x >= 200 && x < 300).length;
+    log("info", "push.entry", { kind: n[0], sent, of: want.length });
+    return sent;
+  } catch (e) { log("warn", "push.entry.failed", { err: String(e && e.message || e) }); return 0; }
 }
