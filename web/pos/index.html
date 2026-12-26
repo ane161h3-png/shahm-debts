@@ -1424,7 +1424,7 @@ function showLogin(msg){
         await auth.signInWithEmailAndPassword(r.email,r.password)}
       catch(x){err.textContent=x&&x.code?authMsg(x):(x&&x.message)||"تعذّر الدخول.";btn.disabled=false;btn.textContent="دخول"}
     });
-    setTimeout(()=>$("#sUser")&&$("#sUser").focus(),30);
+    g.querySelector("#sUser").focus(); // at once: a delayed focus takes the cursor back from someone already on the password
   }});
 }
 /* A new shop signs itself up (worker/src/pos.js /pos/signup): its name, the manager's name, phone, username and PIN. It gets
@@ -1475,7 +1475,7 @@ function showSignup(){
         setTimeout(()=>toast(`أهلاً بيك! تجربتك المجانية ${TRIAL_DAYS} يوم بدت`,5000),1500)}
       catch(x){err.textContent=x&&x.code?authMsg(x):(x&&x.message)||"تعذّر التسجيل.";btn.disabled=false;btn.textContent="تسجيل المحل وبدء التجربة";if(ts)ts.reset()}
     });
-    setTimeout(()=>g.querySelector("#nShop")&&g.querySelector("#nShop").focus(),30);
+    g.querySelector("#nShop").focus();
   }});
 }
 function showBookLogin(msg){
@@ -1499,7 +1499,7 @@ function showBookLogin(msg){
       btn.disabled=true;btn.textContent="جارِ الدخول…";
       try{await signInAny(u,p)}catch(x){err.textContent=authMsg(x)+(badLogin(x)&&!u.includes("@")?" إذا ربطت إيميلك، ادخل بالإيميل.":"");btn.disabled=false;btn.textContent="دخول"}
     });
-    setTimeout(()=>$("#lUser")&&$("#lUser").focus(),30);
+    g.querySelector("#lUser").focus();
   }});
 }
 function showWaiting(msg,kind,retry){

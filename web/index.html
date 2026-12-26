@@ -1165,7 +1165,7 @@ td{padding-block:13px}
 }
 
 /* ==========================================================================================================================
-   Design system v3 (2026-12-25): phone first, then laptop. Solid surfaces (no frost, no glow), larger type and icons, 44-48px
+   Design system v3 (2026-12-25): phone first, then laptop. Solid surfaces, lights in their own section below («Lights»), larger type and icons, 44-48px
    touch targets on phones, one navy signature card, colour only where it means something (red = owed, green = paid).
    Presentation only: ids, data-* hooks and behaviour stay as they are.
    Type 12 / 13 / 14 / 16 / 18 / 22 / 28 / 40 · spacing 4 / 8 / 12 / 16 / 20 / 24 · radius 12 (controls) / 18 (cards) / 24 (sheets).
@@ -1352,7 +1352,7 @@ td.x{width:auto}
 .gate-title h1{font-weight:700}
 
 /* the marker of the current section */
-.nav-pill{background:var(--accent-soft);border:0;box-shadow:none!important;border-radius:12px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nav-pill{background:var(--accent-soft);border:0;border-radius:12px;-webkit-backdrop-filter:none;backdrop-filter:none}
 /* tablet: the three cards stay side by side (one glance), so they drop what isn't a number or a name */
 @media (min-width:768px) and (max-width:999px){.hb.wide .hb-card{padding:14px 12px}.hb.wide .hb-ic,.hb.wide .hb-ri .avatar,.hb.wide .hb-ri .av{display:none}.hb.wide .hb-stats{grid-template-columns:1fr}.hb.wide .hb-st{flex-direction:row;align-items:baseline;justify-content:space-between;container-type:normal}.hb.wide .hb-st .v[style*="--l"]{font-size:18px!important}.hb.wide .hb-ri{padding-inline:10px;gap:6px}.hb.wide .hb-ri .a{font-size:16px}}
 @media (min-width:821px){
@@ -1392,7 +1392,7 @@ td.x{width:auto}
   /* bottom bar: 24px icons, 12px labels, a soft marker behind the current icon */
   .bottom-nav{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -1px 0 var(--line),0 -8px 24px color-mix(in srgb,var(--navy) 6%,transparent);border-top:0;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
   .bottom-nav button{gap:5px;font-size:12.5px;font-weight:500;padding:4px 2px 0;min-height:54px;justify-content:flex-start;border-radius:14px}
-  .bottom-nav button svg,.bottom-nav button[aria-current="page"] svg{width:25px!important;height:25px!important;filter:none!important}
+  .bottom-nav button svg,.bottom-nav button[aria-current="page"] svg{width:25px!important;height:25px!important}
   .bottom-nav button[aria-current="page"]{font-weight:700}
   .bottom-nav button[aria-current="page"]:not(.plus){top:0}
   .bottom-nav button.rise{animation:none!important}
@@ -1531,6 +1531,22 @@ td.x{width:auto}
   .modal .foot .btn.primary,.modal .foot .btn.debt,.modal .foot .btn.paid,.modal .foot .btn.wa{flex:2 1 0}
   .modal .foot .btn.ghost{background:var(--paper-2)}
 }
+/* today's collection */
+.col-head{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;align-items:start;background:var(--navy);color:var(--navy-ink);border-radius:20px;padding:18px}
+.col-head div:not(.col-bar){display:flex;flex-direction:column}.col-head span,.col-head small,.col-head p{font-size:14px;opacity:.85}.col-head b{font-size:28px;line-height:1.3}.col-head p{margin:0;grid-column:1/-1}.col-head p b{font-size:15px}.col-head small span{font-size:inherit;opacity:1}
+.col-bar{grid-column:1/-1;height:8px;border-radius:99px;background:color-mix(in srgb,var(--navy-ink) 20%,transparent);overflow:hidden}.col-bar i{display:block;height:100%;border-radius:99px;background:var(--navy-ink)}
+.col-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.col-r{border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--paper);min-width:0;justify-content:space-between}
+.col-t{display:flex;align-items:flex-start;gap:12px}.col-n{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:700;background:var(--debt-soft);color:var(--debt)}
+.col-r.promise .col-n,.col-r.follow .col-n{background:var(--accent-soft);color:var(--accent)}.col-r.mid .col-n{background:var(--warn-soft);color:var(--warn)}
+.col-t .m{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}.col-t .linkish{font-size:17px;font-weight:700;color:var(--ink);text-align:start;padding:0;min-height:28px;overflow-wrap:anywhere}.col-t .m span{font-size:14px;color:var(--muted)}
+.col-a{text-align:end;flex:none;display:flex;flex-direction:column}.col-a>b{font-size:19px;color:var(--debt)}.col-a small{font-size:13px;color:var(--muted)}
+.col-ops{display:flex;gap:8px}.col-ops .btn{flex:1 1 0;min-width:0;min-height:46px;padding-inline:6px;justify-content:center;font-size:14.5px;gap:6px}.col-ops svg{width:19px;height:19px;flex:none}
+.col-done{border-top:1px solid var(--line);padding-top:6px}.col-done summary{cursor:pointer;min-height:46px;display:flex;align-items:center;font-weight:700;font-size:15px}.col-done ul{list-style:none;margin:0;padding:0}
+.col-done li{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.col-done li span{flex:1;min-width:130px;font-size:14px;color:var(--muted)}.col-done li>b{font-size:15px}
+.col-put{display:flex;flex-direction:column;gap:10px}.col-put .quick{margin-bottom:6px}.col-put .quick button{min-height:48px;font-size:15px}
+@media (max-width:600px){.col-ops .btn{flex-direction:column;gap:3px;min-height:60px;font-size:13px;border-radius:14px}.col-ops svg{width:22px;height:22px}.col-head b{font-size:24px}.kind-seg.rem-tabs button{font-size:14px;padding-inline:4px}}
+@media (min-width:1000px){.col-head{grid-template-columns:auto auto 1fr auto;align-items:center;gap:36px}.col-bar,.col-head p{grid-column:auto}}
 /* quick entry */
 .qk input{border:1.5px solid var(--line-strong,var(--line));background:var(--paper);color:var(--ink);font-family:inherit;padding:0 14px;border-radius:14px;box-sizing:border-box}
 .qk input:focus{outline:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent)}
@@ -1564,6 +1580,7 @@ body:has(.modal.qk) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0
 .qk-side li{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:14px;padding:8px 12px}.qk-side li b{font-size:15px;overflow-wrap:anywhere}.qk-side small{font-size:13px;color:var(--muted)}
 .qk-side li.debt .a{color:var(--debt)}.qk-side li.pay .a{color:var(--paid)}
 .qk-u,.qk-i{border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;min-height:44px;min-width:40px;cursor:pointer;display:grid;place-items:center;padding:0 4px}.qk-i svg{width:20px;height:20px}.qk-i.wa{color:var(--paid)}
+.qk-wa{margin:0;min-height:44px}.qk-wa input{width:22px;height:22px;padding:0;flex:none}
 .qk-empty{display:flex;flex-direction:column;gap:6px;padding:20px 8px;text-align:center;font-size:14px;color:var(--muted)}.qk-empty b{color:var(--ink);font-size:15px}
 .modal.qk .qk-foot{display:flex;flex-direction:column;gap:8px}.modal.qk .qk-foot .btn{width:100%;min-height:56px;font-size:18px;flex:none;justify-content:center}.qk-foot .err{margin:0}.qk-foot .err:empty{display:none}
 .hs-go{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:0;border-radius:16px;background:var(--debt-soft);color:var(--debt);font:inherit;font-weight:700;font-size:16px;text-align:start;cursor:pointer}.hs-go.pay{background:var(--paid-soft);color:var(--paid)}.hs-go svg{width:22px;height:22px;flex:none}
@@ -1596,6 +1613,71 @@ body:has(.modal.qk) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0
   .toast{animation:tIn .25s var(--ease-in)}@keyframes tIn{from{opacity:0;transform:translate(-50%,12px)}}
 }
 @media (max-width:600px) and (prefers-reduced-motion:no-preference){.modal{animation:shUp .26s var(--ease-in)}@keyframes shUp{from{transform:translateY(60%)}}}
+
+/* ---- Lights (2026-12-26, asked for by the owner): neon light and movement around what matters. Colours come from the theme
+   (red = debt, green = payment, blue = everything else); --glow is the strength, stronger in dark mode.
+   Settings > المظهر > الأضواء والحركات turns it all off: <html data-fx="off">. Moving parts also stop under reduced motion.
+   Moving parts change only transform, opacity or one small ring, so cheap phones stay smooth. ---- */
+:root{--glow:.34}
+:root[data-theme="dark"]{--glow:.62}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glow:.62}}
+@property --na{syntax:"<angle>";inherits:false;initial-value:0deg}
+@media screen{
+  /* coloured light behind the page */
+  :root:not([data-fx="off"]) body::before{content:"";position:fixed;inset:-12vmax;z-index:-1;pointer-events:none;background:
+    radial-gradient(46vmax 40vmax at 88% 10%,color-mix(in srgb,var(--accent) calc(var(--glow) * 62%),transparent),transparent 70%),
+    radial-gradient(40vmax 36vmax at 8% 38%,color-mix(in srgb,var(--navy-2) calc(var(--glow) * 60%),transparent),transparent 70%),
+    radial-gradient(38vmax 34vmax at 66% 96%,color-mix(in srgb,var(--paid) calc(var(--glow) * 40%),transparent),transparent 70%)}
+  /* the current section */
+  :root:not([data-fx="off"]) .nav-pill{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent),0 0 20px color-mix(in srgb,var(--accent) calc(var(--glow) * 110%),transparent)}
+  :root:not([data-fx="off"]) .bottom-nav button[aria-current="page"] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) calc(var(--glow) * 130%),transparent))}
+  /* main buttons */
+  :root:not([data-fx="off"]) .btn:is(.debt,.paid,.primary){--bc:var(--accent);position:relative;overflow:hidden;box-shadow:0 0 0 1px color-mix(in srgb,var(--bc) 35%,transparent),0 6px 22px -5px color-mix(in srgb,var(--bc) calc(var(--glow) * 150%),transparent)}
+  :root:not([data-fx="off"]) .btn.debt{--bc:var(--debt)}:root:not([data-fx="off"]) .btn.paid{--bc:var(--paid)}
+  :root:not([data-fx="off"]) .btn:is(.debt,.paid,.primary):disabled{box-shadow:none}
+  :root:not([data-fx="off"]) .btn:is(.debt,.paid,.primary):focus-visible{outline:0;box-shadow:0 0 0 3px var(--ring),0 0 24px color-mix(in srgb,var(--bc) 60%,transparent)}
+  /* the total: a lit line on top, light inside */
+  :root:not([data-fx="off"]) :is(.summary .sum-hero,.gate-hero,.col-head){position:relative;overflow:hidden;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent),0 14px 40px -12px color-mix(in srgb,var(--accent) calc(var(--glow) * 150%),transparent)}
+  :root:not([data-fx="off"]) :is(.summary .sum-hero,.gate-hero,.col-head)::before{content:"";display:block;position:absolute;inset-inline:18px;top:0;height:2px;border-radius:0 0 2px 2px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 16px 2px color-mix(in srgb,var(--accent) 75%,transparent)}
+  :root:not([data-fx="off"]) .summary .sum-hero .v{text-shadow:0 0 26px color-mix(in srgb,var(--accent) 60%,transparent)}
+  /* the balance: neon ring in the colour of the account */
+  :root:not([data-fx="off"]) .balance-card:is(.owes,.credit){--nc:var(--debt);position:relative;box-shadow:0 0 0 1px color-mix(in srgb,var(--nc) 26%,transparent),0 12px 34px -10px color-mix(in srgb,var(--nc) calc(var(--glow) * 100%),transparent)}
+  :root:not([data-fx="off"]) .balance-card.credit{--nc:var(--paid)}
+  :root:not([data-fx="off"]) .balance-card:is(.owes,.credit) .amt{text-shadow:0 0 20px color-mix(in srgb,var(--nc) calc(var(--glow) * 90%),transparent)}
+  :root:not([data-fx="off"]) .balance-card:is(.owes,.credit)::after,:root:not([data-fx="off"]) .modal.qk::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:2px;background:conic-gradient(from var(--na,0deg),transparent 0 62%,var(--nc) 84%,transparent 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:calc(var(--glow) * 1.5)}
+  /* progress and warnings */
+  :root:not([data-fx="off"]) :is(.col-bar,.hb-prog) i{box-shadow:0 0 12px color-mix(in srgb,currentColor 70%,transparent)}
+  :root:not([data-fx="off"]) .chip.debt{box-shadow:0 0 12px -2px color-mix(in srgb,var(--debt) calc(var(--glow) * 100%),transparent)}
+  :root:not([data-fx="off"]) .hb-ic,:root:not([data-fx="off"]) .set-menu button[aria-current="true"] .set-ic{box-shadow:0 0 18px -4px color-mix(in srgb,currentColor calc(var(--glow) * 130%),transparent)}
+  /* quick entry: the whole screen says debt (red) or payment (green) */
+  :root:not([data-fx="off"]) .modal.qk{--nc:var(--debt);box-shadow:var(--e3),0 0 0 1px color-mix(in srgb,var(--nc) 45%,transparent),0 0 46px -6px color-mix(in srgb,var(--nc) calc(var(--glow) * 130%),transparent)}
+  :root:not([data-fx="off"]) .modal.qk[data-ty="pay"]{--nc:var(--paid)}
+  :root:not([data-fx="off"]) .qk-seg button[aria-pressed="true"]{box-shadow:0 0 18px -2px color-mix(in srgb,var(--nc) calc(var(--glow) * 130%),transparent)}
+  :root:not([data-fx="off"]) .qk-line input:focus,:root:not([data-fx="off"]) #qkAmt:focus{border-color:var(--nc);box-shadow:0 0 0 3px color-mix(in srgb,var(--nc) 18%,transparent),0 0 24px -4px color-mix(in srgb,var(--nc) calc(var(--glow) * 130%),transparent)}
+}
+/* light under the mouse on the cards (laptop) */
+@media screen and (hover:hover) and (pointer:fine){:root:not([data-fx="off"]) :is(.hb.wide .hb-card,.sum-mini>div,.col-r,.stat,.tc,.home-grid>.pane){background-image:radial-gradient(260px circle at var(--mx,-400px) var(--my,-400px),color-mix(in srgb,var(--accent) calc(var(--glow) * 42%),transparent),transparent 72%)}}
+/* after a save: light runs round the edge of the screen, red for a debt, green for a payment */
+.fx-edge{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;--nc:var(--paid);box-shadow:inset 0 0 0 2px var(--nc),inset 0 0 70px 6px color-mix(in srgb,var(--nc) 55%,transparent)}
+.fx-edge.debt{--nc:var(--debt)}
+.fx-spark{position:fixed;z-index:61;pointer-events:none;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 2px var(--c)}
+.fx-wave{position:absolute;pointer-events:none;width:20px;height:20px;margin:-10px;border-radius:50%;background:color-mix(in srgb,currentColor 38%,transparent)}
+@media screen and (prefers-reduced-motion:no-preference){
+    :root:not([data-fx="off"]) .balance-card:is(.owes,.credit)::after{animation:neonRun 5s linear infinite}
+    :root:not([data-fx="off"]) .modal.qk::after{animation:neonRun 6s linear infinite}
+    :root:not([data-fx="off"]) :is(.summary .sum-hero,.gate-hero,.col-head)::before{animation:neonSweep 5s ease-in-out infinite}
+    :root:not([data-fx="off"]) .qk-side li.new{animation:qkNew .9s var(--ease-in)}
+    :root:not([data-fx="off"]) .bell-btn:has(.badge) svg{animation:bellRing 1.1s ease-in-out .8s 2;transform-origin:50% 10%}
+  @keyframes neonRun{to{--na:360deg}}
+  @keyframes neonSweep{0%,100%{opacity:.5;transform:scaleX(.45)}50%{opacity:1;transform:scaleX(1)}}
+  @keyframes qkNew{0%{opacity:0;transform:translateY(-14px) scale(.96)}35%{opacity:1;transform:none;box-shadow:0 0 0 2px currentColor,0 0 26px color-mix(in srgb,currentColor 60%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+  @keyframes bellRing{0%,100%{transform:none}20%{transform:rotate(14deg)}40%{transform:rotate(-11deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+  .fx-edge{animation:fxEdge .85s ease-out both}@keyframes fxEdge{0%{opacity:0}22%{opacity:1}100%{opacity:0}}
+  .fx-spark{animation:fxSpark .75s cubic-bezier(.15,.7,.3,1) both}@keyframes fxSpark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+  .fx-wave{animation:fxWave .55s ease-out both}@keyframes fxWave{to{transform:scale(16);opacity:0}}
+}
+@media screen and (min-width:821px) and (prefers-reduced-motion:no-preference){:root:not([data-fx="off"]) body::before{animation:fxDrift 26s ease-in-out infinite alternate}@keyframes fxDrift{to{transform:translate(-6vmax,5vmax) scale(1.08)}}}
 
 /* ---------- launch splash: the ش tile pops in, the letter draws itself, the three fruit dots drop in, then it lifts away.
    Sits over the gate while the app loads underneath (never waits on data). Tap to skip. Once per app launch (sessionStorage). */
@@ -1755,7 +1837,7 @@ const monthEndISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.ge
 const monthEndLeft=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()}; // 0 on the last day
 const monthEndStart=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1-MONTH_END_DAYS).getTime()};
 const S={customers:new Map(),txns:new Map(),accounts:new Map(),activity:[],settings:{},
-  me:null,isOwner:false,superOwner:false,shop:null,shops:new Map(),supUnread:0,view:"home",kind:"customer",period:"all",remTab:"send",remFilter:"all",selected:null,filter:"all",sort:"bal",q:"",actFilter:"all",setPage:null,rep:{tab:"rep",per:"month",from:"",to:"",wf:"all",wlimit:40,pym:"",pmode:"month",pday:""},ht:{q:"",sort:"bal",f:"all"},ready:{c:false,t:false,a:false,s:false}};
+  me:null,isOwner:false,superOwner:false,shop:null,shops:new Map(),supUnread:0,view:"home",kind:"customer",period:"all",remTab:"today",remFilter:"all",selected:null,filter:"all",sort:"bal",q:"",actFilter:"all",setPage:null,rep:{tab:"rep",per:"month",from:"",to:"",wf:"all",wlimit:40,pym:"",pmode:"month",pday:""},ht:{q:"",sort:"bal",f:"all"},ready:{c:false,t:false,a:false,s:false}};
 let db=null,auth=null,unsubs=[],dataOn=false,flash=null,REG=null,installEvt=null;
 /* Shops: other shops sign up in this same app and each gets its own notebook under shops/{its owner's uid}.
    SHOP is the signed-in person's shop (null = this shop's own data at the root, as it always was); P() puts a path inside it.
@@ -2068,6 +2150,27 @@ function initial(n){return esc((n||"؟").trim().charAt(0)||"؟")}
 /* ---------- theme ---------- */
 function applyTheme(v){if(v==="dark"||v==="light")document.documentElement.setAttribute("data-theme",v);else document.documentElement.removeAttribute("data-theme")}
 try{applyTheme(localStorage.getItem(THEME_KEY))}catch(e){}
+/* Lights and movement (CSS section «Lights»): on unless this device turned them off. */
+const FX_KEY="shahm-fx",fxOn=()=>document.documentElement.getAttribute("data-fx")!=="off",applyFx=v=>{if(v==="off")document.documentElement.setAttribute("data-fx","off");else document.documentElement.removeAttribute("data-fx")};
+try{applyFx(localStorage.getItem(FX_KEY))}catch(e){}
+const fxMove=()=>fxOn()&&!calmMotion();
+// After a save: light round the edge of the screen; a payment also throws sparks from the button that saved it.
+function fxSaved(isDebt){
+  if(!fxMove())return;
+  const add=(cls,css)=>{const i=document.createElement("i");i.className=cls;i.setAttribute("aria-hidden","true");i.style.cssText=css||"";i.addEventListener("animationend",()=>i.remove());document.body.append(i)};
+  document.querySelectorAll(".fx-edge").forEach(x=>x.remove());add("fx-edge"+(isDebt?" debt":""));
+  if(isDebt)return;
+  const b=document.querySelector("#qkSave,#modalRoot .btn.paid"),r=b&&b.getBoundingClientRect(),x=r&&r.width?r.left+r.width/2:innerWidth/2,y=r&&r.width?r.top+r.height/2:innerHeight/2;
+  for(let n=0;n<16;n++){const a=Math.PI*2*n/16+Math.random()*.3,d=70+Math.random()*90;add("fx-spark",`left:${x}px;top:${y}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--c:var(${["--paid","--accent","--brand-orange","--brand-leaf"][n%4]})`)}
+}
+// A wave of light from the finger on the main buttons.
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".btn.debt,.btn.paid,.btn.primary");if(!b||b.disabled||!fxMove())return;
+  const r=b.getBoundingClientRect(),i=document.createElement("i");i.className="fx-wave";i.setAttribute("aria-hidden","true");i.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px`;i.addEventListener("animationend",()=>i.remove());b.append(i)},{passive:true});
+// Light under the mouse on the cards.
+if(matchMedia("(hover:hover) and (pointer:fine)").matches){let last=null;
+  document.addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".hb-card,.sum-mini>div,.col-r,.stat,.tc,.home-grid>.pane");
+    if(last&&last!==c){last.style.removeProperty("--mx");last.style.removeProperty("--my")}last=c;if(!c||!fxOn())return;
+    const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")},{passive:true})}
 
 /* ---------- derived ---------- */
 /* Customers who owe and have not paid for LATE_DAYS days (counted from their last payment, or their first debt if they never paid). */
@@ -2890,7 +2993,7 @@ function chime(notes=[[880,0],[1320,.12]],buzz=60){try{audioWake();const t=audio
     g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.18,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.25);o.start(t+d);o.stop(t+d+.3)}}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(buzz)}catch(e){}}
 // A short tone and buzz when a debt (lower) or a payment (higher) is saved on this device.
-function saveFx(debt){if(notifPrefs().saveFx)chime(debt?[[523,0],[392,.1]]:[[659,0],[988,.1]],35)}
+function saveFx(debt){fxSaved(debt);if(notifPrefs().saveFx)chime(debt?[[523,0],[392,.1]]:[[659,0],[988,.1]],35)}
 function deviceNote(title,body,tag){
   if(!("Notification" in window)||Notification.permission!=="granted")return false;
   const opt={body,tag,lang:"ar",dir:"rtl",icon:"icons/icon-192.png"},sw=navigator.serviceWorker;
@@ -2911,7 +3014,7 @@ function dailyCheck(){
   const {pr,late}=dailyDue();if(!pr.length&&!late.length)return;
   const txt=[pr.length?`${pr.length} وعد بالدفع حل موعده`:"",late.length?`${late.length} حساب متأخر`:""].filter(Boolean).join("، ");
   const names=[...pr.map(c=>c.name),...late.map(x=>x.c&&x.c.name).filter(Boolean)].slice(0,5).join("، ");
-  toast(`📅 تذكير اليوم: ${txt}`,{label:"عرض",onClick:()=>go("reminders")});
+  toast(`📅 تذكير اليوم: ${txt}`,{label:"عرض",onClick:()=>{S.remTab="today";go("reminders")}});
   if(p.sound)chime();
   if(document.visibilityState!=="visible")deviceNote("📅 تذكير اليوم",`${txt}${names?": "+names:""}`,"daily-"+day);
 }
@@ -3603,6 +3706,62 @@ function remAll(){
   });
 }
 function lastRemindMap(){const m=new Map();for(const a of S.activity){if(a.kind==="remind"&&a.customerId&&!m.has(a.customerId))m.set(a.customerId,a.at)}return m}
+/* ---------- «تحصيل اليوم»: one list of who to collect from today, in the order to start with ----------
+   Joins the promises that are due, the follow-ups whose day came, and the early warnings (medium and high). A customer leaves
+   the list when they pay, get a reminder, or are put off to another day; they come back on that day. Nothing new is stored:
+   it writes the same promise and follow-up the account page and the early warning use. */
+function collectList(){
+  const today=todayISO(),day0=shopDayRange(shopDay()).start,per=stats(),warn=new Map(warnList().map(x=>[x.c.id,x])),last=lastRemindMap(),paid=new Map(),todo=[],done=[];
+  for(const t of S.txns.values())if(t.type==="pay"&&t.date===today)paid.set(t.customerId,(paid.get(t.customerId)||0)+t.amount);
+  let got=0;
+  for(const c of S.customers.values()){if(isSup(c))continue;
+    const bal=per.get(c.id).bal,p=paid.get(c.id)||0,w=warn.get(c.id),pl=bal>0?promiseLeft(c):null,f=c.follow;got+=p;
+    const x={c,bal,ask:pl!==null&&pl<=0&&c.promise.amount?Math.min(c.promise.amount,bal):bal};
+    // What was done with them today, newest meaning first.
+    if(p)x.done=`سدد <b class="num">${fmt(p)}</b> اليوم`;
+    else if(bal>0&&c.promise&&c.promise.at>=day0&&pl>0)x.done=`وعد يدفع ${esc(dayName(c.promise.date))}`;
+    else if(bal>0&&f&&f.at>=day0&&f.next>today)x.done=`${esc(FSTAT[f.status]||"تأجل")} · يرجع ${esc(dayName(f.next))}`;
+    else if(bal>0&&last.get(c.id)>=day0)x.done="دزيتله تذكير اليوم";
+    if(x.done){done.push(x);continue}
+    if(!(bal>0)||f&&f.next&&f.next>today||pl!==null&&pl>0)continue;
+    if(pl!==null){x.g=0;x.k="promise";x.days=-pl;x.why=pl===0?"وعد يدفع اليوم":`فات وعده بـ <b class="num">${-pl}</b> يوم`}
+    else if(f&&f.next){x.g=1;x.k="follow";x.days=daysBetween(f.next,today);x.why=`موعد متابعته ${x.days?"فات":"اليوم"}${f.note?": "+esc(f.note):""}`}
+    else if(w&&w.level>=2){x.g=w.level===3?2:3;x.k=w.level===3?"high":"mid";x.why=w.why[0].text}
+    else continue;
+    todo.push(x)}
+  todo.sort((a,b)=>a.g-b.g||b.ask-a.ask);
+  return {todo,done,got,ask:todo.reduce((a,x)=>a+x.ask,0)};
+}
+const COL_PAGE=20;
+function collectView(){
+  const L=collectList(),w=canWrite(),all=L.todo.length+L.done.length,lim=S.colLimit||COL_PAGE,sums=can("totals"),pc=all?Math.round(L.done.length/all*100):100;
+  const row=(x,i)=>{const c=x.c,n=waNumber(c.phone),l=n?waLink(c.phone,fillTpl(x.k==="promise"?"promise":"remind",c)):"";
+    return `<li class="col-r ${x.k}"><div class="col-t"><span class="col-n num" aria-hidden="true">${i+1}</span><div class="m"><button class="linkish" type="button" data-open="${esc(c.id)}">${esc(c.name)}</button><span>${x.why}</span></div>
+      <div class="col-a"><b class="num">${fmt(x.ask)}</b>${x.ask<x.bal?`<small>من <span class="num">${fmt(x.bal)}</span></small>`:""}</div></div>
+      <div class="col-ops">${n?`<a class="btn sm" href="tel:+${n}" data-colcall="${esc(c.id)}" title="${esc(c.phone)}">${I.phone||I.call}<span>اتصال</span></a><a class="btn sm wa soft-wa" href="${esc(l)}" target="_blank" rel="noopener" data-remind="${esc(c.id)}">${I.wa}<span>واتساب</span></a>`
+        :w?`<button class="btn sm" type="button" data-addphone="${esc(c.id)}">${I.plus}<span>أضف رقمه</span></button>`:""}${w?`<button class="btn sm paid" type="button" data-colpay="${esc(c.id)}">${I.check}<span>سدد</span></button><button class="btn sm" type="button" data-colput="${esc(c.id)}">${I.cal||I.bell}<span>أجّل</span></button>`:""}</div></li>`};
+  return `<div class="col-head"><div><span>${sums?"المطلوب اليوم":"باقي بالقائمة"}</span><b class="num">${sums?fmt(L.ask):L.todo.length}</b><small>${sums?`${CUR} من <span class="num">${L.todo.length}</span> زبون`:"زبون"}</small></div>${sums?`<div><span>انجمع اليوم</span><b class="num ok">${fmt(L.got)}</b><small>${CUR}</small></div>`:""}
+      <div class="col-bar" role="img" aria-label="خلصت ${L.done.length} من ${all}"><i style="width:${pc}%"></i></div><p>خلصت <b class="num">${L.done.length}</b> من <b class="num">${all}</b></p></div>
+    ${L.todo.length?`<ol class="col-list">${L.todo.slice(0,lim).map(row).join("")}</ol>${L.todo.length>lim?`<button class="btn block" type="button" data-colmore>عرض المزيد (باقي <span class="num">${L.todo.length-lim}</span>)</button>`:""}`
+      :`<div class="empty"><b>${L.done.length?"خلصت تحصيل اليوم":"ماكو أحد تتابعه اليوم"}</b>${L.done.length?"كل اللي بالقائمة تابعتهم.":"اللي يفوت وعده أو يتأخر بالدفع يطلع هنا وحده."}</div>`}
+    ${L.done.length?`<details class="col-done"${L.todo.length?"":" open"}><summary>خلصوا اليوم (<span class="num">${L.done.length}</span>)</summary><ul>${L.done.map(x=>`<li><button class="linkish" type="button" data-open="${esc(x.c.id)}">${esc(x.c.name)}</button><span>${x.done}</span><b class="num">${x.bal>0?fmt(x.bal):"مسدد"}</b></li>`).join("")}</ul></details>`:""}`;
+}
+/* After a call, or «أجّل»: one tap says what happened and moves the customer to the right day. */
+function collectPut(c,called){
+  const t=todayISO(),plus=n=>addDays(t,n),dow=new Date(t+"T12:00:00").getDay(),fri=plus((5-dow+7)%7||7),m1=ymShift(t.slice(0,7),1)+"-01";
+  openModal(`<h3>${called?"شنو صار ويه":"متى ترجعله"} ${esc(c.name)}؟</h3><p class="hint">الرصيد: <b class="num">${fmt(balanceOf(c.id))}</b> ${CUR}${called&&c.phone?` · <span class="num" dir="ltr">${esc(c.phone)}</span>`:""}</p>
+    <div class="col-put"><b>وعد يدفع</b><div class="quick">${[["باچر",plus(1)],["الجمعة",fri],["بعد أسبوع",plus(7)],["أول الشهر",m1]].filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i).map(([l,d])=>`<button type="button" data-cpr="${d}">${l}</button>`).join("")}<button type="button" data-cpo>تاريخ أو مبلغ ثاني</button></div>
+    <b>${called?"ما رد، أو ذكّرني بعدين":"ذكّرني بعدين"}</b><div class="quick">${[["باچر",1],["بعد 3 أيام",3],["بعد أسبوع",7]].map(([l,d])=>`<button type="button" data-cfo="${plus(d)}">${l}</button>`).join("")}</div></div>
+    <div class="foot">${called?`<button class="btn paid" type="button" data-cpay>${I.check}سدد هسه</button>`:""}<button class="btn" type="button" data-close>رجوع</button></div>`,m=>{
+    const save=(patch,txt)=>{const cur=S.customers.get(c.id)||c,old={promise:cur.promise||null,follow:cur.follow||null};closeModal();patchCustomer(c.id,patch);log("edit","customer",{customerName:c.name,detail:txt});
+      toast(`${c.name}: ${txt}`,{label:"تراجع",onClick:()=>{patchCustomer(c.id,old);log("edit","customer",{customerName:c.name,detail:"تراجع عن: "+txt})}})};
+    m.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+      if(b.dataset.cpr)save({promise:{date:b.dataset.cpr,amount:0,note:"",at:Date.now(),by:S.me.name},follow:null},`موعد دفع ${dayName(b.dataset.cpr)}`);
+      else if(b.dataset.cfo)save({follow:{status:called?"nores":"later",next:b.dataset.cfo,note:"",at:Date.now(),by:S.me.name}},`${called?"ما رد":"تأجلت المتابعة"}، يرجع ${dayName(b.dataset.cfo)}`);
+      else if("cpo" in b.dataset)promiseForm(S.customers.get(c.id)||c);
+      else if("cpay" in b.dataset)collectPay(c)})});
+}
+function collectPay(c){const x=collectList().todo.find(x=>x.c.id===c.id);quickEntry("pay",{pick:c.id,amt:x&&x.ask<x.bal?String(x.ask):""})}
 function remindersView(){
   const per=stats();const last=lastRemindMap();
   const LI=lateInfo();const lateN=[...LI.values()].filter(x=>x.late).length;
@@ -3616,8 +3775,8 @@ function remindersView(){
   const logs=S.activity.filter(a=>a.kind==="remind");
   remQueue={ids:list.filter(x=>x.c.phone&&!(ME&&(last.get(x.c.id)||0)>=meFrom)).map(x=>x.c.id),kind:PR?"promise":ME?"monthend":"remind",noPhone:list.filter(x=>!x.c.phone).length};
   return `<section class="pane card-pad">
-    <div class="seg kind-seg" role="group" aria-label="التذكيرات"><button type="button" data-remtab="send" aria-pressed="${S.remTab==="send"}">إرسال تذكيرات</button><button type="button" data-remtab="log" aria-pressed="${S.remTab==="log"}">سجل التذكيرات (${logs.length})</button></div>
-    ${S.remTab==="send"?`<p class="ro-note" style="margin:0">اضغط «إرسال» يفتح واتساب على رقم الزبون والرسالة جاهزة فيها اسمه والمبلغ المتبقي، وأنت تضغط إرسال. نص الرسالة يتغيّر من الإعدادات ← قوالب الرسائل.</p>
+    <div class="seg kind-seg rem-tabs" role="group" aria-label="التذكيرات"><button type="button" data-remtab="today" aria-pressed="${S.remTab==="today"}">تحصيل اليوم</button><button type="button" data-remtab="send" aria-pressed="${S.remTab==="send"}">إرسال تذكيرات</button><button type="button" data-remtab="log" aria-pressed="${S.remTab==="log"}">السجل (${logs.length})</button></div>
+    ${S.remTab==="today"?collectView():S.remTab==="send"?`<p class="ro-note" style="margin:0">اضغط «إرسال» يفتح واتساب على رقم الزبون والرسالة جاهزة فيها اسمه والمبلغ المتبقي، وأنت تضغط إرسال. نص الرسالة يتغيّر من الإعدادات ← قوالب الرسائل.</p>
       <div class="chips" role="group" aria-label="تصفية المدينين"><button type="button" data-remf="all" aria-pressed="${S.remFilter==="all"}">كل المدينين</button><button type="button" data-remf="late" aria-pressed="${S.remFilter==="late"}">متأخرين أكثر من ${LATE_DAYS} يوم (${lateN})</button><button type="button" data-remf="promise" aria-pressed="${PR}">وعود الدفع (${promN})</button><button type="button" data-remf="month" aria-pressed="${ME}">نهاية الشهر</button></div>
       ${canWrite()?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn wa" type="button" data-act="remseq" ${remQueue.ids.length?"":"disabled"}>${I.wa}إرسال للكل بالدور (${remQueue.ids.length})</button><button class="btn" type="button" data-act="remall">${I.wa}رسالة عامة للكل</button></div>`:""}
       ${ME?`<p class="ro-note" style="margin:0">رسالة نهاية الشهر لكل المدينين: المبلغ المطلوب، وتنبيه إنه ما ينطى دين جديد إذا ما تصفّر الحساب. اللي دزيتله من ${dayName(new Date(meFrom).getFullYear()+"-"+String(new Date(meFrom).getMonth()+1).padStart(2,"0")+"-"+String(new Date(meFrom).getDate()).padStart(2,"0"))} يطلع عليه «✓ وصله».</p>`:""}
@@ -4264,7 +4423,9 @@ function setPage(k){
         </div>`}
       <div style="margin-top:12px"><button class="btn" type="button" data-act="notiftest">${I.bell}جرّب الإشعار</button></div>`}
   if(k==="look"){let th="system";try{th=localStorage.getItem(THEME_KEY)||"system"}catch(e){}
-    return `<h2>المظهر</h2><div class="toggle-row"><span>الوضع</span><div class="seg" role="group" aria-label="الوضع">${[["system","تلقائي"],["light","فاتح"],["dark","ليلي"]].map(([k2,l])=>`<button type="button" data-theme-set="${k2}" aria-pressed="${th===k2}">${l}</button>`).join("")}</div></div>`}
+    return `<h2>المظهر</h2><div class="toggle-row"><span>الوضع</span><div class="seg" role="group" aria-label="الوضع">${[["system","تلقائي"],["light","فاتح"],["dark","ليلي"]].map(([k2,l])=>`<button type="button" data-theme-set="${k2}" aria-pressed="${th===k2}">${l}</button>`).join("")}</div></div>
+      <div class="toggle-row"><span>الأضواء والحركات</span><div class="seg" role="group" aria-label="الأضواء والحركات">${[["on","شغّالة"],["off","مطفية"]].map(([k2,l])=>`<button type="button" data-fx-set="${k2}" aria-pressed="${fxOn()===(k2==="on")}">${l}</button>`).join("")}</div></div>
+      <p class="ro-note">أضواء النيون والحركات على هذا الجهاز فقط. طفّيها إذا الجهاز قديم وصار بطيء.</p>`}
   return "";
 }
 
@@ -4274,7 +4435,7 @@ function openModal(html,onMount){
   const scrim=$("#scrim");scrim.addEventListener("click",e=>{if(e.target===scrim)closeModal()});
   root.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModal));
   wirePw(root);onMount&&onMount(root.querySelector(".modal"));
-  const f=root.querySelector("input:not([type=hidden]),textarea");if(f)f.focus();
+  const f=root.querySelector("[data-first]")||root.querySelector("input:not([type=hidden]),textarea");if(f)f.focus();
 }
 function closeModal(){$("#modalRoot").innerHTML=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(S.bellOpen){S.bellOpen=false;renderBell()}closeModal()}});
@@ -4798,6 +4959,7 @@ function qkFind(name){
   return {list:list.slice(0,8).map(x=>x.c),sure};
 }
 function qkRecent(){const per=stats();return [...S.customers.values()].filter(c=>!isSup(c)).sort((a,b)=>per.get(b.id).last-per.get(a.id).last).slice(0,8)}
+const waOn=()=>{try{return localStorage.getItem(WA_AUTO_KEY)!=="0"}catch(e){return true}};
 function quickEntry(type,o={}){
   if(!canWrite())return;
   if(QK.day!==todayISO()){QK.day=todayISO();QK.log=[]}
@@ -4806,10 +4968,10 @@ function quickEntry(type,o={}){
   openModal(`<div class="qk-top"><h3>تسجيل سريع</h3><button class="btn ghost qk-x" type="button" data-close aria-label="إغلاق">${I.x||"×"}</button></div>
     <div class="qk-grid"><div class="qk-main">
       <div class="seg qk-seg" role="group" aria-label="نوع الحركة"><button type="button" data-qkt="debt">${I.plus}دين</button><button type="button" data-qkt="pay">${I.minus}تسديد</button></div>
-      <div class="qk-line"><input id="qkLine" type="text" maxlength="160" autocomplete="off" enterkeyhint="next" aria-label="الزبون والمبلغ" placeholder="محمد 5000 خبز" value="${esc(Q.line)}">${micBtn('class="s-mic" id="qkMic"',"كول الاسم والمبلغ")}</div>
+      <div class="qk-line"><input id="qkLine" ${!touch&&!Q.pick?"data-first":""} type="text" maxlength="160" autocomplete="off" enterkeyhint="next" aria-label="الزبون والمبلغ" placeholder="محمد 5000 خبز" value="${esc(Q.line)}">${micBtn('class="s-mic" id="qkMic"',"كول الاسم والمبلغ")}</div>
       <div id="qkBody"></div></div>
       <aside class="qk-side" id="qkSide" aria-label="اللي انسجل"></aside></div>
-    <div class="foot qk-foot"><p class="err" id="qkErr" role="alert"></p><button class="btn" type="button" id="qkSave"></button></div>`,m=>{
+    <div class="foot qk-foot"><p class="err" id="qkErr" role="alert"></p><label class="wa-auto qk-wa"><input type="checkbox" id="qkWa" ${waOn()?"checked":""}><span id="qkWaT">إرسال واتساب للزبون بعد الحفظ</span></label><button class="btn" type="button" id="qkSave"></button></div>`,m=>{
     m.classList.add("wide","qk");
     const line=m.querySelector("#qkLine"),body=m.querySelector("#qkBody"),side=m.querySelector("#qkSide"),err=m.querySelector("#qkErr"),save=m.querySelector("#qkSave");
     const cur=()=>{const p=qkParse(line.value),f=qkFind(p.name),c=Q.pick?S.customers.get(Q.pick):f.sure;
@@ -4817,7 +4979,7 @@ function quickEntry(type,o={}){
     const custBtn=(c,i,x)=>`<button type="button" class="qk-c" data-qkc="${esc(c.id)}" aria-pressed="${x===i}"><span class="avatar" aria-hidden="true">${initial(c.name)}</span><span class="m"><b>${esc(c.name)}</b>${c.phone?`<small class="num">${esc(c.phone)}</small>`:""}</span><span class="num">${fmt(balanceOf(c.id))}</span></button>`;
     const sumHtml=z=>{const b=balanceOf(z.c.id),n=b+(z.ty==="debt"?z.amt:-z.amt);
       return `<div class="qk-sum ${z.ty}"><div><span>الرصيد هسه</span><b class="num">${fmt(b)}</b></div><i aria-hidden="true">←</i><div><span>يصير</span><b class="num">${z.amt?fmt(n):"—"}</b></div></div>`};
-    const foot=z=>{err.textContent=Q.err;const ready=!!(z.c&&z.amt>0);save.className="btn "+(z.ty==="debt"?"debt":"paid");save.disabled=Q.busy||!ready;
+    const foot=z=>{err.textContent=Q.err;m.querySelector("#qkWaT").textContent=z.c&&!waNumber(z.c.phone)?"إرسال واتساب بعد الحفظ (هذا الزبون بدون رقم)":"إرسال واتساب للزبون بعد الحفظ";const ready=!!(z.c&&z.amt>0);save.className="btn "+(z.ty==="debt"?"debt":"paid");save.disabled=Q.busy||!ready;
       save.innerHTML=ready?`حفظ ${z.ty==="debt"?"دين":"تسديد"} <span class="num">${fmt(z.amt)}</span>`:z.c?"اكتب المبلغ":"اختار الزبون";
       m.querySelectorAll("[data-qkt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qkt===z.ty)));m.dataset.ty=z.ty};
     const chips=z=>{const b=balanceOf(z.c.id),q=z.ty==="debt"?[250,500,1000,5000,10000,25000]:[1000,5000,10000,25000];
@@ -4825,7 +4987,7 @@ function quickEntry(type,o={}){
     const draw=()=>{const z=cur();m.classList.toggle("picked",!!(Q.pick&&z.c));
       if(Q.pick&&z.c){
         body.innerHTML=`<div class="qk-who"><span class="avatar" aria-hidden="true">${initial(z.c.name)}</span><b>${esc(z.c.name)}</b><button class="btn sm" type="button" id="qkUn">تغيير</button></div>
-          <input id="qkAmt" class="big" ${touch?'inputmode="none"':'inputmode="numeric"'} autocomplete="off" placeholder="0" aria-label="المبلغ" value="${esc(Q.amt?(/^\d+$/.test(Q.amt)?fmt(Number(Q.amt)):Q.amt):z.amt?fmt(z.amt):"")}">
+          <input id="qkAmt" class="big" ${touch?"":"data-first"} ${touch?'inputmode="none"':'inputmode="numeric"'} autocomplete="off" placeholder="0" aria-label="المبلغ" value="${esc(Q.amt?(/^\d+$/.test(Q.amt)?fmt(Number(Q.amt)):Q.amt):z.amt?fmt(z.amt):"")}">
           <div id="qkSum">${sumHtml(z)}</div><div class="quick qk-chips">${chips(z)}</div>
           <div class="qk-keys" ${touch?"":"hidden"}>${["1","2","3","4","5","6","7","8","9","000","0","⌫"].map(k=>`<button type="button" data-qkk="${k}"${k==="⌫"?' aria-label="مسح"':""}>${k}</button>`).join("")}</div>
           <input id="qkNote" maxlength="140" autocomplete="off" list="qkCats" placeholder="${z.ty==="debt"?"المواد (اختياري)":"ملاحظة (اختياري)"}" aria-label="ملاحظة" value="${esc(Q.note)}"><datalist id="qkCats">${cats().map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
@@ -4838,11 +5000,11 @@ function quickEntry(type,o={}){
       foot(z)};
     const drawSide=()=>{QK.log=QK.log.filter(x=>S.txns.has(x.id));let d=0,p=0;
       const rows=QK.log.map(x=>{const t=S.txns.get(x.id),c=S.customers.get(t.customerId);if(!c)return "";t.type==="debt"?d+=t.amount:p+=t.amount;
-        return `<li class="${t.type}"><div class="m"><b>${esc(c.name)}</b><small>${t.type==="debt"?"دين":"تسديد"}${t.date!==todayISO()?" · "+esc(dayName(t.date)):""}${t.note?" · "+esc(t.note):""}${x.wa?" · "+esc(x.wa):""}</small></div><b class="num a">${fmt(t.amount)}</b>
+        return `<li class="${t.type}${x.id===Q.fresh?" new":""}"><div class="m"><b>${esc(c.name)}</b><small>${t.type==="debt"?"دين":"تسديد"}${t.date!==todayISO()?" · "+esc(dayName(t.date)):""}${t.note?" · "+esc(t.note):""}${x.wa?" · "+esc(x.wa):""}</small></div><b class="num a">${fmt(t.amount)}</b>
           ${x.link?`<a class="qk-i wa" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="واتساب إلى ${esc(c.name)}" title="إرسال واتساب">${I.wa}</a>`:""}${t.type==="pay"?`<button type="button" class="qk-i" data-qkr="${esc(t.id)}" aria-label="سند قبض ${esc(c.name)}" title="سند قبض">${I.pdf}</button>`:""}<button type="button" class="qk-u" data-qku="${esc(t.id)}" aria-label="تراجع عن ${fmt(t.amount)} ${esc(c.name)}">تراجع</button></li>`}).reverse().join("");
       side.innerHTML=QK.log.length?`<div class="qk-tot"><b>انسجل <span class="num">${QK.log.length}</span></b><span>ديون <b class="num debt">${fmt(d)}</b></span><span>تسديد <b class="num paid">${fmt(p)}</b></span></div><ul>${rows}</ul>`
-        :`<div class="qk-empty"><b>كل اللي تسجله يطلع هنا</b><span>${touch?"اختار الزبون، اكتب المبلغ، واحفظ. الشاشة تبقى مفتوحة للي بعده.":"اكتب مثل الورقة: الاسم، المبلغ، والمواد، وبعدها Enter. للتسديد اكتب «محمد دفع 5000»."}</span></div>`;
-      side.classList.toggle("none",!QK.log.length)};
+        :`<div class="qk-empty"><b>كل اللي تسجله يطلع هنا</b><span>${touch?"اختار الزبون، اكتب المبلغ، واحفظ. الشاشة تبقى مفتوحة للي بعده.":"اكتب مثل الورقة: الاسم، المبلغ، والمواد، وبعدها Enter. من أرقام يمين الكيبورد: ناقص (−) للتسديد وزائد (+) للدين."}</span></div>`;
+      side.classList.toggle("none",!QK.log.length);Q.fresh=""};
     const dateRow=()=>{let r=m.querySelector(".qk-date");if(!r){r=document.createElement("div");r.className="qk-date";m.querySelector(".qk-seg").after(r)}
       const y=addDays(todayISO(),-1),pre=Q.date===todayISO()?0:Q.date===y?1:2;
       r.innerHTML=`<div class="chips" role="group" aria-label="تاريخ الحركات"><button type="button" data-qkd="0" aria-pressed="${pre===0}">اليوم</button><button type="button" data-qkd="1" aria-pressed="${pre===1}">أمس</button></div><input type="date" id="qkDate" aria-label="تاريخ ثاني" max="${todayISO()}" value="${esc(Q.date)}">`};
@@ -4867,7 +5029,13 @@ function quickEntry(type,o={}){
       try{await recordTxn(c,obj)}catch(e){console.warn(e);Q.busy=false;say("ما انحفظ. جرّب مرة ثانية.");return}
       const auto=autoWaOn(c);row.link=c.phone?waLink(c.phone,fillTpl(z.ty,c,{amount:z.amt,date:Q.date,note:obj.note,time:Q.date===todayISO()?hm12(Date.now()):""})):"";
       if(auto){const l=row.link;row.link="";row.wa="جاري إرسال واتساب";sendAutoWa(obj).then(r=>{row.wa=r.ok?"وصلته رسالة":"ما انرسلت الرسالة";if(!r.ok)row.link=l;if(document.body.contains(side))drawSide()})}
-      QK.log.push(row);
+      QK.log.push(row);Q.fresh=obj.id;
+      // Same switch as the debt form: WhatsApp opens on the customer with the message ready.
+      // On the web it reuses one WhatsApp tab, and a blocked pop-up leaves this screen as it is (the row keeps its button).
+      if(!auto&&waNumber(c.phone)&&m.querySelector("#qkWa").checked){
+        if(NATIVE||window.open(row.link,"shahm-wa"))row.wa="انفتح واتساب";
+        else{row.wa="المتصفح منع فتح واتساب";toast("المتصفح منع فتح واتساب. اسمح بالنوافذ المنبثقة لهذا الموقع.")}
+        if(NATIVE)openExternal(row.link)}
       if(!document.body.contains(m))return;
       Q.busy=false;Q.pick=null;Q.amt="";Q.note="";Q.err="";Q.ok.clear();Q.hi=-1;line.value="";draw();drawSide();if(!touch)line.focus();else m.scrollTop=0};
     m.addEventListener("click",e=>{const t=e.target,g=s=>t.closest(s);let b;
@@ -4887,9 +5055,10 @@ function quickEntry(type,o={}){
       else if(g("#qkSave"))commit()});
     m.addEventListener("input",e=>{const t=e.target;
       if(t===line){Q.hi=-1;Q.err="";if(Q.pick){Q.pick=null;Q.amt="";Q.note=""}draw()}
-      else if(t.id==="qkAmt"){Q.amt=normDigits(t.value).replace(/[,،٬\s]/g,"").replace(/[×xX]/g,"*");Q.err="";const z=cur();body.querySelector("#qkSum").innerHTML=sumHtml(z);foot(z)}
+      else if(t.id==="qkAmt"){Q.amt=normDigits(t.value).replace(/[,،٬\s]/g,"").replace(/[×xX]/g,"*");Q.err="";if(/^\d+$/.test(Q.amt)&&t.selectionStart===t.value.length)t.value=fmt(Number(Q.amt));const z=cur();body.querySelector("#qkSum").innerHTML=sumHtml(z);foot(z)}
       else if(t.id==="qkNote")Q.note=t.value});
-    m.addEventListener("change",e=>{if(e.target.id==="qkDate"){const v=e.target.value;if(v&&v<=todayISO())Q.date=v;dateRow()}});
+    m.addEventListener("change",e=>{if(e.target.id==="qkWa")try{localStorage.setItem(WA_AUTO_KEY,e.target.checked?"1":"0")}catch(x){}
+      if(e.target.id==="qkDate"){const v=e.target.value;if(v&&v<=todayISO())Q.date=v;dateRow()}});
     m.addEventListener("keydown",e=>{
       if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target;
       if(t===line&&(e.key==="ArrowDown"||e.key==="ArrowUp")){const n=body.querySelectorAll("[data-qkc]").length;if(!n)return;e.preventDefault();Q.hi=e.key==="ArrowDown"?Math.min(n-1,Q.hi+1):Math.max(0,Q.hi-1);draw();return}
@@ -4900,6 +5069,19 @@ function quickEntry(type,o={}){
         if(z.c&&!z.amt){pick(z.c.id);return}
         if(!z.p.name)return}
       commit()});
+    // Number pad: − is a payment and + a debt at any moment; its digits always write the amount, wherever the cursor is
+    // and with Num Lock off too (then the keys arrive as arrows / Home / End). Listens on the document until the screen closes.
+    const pad=e=>{
+      if(!document.body.contains(m)){document.removeEventListener("keydown",pad,true);return}
+      if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+      if(e.code==="NumpadSubtract"||e.code==="NumpadAdd"){e.preventDefault();e.stopPropagation();if(!e.repeat)m.querySelector(`[data-qkt="${e.code==="NumpadAdd"?"debt":"pay"}"]`).click();return}
+      const np=/^Numpad(\d)$/.exec(e.code);if(!np||e.target.id==="qkDate")return;
+      e.preventDefault();e.stopPropagation();
+      const t=e.target,a=t.matches("#qkLine,#qkAmt,#qkNote")?t:body.querySelector("#qkAmt")||line;
+      if(a!==t){a.focus();a.setSelectionRange(a.value.length,a.value.length)}
+      const gap=a===line&&/\p{L}$/u.test(a.value.slice(0,a.selectionStart))?" ":""; // «محمد» then 5: «محمد 5»
+      a.setRangeText(gap+np[1],a.selectionStart,a.selectionEnd,"end");a.dispatchEvent(new Event("input",{bubbles:true}))};
+    document.addEventListener("keydown",pad,true);
     const mic=m.querySelector("#qkMic");if(mic)mic.addEventListener("click",()=>{if(!VC_LIVE){line.focus();toast("اضغط زر المايك 🎤 اللي بالكيبورد وتكلم");return}
       listen(mic,{onText:t=>{line.value=t.replace(/[.،,!؟?]+$/,"");line.dispatchEvent(new Event("input",{bubbles:true}))},onState:s=>{if(/أسمعك/.test(s))line.placeholder=s;else{line.placeholder="محمد 5000 خبز";say(s)}}})});
     dateRow();draw();drawSide();
@@ -5895,6 +6077,9 @@ document.addEventListener("click",e=>{
   const kd=t.closest("[data-kind]");if(kd){S.kind=kd.dataset.kind;S.selected=null;render();return}
   const qd=t.closest("[data-qdebt]");if(qd&&canWrite()){S.selected=qd.dataset.qdebt;render();txnForm("debt");return}
   const qp=t.closest("[data-qpay]");if(qp&&canWrite()){S.selected=qp.dataset.qpay;render();txnForm("pay");return}
+  const cp=t.closest("[data-colpay],[data-colput],[data-colcall]");if(cp){const c=S.customers.get(cp.dataset.colpay||cp.dataset.colput||cp.dataset.colcall);if(!c||!canWrite())return;
+    if(cp.dataset.colpay)collectPay(c);else if(cp.dataset.colput)collectPut(c);else setTimeout(()=>collectPut(c,true),400);return}
+  if(t.closest("[data-colmore]")){S.colLimit=(S.colLimit||COL_PAGE)+COL_PAGE;render();return}
   const rt=t.closest("[data-remtab]");if(rt){S.remTab=rt.dataset.remtab;render();return}
   const rf=t.closest("[data-remf]");if(rf){S.remTab="send";S.remFilter=rf.dataset.remf;render();return}
   const rm=t.closest("[data-remind]");if(rm){const rc=S.customers.get(rm.dataset.remind);if(rc){log("remind","remind",{customerName:rc.name,customerId:rc.id,amount:balanceOf(rc.id)});rm.classList.remove("wa");rm.textContent="✓ أُرسل"}return}
@@ -5917,6 +6102,7 @@ document.addEventListener("click",e=>{
   const hd=t.closest("[data-hide]");if(hd){const k=hd.dataset.hide,h=hiddenNums().filter(x=>x!==k);if(hd.dataset.v==="1")h.push(k);setHidden(h);render();return}
   const ha=t.closest("[data-hideall]");if(ha){setHidden(ha.dataset.hideall==="1"?HIDE_ITEMS.map(x=>x[0]):[]);setReveal(false);return}
   const rvf=t.closest("[data-revealfor]");if(rvf){try{localStorage.setItem(REVEAL_KEY,rvf.dataset.revealfor)}catch(e){}setReveal(false);return}
+  const fx=t.closest("[data-fx-set]");if(fx){const v=fx.dataset.fxSet;try{localStorage.setItem(FX_KEY,v)}catch(x){}applyFx(v);render();return}
   const th=t.closest("[data-theme-set]");if(th){const v=th.dataset.themeSet;try{localStorage.setItem(THEME_KEY,v)}catch(x){}applyTheme(v);render();return}
   const ph=t.closest("[data-ph]");if(ph){const ta=document.getElementById(ph.dataset.for);const s=ta.selectionStart??ta.value.length;ta.value=ta.value.slice(0,s)+"{"+ph.dataset.ph+"}"+ta.value.slice(ta.selectionEnd??s);ta.focus();return}
   const tr=t.closest("[data-tplreset]");if(tr){document.getElementById("tpl-"+tr.dataset.tplreset).value=DEFAULT_TPL[tr.dataset.tplreset];return}
@@ -6030,7 +6216,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.biz){S.bizDraft={...(S.bizDraft||{}),[e.target.dataset.biz]:e.target.value};bizRedraw()}if(e.target.id==="q"){S.q=e.target.value;renderList()}if(e.target.id==="hq"){S.hq=e.target.value;homeSearch(S.hq)}if(e.target.id==="htq"){S.ht.q=e.target.value;renderHomeTable()}});
 /* Laptop shortcuts: Ctrl+Z undoes the last delete (while its «تراجع» is showing) or the last debt/payment saved here;
-   F2 opens the quick entry screen; + / − open a debt / payment on the open account; / jumps to the search box; Ctrl+Enter (or \ beside Enter when not typing)
+   F2 opens the quick entry screen (number pad − / + too, on a payment / a debt); + / − open a debt / payment on the open account; / jumps to the search box; Ctrl+Enter (or \ beside Enter when not typing)
    starts the voice search on the search box on screen. Typing in a field keeps its normal keys. */
 let lastAdd=null;
 function undoLast(){
@@ -6050,6 +6236,8 @@ document.addEventListener("keydown",e=>{
     const root=$("#modalRoot").innerHTML?$("#modalRoot"):document,mic=root.querySelector("[data-vsearch]");
     if(mic){e.preventDefault();voiceSearch(mic)}return}
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==="KeyZ"){if(typing)return;e.preventDefault();if(!$("#modalRoot").innerHTML)undoLast();return}
+  // Number pad − / + with no account open: quick entry, ready for a payment / a debt.
+  if((e.code==="NumpadSubtract"||e.code==="NumpadAdd")&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$("#modalRoot").innerHTML&&canWrite()&&(!typing||t.id==="hq"&&!t.value)&&!document.querySelector('.actions [data-act="debt"]')){e.preventDefault();quickEntry(e.code==="NumpadAdd"?"debt":"pay");return}
   if(e.key==="F2"&&!e.ctrlKey&&!e.altKey&&!$("#modalRoot").innerHTML&&canWrite()){e.preventDefault();quickEntry("debt");return}
   if(typing||e.ctrlKey||e.metaKey||e.altKey||$("#modalRoot").innerHTML)return;
   const act=e.key==="+"||e.code==="NumpadAdd"?"debt":e.key==="-"||e.code==="NumpadSubtract"?"pay":"";

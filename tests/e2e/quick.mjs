@@ -4,7 +4,7 @@ const { chromium } = await import(process.env.PW);
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
 const tok=(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@shahm-debts.app",password:"123456",returnSecureToken:true})})).json()).idToken;
 const now=Date.now(),day=new Date().toISOString().slice(0,10),C=(id,name,x={})=>["customers",id,{id,name,createdAt:now-1e6,...x}],T=(id,customerId,amount)=>["txns",id,{id,customerId,type:"debt",amount,date:day,createdAt:now-1e6,by:"المدير"}];
-const ops=[C("qa","قحطان النجار"),T("qat","qa",20000),C("qb","قيس الحداد"),C("qc","قيس البناء"),C("qd","قدوري المحدود",{limit:10000}),T("qdt","qd",8000),C("qe","قصي الواعد",{promise:{date:day,amount:9000}}),T("qet","qe",9000),C("qs","قاسم المورد",{kind:"supplier"})];
+const ops=[C("qa","قحطان النجار"),T("qat","qa",20000),C("qb","قيس الحداد"),C("qc","قيس البناء"),C("qd","قدوري المحدود",{limit:10000}),T("qdt","qd",8000),C("qe","قصي الواعد",{promise:{date:day,amount:9000}}),T("qet","qe",9000),C("qw","واثق الراسل",{phone:"07701112233"}),C("qs","قاسم المورد",{kind:"supplier"})];
 {const r=await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops})});if(!r.ok)console.log("push",r.status)}
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined});
 const open=async o=>{const p=await (await b.newContext({locale:"ar-IQ",serviceWorkers:"block",...o})).newPage();p.on("pageerror",x=>{bad++;console.log("PAGEERR",x.message)});
@@ -31,11 +31,29 @@ await p.click('#cf button[type="submit"]');await p.waitForTimeout(800);ok(await 
 await p.keyboard.press("Escape");await p.fill("#hq","قحطان 7000");await p.waitForTimeout(300);ok(/7,000/.test(await p.textContent(".hs-go")),"home search offers to write «name amount»");await p.keyboard.press("Enter");await p.waitForTimeout(300);ok(await p.inputValue("#qkLine")==="قحطان 7000"&&await p.isEnabled("#qkSave"),"and opens it ready to save, not saved");
 await p.fill("#qkLine","قدوري 1000");await p.keyboard.press("Enter");await p.waitForTimeout(400);ok(/مقفول/.test(await p.textContent("#modalRoot h3")),"past the limit the account is locked: no debt without opening it");
 await p.keyboard.press("Escape");await p.keyboard.press("F2");await p.waitForSelector("#qkLine");await enter("قدوري دفع 13000");ok(await bal("قدوري")===0,"payment still goes in, and clears it"); // leaves nobody locked for the next tests
-await p.waitForTimeout(2500);
+// Number pad: − payment, + debt, digits write the amount from anywhere, Num Lock off included.
+const type=()=>p.getAttribute(".modal.qk","data-ty"),pad=async(...ks)=>{for(const k of ks)await p.keyboard.press(k)};
+await p.keyboard.press("Escape");await p.waitForTimeout(200);const at=await p.evaluate(()=>{document.body.dispatchEvent(new KeyboardEvent("keydown",{code:"NumpadSubtract",key:"-",bubbles:true,cancelable:true}));return document.activeElement.id});
+ok(at==="qkLine","the name field has the focus at once: fast typing is not lost");await p.waitForTimeout(100);ok(await type()==="pay","number pad − on the home page opens a payment");
+await p.keyboard.insertText("قحطان");await pad("Numpad1","Numpad5","Numpad0","Numpad0");ok(await p.inputValue("#qkLine")==="قحطان 1500"&&await type()==="pay","digits right after the name are the amount");
+await pad("NumpadAdd");ok(await type()==="debt","+ makes it a debt");await pad("NumpadSubtract");ok(await type()==="pay"&&await p.inputValue("#qkLine")==="قحطان 1500","− back to a payment, nothing lost");
+const b0=await n();await pad("NumpadEnter");await p.waitForTimeout(400);ok(await n()===b0+1&&(await p.locator(".qk-side li:first-child").getAttribute("class")).split(" ")[0]==="pay","number pad Enter saves it");
+await p.fill("#qkLine","قحطان");await p.keyboard.press("Enter");await p.waitForTimeout(150);await p.evaluate(()=>document.activeElement.blur());
+await p.evaluate(()=>{for(const [code,key] of [["Numpad1","End"],["Numpad2","ArrowDown"],["Numpad0","Insert"],["Numpad0","Insert"]])(document.activeElement||document.body).dispatchEvent(new KeyboardEvent("keydown",{code,key,bubbles:true,cancelable:true}))});
+ok(await p.inputValue("#qkAmt")==="1,200","Num Lock off and no field focused: still writes 1,200");await p.click("#qkUn");await p.fill("#qkLine","");
+// WhatsApp after saving: the customer's chat opens with the message; off switch, and no number, open nothing.
+await p.evaluate(()=>{window.__wa=[];window.open=(u,t)=>{window.__wa.push([u,t]);return window}});const wa=()=>p.evaluate(()=>window.__wa);
+await p.click('[data-qkt="debt"]');await enter("واثق 1750");let w=await wa();ok(w.length===1&&/9647701112233/.test(w[0][0])&&decodeURIComponent(w[0][0]).includes("1,750"),"saving opens the customer's WhatsApp with the amount");
+await enter("قحطان 1250");ok((await wa()).length===1,"no number: nothing opens");
+await p.uncheck("#qkWa");await enter("واثق 2250");ok((await wa()).length===1,"switched off: nothing opens");await p.check("#qkWa");
+await p.evaluate(()=>{window.open=()=>null});const u=p.url();await enter("واثق 3250");ok(p.url()===u&&await p.isVisible("#qkLine")&&/منع/.test(await p.textContent(".qk-side li:first-child"))&&await p.locator(".qk-side li:first-child a.wa").count()===1,"pop-up blocked: the screen stays and the row keeps its WhatsApp button");
+await p.evaluate(()=>{window.__fx=0;new MutationObserver(l=>l.forEach(x=>x.addedNodes.forEach(n=>{if(/^fx-(edge|spark)/.test(n.className))window.__fx++}))).observe(document.body,{childList:true})});
+await enter("واثق دفع 7250");await p.waitForTimeout(1500);ok(await p.evaluate(()=>window.__fx>1&&!document.querySelector(".fx-edge,.fx-spark")),"saving lights up the screen and cleans up after itself");
+await p.evaluate(()=>{document.documentElement.setAttribute("data-fx","off");window.__fx=0});await enter("واثق 500");await enter("واثق دفع 500");ok(await p.evaluate(()=>window.__fx===0&&getComputedStyle(document.body,"::before").content==="none"),"lights off: no lights, saving still works");await p.waitForTimeout(2500);
 const q=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 await q.tap('[data-act="quickpay"]');await q.waitForTimeout(400);ok(await q.getAttribute('[data-qkt="pay"]',"aria-pressed")==="true"&&await q.locator(".qk-c").count()===8,"phone: payment, 8 recent customers");
 await q.fill("#qkLine","قحطان");await q.waitForTimeout(200);await q.tap(".qk-c >> nth=0");await q.waitForTimeout(200);for(const k of ["2","000"])await q.tap(`[data-qkk="${k}"]`);
-ok(await q.inputValue("#qkAmt")==="2,000"&&/27,000/.test(await q.textContent("#qkSum"))&&/25,000/.test(await q.textContent("#qkSum")),"keypad: 2,000 and the balance before and after, synced from the laptop");
+ok(await q.inputValue("#qkAmt")==="2,000"&&/26,750/.test(await q.textContent("#qkSum"))&&/24,750/.test(await q.textContent("#qkSum")),"keypad: 2,000 and the balance before and after, synced from the laptop");
 await q.tap("#qkSave");await q.waitForTimeout(500);ok(await q.locator(".qk-side li.pay").count()===1&&await q.isVisible(".qk-c >> nth=0"),"saved, ready for the next customer");
 ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector(".modal.qk").scrollWidth<=innerWidth),"no sideways scroll");
 await b.close();console.log(bad?"FAIL "+bad:"ALL OK");process.exit(bad?1:0);
