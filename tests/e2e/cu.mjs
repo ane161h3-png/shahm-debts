@@ -17,11 +17,12 @@ const sel='.balance-card [data-cu^="bal:"]';const b0=num(await p.textContent(sel
 ok(await p.locator(".cu-badge").count()===0,"first view: no animation");
 await p.click('[data-act="debt"]');await p.waitForTimeout(800);
 await p.fill("#tAmt",String(A));await p.evaluate(()=>{const w=document.querySelector("#tWa");if(w)w.checked=false;document.querySelector("#tf").requestSubmit()});
-const seen=[];for(let i=0;i<20;i++){if(i===5)await p.screenshot({path:"cu-mid.png"});seen.push(num(await p.textContent(sel))+(await p.locator(".cu-badge").count()?"b":""));await p.waitForTimeout(60)}console.log("    seen",seen.join(" "));
+let badge="";const seen=[];for(let i=0;i<20;i++){if(!badge)badge=await p.evaluate(()=>document.querySelector(".balance-card .cu-badge")?.textContent||""); // read while counting: the badge lives 1.6s
+  if(i===5)await p.screenshot({path:"cu-mid.png"});seen.push(num(await p.textContent(sel))+(await p.locator(".cu-badge").count()?"b":""));await p.waitForTimeout(60)}console.log("    seen",seen.join(" "));
 const mid=seen.map(x=>parseInt(x)).find(x=>x>b0&&x<b0+A);console.log("    mid",mid);
 ok(mid>b0&&mid<b0+A,"number is counting up mid-way ("+mid+")");
-ok(await p.locator(".balance-card .cu-badge").count()===1,"+25,000 badge shows");
-ok((await p.textContent(".balance-card .cu-badge")).includes(A.toLocaleString("en-US")),"badge says 25,000");
+ok(!!badge,"+25,000 badge shows");
+ok(badge.includes(A.toLocaleString("en-US")),"badge says 25,000");
 
 await p.waitForTimeout(1600);
 ok(num(await p.textContent(sel))===b0+A,"ends at the exact new balance");

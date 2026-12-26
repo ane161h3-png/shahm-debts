@@ -49,7 +49,7 @@ await w.fill("#cpQ","سكر");await w.waitForTimeout(300);await w.click('#cpL [d
 await w.fill("#cpN","هل سعره صحيح؟");await w.click("#cpGo");await w.waitForTimeout(1500);
 const pc=(await query("msgs","/chat/team")).find(d=>d.fields.type.stringValue==="product");
 ok(pc&&pc.fields.product.mapValue.fields.pid.stringValue==="sg1"&&pc.fields.text.stringValue.includes("سعره"),"product card saved with the question");
-ok(pc&&!JSON.stringify(pc.fields).includes("1100"),"…and no cost in it");
+ok(pc&&!/(?<!\d)1100(?!\d)/.test(JSON.stringify(pc.fields)),"…and no cost in it"); // the whole number only: a timestamp such as 1798311000123 has 1100 inside it
 await room(boss,"team");
 ok((await boss.textContent("#chMsgs")).includes("سكر أبيض")&&await boss.isVisible("#chMsgs [data-pedit]"),"manager sees the card with «تعديل السعر»");
 
