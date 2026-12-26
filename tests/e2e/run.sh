@@ -43,7 +43,6 @@ for i in $(seq 1 90); do
 done
 cd "$T"
 node "$E/seed.mjs" > seed.log 2>&1 || { echo "seed failed"; cat seed.log; exit 1; }
-timeout 120 node "$E/warm.mjs"
 fail=0
 for t in $TESTS; do
   timeout 300 node "$E/$t.mjs" > "out-$t.log" 2>&1; rc=$?
