@@ -1531,6 +1531,22 @@ td.x{width:auto}
   .modal .foot .btn.primary,.modal .foot .btn.debt,.modal .foot .btn.paid,.modal .foot .btn.wa{flex:2 1 0}
   .modal .foot .btn.ghost{background:var(--paper-2)}
 }
+/* today's collection */
+.col-head{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;align-items:start;background:var(--navy);color:var(--navy-ink);border-radius:20px;padding:18px}
+.col-head div:not(.col-bar){display:flex;flex-direction:column}.col-head span,.col-head small,.col-head p{font-size:14px;opacity:.85}.col-head b{font-size:28px;line-height:1.3}.col-head p{margin:0;grid-column:1/-1}.col-head p b{font-size:15px}.col-head small span{font-size:inherit;opacity:1}
+.col-bar{grid-column:1/-1;height:8px;border-radius:99px;background:color-mix(in srgb,var(--navy-ink) 20%,transparent);overflow:hidden}.col-bar i{display:block;height:100%;border-radius:99px;background:var(--navy-ink)}
+.col-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.col-r{border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--paper);min-width:0;justify-content:space-between}
+.col-t{display:flex;align-items:flex-start;gap:12px}.col-n{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:700;background:var(--debt-soft);color:var(--debt)}
+.col-r.promise .col-n,.col-r.follow .col-n{background:var(--accent-soft);color:var(--accent)}.col-r.mid .col-n{background:var(--warn-soft);color:var(--warn)}
+.col-t .m{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}.col-t .linkish{font-size:17px;font-weight:700;color:var(--ink);text-align:start;padding:0;min-height:28px;overflow-wrap:anywhere}.col-t .m span{font-size:14px;color:var(--muted)}
+.col-a{text-align:end;flex:none;display:flex;flex-direction:column}.col-a>b{font-size:19px;color:var(--debt)}.col-a small{font-size:13px;color:var(--muted)}
+.col-ops{display:flex;gap:8px}.col-ops .btn{flex:1 1 0;min-width:0;min-height:46px;padding-inline:6px;justify-content:center;font-size:14.5px;gap:6px}.col-ops svg{width:19px;height:19px;flex:none}
+.col-done{border-top:1px solid var(--line);padding-top:6px}.col-done summary{cursor:pointer;min-height:46px;display:flex;align-items:center;font-weight:700;font-size:15px}.col-done ul{list-style:none;margin:0;padding:0}
+.col-done li{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.col-done li span{flex:1;min-width:130px;font-size:14px;color:var(--muted)}.col-done li>b{font-size:15px}
+.col-put{display:flex;flex-direction:column;gap:10px}.col-put .quick{margin-bottom:6px}.col-put .quick button{min-height:48px;font-size:15px}
+@media (max-width:600px){.col-ops .btn{flex-direction:column;gap:3px;min-height:60px;font-size:13px;border-radius:14px}.col-ops svg{width:22px;height:22px}.col-head b{font-size:24px}.kind-seg.rem-tabs button{font-size:14px;padding-inline:4px}}
+@media (min-width:1000px){.col-head{grid-template-columns:auto auto 1fr auto;align-items:center;gap:36px}.col-bar,.col-head p{grid-column:auto}}
 /* quick entry */
 .qk input{border:1.5px solid var(--line-strong,var(--line));background:var(--paper);color:var(--ink);font-family:inherit;padding:0 14px;border-radius:14px;box-sizing:border-box}
 .qk input:focus{outline:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent)}
@@ -1755,7 +1771,7 @@ const monthEndISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.ge
 const monthEndLeft=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()}; // 0 on the last day
 const monthEndStart=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1-MONTH_END_DAYS).getTime()};
 const S={customers:new Map(),txns:new Map(),accounts:new Map(),activity:[],settings:{},
-  me:null,isOwner:false,superOwner:false,shop:null,shops:new Map(),supUnread:0,view:"home",kind:"customer",period:"all",remTab:"send",remFilter:"all",selected:null,filter:"all",sort:"bal",q:"",actFilter:"all",setPage:null,rep:{tab:"rep",per:"month",from:"",to:"",wf:"all",wlimit:40,pym:"",pmode:"month",pday:""},ht:{q:"",sort:"bal",f:"all"},ready:{c:false,t:false,a:false,s:false}};
+  me:null,isOwner:false,superOwner:false,shop:null,shops:new Map(),supUnread:0,view:"home",kind:"customer",period:"all",remTab:"today",remFilter:"all",selected:null,filter:"all",sort:"bal",q:"",actFilter:"all",setPage:null,rep:{tab:"rep",per:"month",from:"",to:"",wf:"all",wlimit:40,pym:"",pmode:"month",pday:""},ht:{q:"",sort:"bal",f:"all"},ready:{c:false,t:false,a:false,s:false}};
 let db=null,auth=null,unsubs=[],dataOn=false,flash=null,REG=null,installEvt=null;
 /* Shops: other shops sign up in this same app and each gets its own notebook under shops/{its owner's uid}.
    SHOP is the signed-in person's shop (null = this shop's own data at the root, as it always was); P() puts a path inside it.
@@ -2911,7 +2927,7 @@ function dailyCheck(){
   const {pr,late}=dailyDue();if(!pr.length&&!late.length)return;
   const txt=[pr.length?`${pr.length} وعد بالدفع حل موعده`:"",late.length?`${late.length} حساب متأخر`:""].filter(Boolean).join("، ");
   const names=[...pr.map(c=>c.name),...late.map(x=>x.c&&x.c.name).filter(Boolean)].slice(0,5).join("، ");
-  toast(`📅 تذكير اليوم: ${txt}`,{label:"عرض",onClick:()=>go("reminders")});
+  toast(`📅 تذكير اليوم: ${txt}`,{label:"عرض",onClick:()=>{S.remTab="today";go("reminders")}});
   if(p.sound)chime();
   if(document.visibilityState!=="visible")deviceNote("📅 تذكير اليوم",`${txt}${names?": "+names:""}`,"daily-"+day);
 }
@@ -3603,6 +3619,62 @@ function remAll(){
   });
 }
 function lastRemindMap(){const m=new Map();for(const a of S.activity){if(a.kind==="remind"&&a.customerId&&!m.has(a.customerId))m.set(a.customerId,a.at)}return m}
+/* ---------- «تحصيل اليوم»: one list of who to collect from today, in the order to start with ----------
+   Joins the promises that are due, the follow-ups whose day came, and the early warnings (medium and high). A customer leaves
+   the list when they pay, get a reminder, or are put off to another day; they come back on that day. Nothing new is stored:
+   it writes the same promise and follow-up the account page and the early warning use. */
+function collectList(){
+  const today=todayISO(),day0=shopDayRange(shopDay()).start,per=stats(),warn=new Map(warnList().map(x=>[x.c.id,x])),last=lastRemindMap(),paid=new Map(),todo=[],done=[];
+  for(const t of S.txns.values())if(t.type==="pay"&&t.date===today)paid.set(t.customerId,(paid.get(t.customerId)||0)+t.amount);
+  let got=0;
+  for(const c of S.customers.values()){if(isSup(c))continue;
+    const bal=per.get(c.id).bal,p=paid.get(c.id)||0,w=warn.get(c.id),pl=bal>0?promiseLeft(c):null,f=c.follow;got+=p;
+    const x={c,bal,ask:pl!==null&&pl<=0&&c.promise.amount?Math.min(c.promise.amount,bal):bal};
+    // What was done with them today, newest meaning first.
+    if(p)x.done=`سدد <b class="num">${fmt(p)}</b> اليوم`;
+    else if(bal>0&&c.promise&&c.promise.at>=day0&&pl>0)x.done=`وعد يدفع ${esc(dayName(c.promise.date))}`;
+    else if(bal>0&&f&&f.at>=day0&&f.next>today)x.done=`${esc(FSTAT[f.status]||"تأجل")} · يرجع ${esc(dayName(f.next))}`;
+    else if(bal>0&&last.get(c.id)>=day0)x.done="دزيتله تذكير اليوم";
+    if(x.done){done.push(x);continue}
+    if(!(bal>0)||f&&f.next&&f.next>today||pl!==null&&pl>0)continue;
+    if(pl!==null){x.g=0;x.k="promise";x.days=-pl;x.why=pl===0?"وعد يدفع اليوم":`فات وعده بـ <b class="num">${-pl}</b> يوم`}
+    else if(f&&f.next){x.g=1;x.k="follow";x.days=daysBetween(f.next,today);x.why=`موعد متابعته ${x.days?"فات":"اليوم"}${f.note?": "+esc(f.note):""}`}
+    else if(w&&w.level>=2){x.g=w.level===3?2:3;x.k=w.level===3?"high":"mid";x.why=w.why[0].text}
+    else continue;
+    todo.push(x)}
+  todo.sort((a,b)=>a.g-b.g||b.ask-a.ask);
+  return {todo,done,got,ask:todo.reduce((a,x)=>a+x.ask,0)};
+}
+const COL_PAGE=20;
+function collectView(){
+  const L=collectList(),w=canWrite(),all=L.todo.length+L.done.length,lim=S.colLimit||COL_PAGE,sums=can("totals"),pc=all?Math.round(L.done.length/all*100):100;
+  const row=(x,i)=>{const c=x.c,n=waNumber(c.phone),l=n?waLink(c.phone,fillTpl(x.k==="promise"?"promise":"remind",c)):"";
+    return `<li class="col-r ${x.k}"><div class="col-t"><span class="col-n num" aria-hidden="true">${i+1}</span><div class="m"><button class="linkish" type="button" data-open="${esc(c.id)}">${esc(c.name)}</button><span>${x.why}</span></div>
+      <div class="col-a"><b class="num">${fmt(x.ask)}</b>${x.ask<x.bal?`<small>من <span class="num">${fmt(x.bal)}</span></small>`:""}</div></div>
+      <div class="col-ops">${n?`<a class="btn sm" href="tel:+${n}" data-colcall="${esc(c.id)}" title="${esc(c.phone)}">${I.phone||I.call}<span>اتصال</span></a><a class="btn sm wa soft-wa" href="${esc(l)}" target="_blank" rel="noopener" data-remind="${esc(c.id)}">${I.wa}<span>واتساب</span></a>`
+        :w?`<button class="btn sm" type="button" data-addphone="${esc(c.id)}">${I.plus}<span>أضف رقمه</span></button>`:""}${w?`<button class="btn sm paid" type="button" data-colpay="${esc(c.id)}">${I.check}<span>سدد</span></button><button class="btn sm" type="button" data-colput="${esc(c.id)}">${I.cal||I.bell}<span>أجّل</span></button>`:""}</div></li>`};
+  return `<div class="col-head"><div><span>${sums?"المطلوب اليوم":"باقي بالقائمة"}</span><b class="num">${sums?fmt(L.ask):L.todo.length}</b><small>${sums?`${CUR} من <span class="num">${L.todo.length}</span> زبون`:"زبون"}</small></div>${sums?`<div><span>انجمع اليوم</span><b class="num ok">${fmt(L.got)}</b><small>${CUR}</small></div>`:""}
+      <div class="col-bar" role="img" aria-label="خلصت ${L.done.length} من ${all}"><i style="width:${pc}%"></i></div><p>خلصت <b class="num">${L.done.length}</b> من <b class="num">${all}</b></p></div>
+    ${L.todo.length?`<ol class="col-list">${L.todo.slice(0,lim).map(row).join("")}</ol>${L.todo.length>lim?`<button class="btn block" type="button" data-colmore>عرض المزيد (باقي <span class="num">${L.todo.length-lim}</span>)</button>`:""}`
+      :`<div class="empty"><b>${L.done.length?"خلصت تحصيل اليوم":"ماكو أحد تتابعه اليوم"}</b>${L.done.length?"كل اللي بالقائمة تابعتهم.":"اللي يفوت وعده أو يتأخر بالدفع يطلع هنا وحده."}</div>`}
+    ${L.done.length?`<details class="col-done"${L.todo.length?"":" open"}><summary>خلصوا اليوم (<span class="num">${L.done.length}</span>)</summary><ul>${L.done.map(x=>`<li><button class="linkish" type="button" data-open="${esc(x.c.id)}">${esc(x.c.name)}</button><span>${x.done}</span><b class="num">${x.bal>0?fmt(x.bal):"مسدد"}</b></li>`).join("")}</ul></details>`:""}`;
+}
+/* After a call, or «أجّل»: one tap says what happened and moves the customer to the right day. */
+function collectPut(c,called){
+  const t=todayISO(),plus=n=>addDays(t,n),dow=new Date(t+"T12:00:00").getDay(),fri=plus((5-dow+7)%7||7),m1=ymShift(t.slice(0,7),1)+"-01";
+  openModal(`<h3>${called?"شنو صار ويه":"متى ترجعله"} ${esc(c.name)}؟</h3><p class="hint">الرصيد: <b class="num">${fmt(balanceOf(c.id))}</b> ${CUR}${called&&c.phone?` · <span class="num" dir="ltr">${esc(c.phone)}</span>`:""}</p>
+    <div class="col-put"><b>وعد يدفع</b><div class="quick">${[["باچر",plus(1)],["الجمعة",fri],["بعد أسبوع",plus(7)],["أول الشهر",m1]].filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i).map(([l,d])=>`<button type="button" data-cpr="${d}">${l}</button>`).join("")}<button type="button" data-cpo>تاريخ أو مبلغ ثاني</button></div>
+    <b>${called?"ما رد، أو ذكّرني بعدين":"ذكّرني بعدين"}</b><div class="quick">${[["باچر",1],["بعد 3 أيام",3],["بعد أسبوع",7]].map(([l,d])=>`<button type="button" data-cfo="${plus(d)}">${l}</button>`).join("")}</div></div>
+    <div class="foot">${called?`<button class="btn paid" type="button" data-cpay>${I.check}سدد هسه</button>`:""}<button class="btn" type="button" data-close>رجوع</button></div>`,m=>{
+    const save=(patch,txt)=>{const cur=S.customers.get(c.id)||c,old={promise:cur.promise||null,follow:cur.follow||null};closeModal();patchCustomer(c.id,patch);log("edit","customer",{customerName:c.name,detail:txt});
+      toast(`${c.name}: ${txt}`,{label:"تراجع",onClick:()=>{patchCustomer(c.id,old);log("edit","customer",{customerName:c.name,detail:"تراجع عن: "+txt})}})};
+    m.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+      if(b.dataset.cpr)save({promise:{date:b.dataset.cpr,amount:0,note:"",at:Date.now(),by:S.me.name},follow:null},`موعد دفع ${dayName(b.dataset.cpr)}`);
+      else if(b.dataset.cfo)save({follow:{status:called?"nores":"later",next:b.dataset.cfo,note:"",at:Date.now(),by:S.me.name}},`${called?"ما رد":"تأجلت المتابعة"}، يرجع ${dayName(b.dataset.cfo)}`);
+      else if("cpo" in b.dataset)promiseForm(S.customers.get(c.id)||c);
+      else if("cpay" in b.dataset)collectPay(c)})});
+}
+function collectPay(c){const x=collectList().todo.find(x=>x.c.id===c.id);quickEntry("pay",{pick:c.id,amt:x&&x.ask<x.bal?String(x.ask):""})}
 function remindersView(){
   const per=stats();const last=lastRemindMap();
   const LI=lateInfo();const lateN=[...LI.values()].filter(x=>x.late).length;
@@ -3616,8 +3688,8 @@ function remindersView(){
   const logs=S.activity.filter(a=>a.kind==="remind");
   remQueue={ids:list.filter(x=>x.c.phone&&!(ME&&(last.get(x.c.id)||0)>=meFrom)).map(x=>x.c.id),kind:PR?"promise":ME?"monthend":"remind",noPhone:list.filter(x=>!x.c.phone).length};
   return `<section class="pane card-pad">
-    <div class="seg kind-seg" role="group" aria-label="التذكيرات"><button type="button" data-remtab="send" aria-pressed="${S.remTab==="send"}">إرسال تذكيرات</button><button type="button" data-remtab="log" aria-pressed="${S.remTab==="log"}">سجل التذكيرات (${logs.length})</button></div>
-    ${S.remTab==="send"?`<p class="ro-note" style="margin:0">اضغط «إرسال» يفتح واتساب على رقم الزبون والرسالة جاهزة فيها اسمه والمبلغ المتبقي، وأنت تضغط إرسال. نص الرسالة يتغيّر من الإعدادات ← قوالب الرسائل.</p>
+    <div class="seg kind-seg rem-tabs" role="group" aria-label="التذكيرات"><button type="button" data-remtab="today" aria-pressed="${S.remTab==="today"}">تحصيل اليوم</button><button type="button" data-remtab="send" aria-pressed="${S.remTab==="send"}">إرسال تذكيرات</button><button type="button" data-remtab="log" aria-pressed="${S.remTab==="log"}">السجل (${logs.length})</button></div>
+    ${S.remTab==="today"?collectView():S.remTab==="send"?`<p class="ro-note" style="margin:0">اضغط «إرسال» يفتح واتساب على رقم الزبون والرسالة جاهزة فيها اسمه والمبلغ المتبقي، وأنت تضغط إرسال. نص الرسالة يتغيّر من الإعدادات ← قوالب الرسائل.</p>
       <div class="chips" role="group" aria-label="تصفية المدينين"><button type="button" data-remf="all" aria-pressed="${S.remFilter==="all"}">كل المدينين</button><button type="button" data-remf="late" aria-pressed="${S.remFilter==="late"}">متأخرين أكثر من ${LATE_DAYS} يوم (${lateN})</button><button type="button" data-remf="promise" aria-pressed="${PR}">وعود الدفع (${promN})</button><button type="button" data-remf="month" aria-pressed="${ME}">نهاية الشهر</button></div>
       ${canWrite()?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn wa" type="button" data-act="remseq" ${remQueue.ids.length?"":"disabled"}>${I.wa}إرسال للكل بالدور (${remQueue.ids.length})</button><button class="btn" type="button" data-act="remall">${I.wa}رسالة عامة للكل</button></div>`:""}
       ${ME?`<p class="ro-note" style="margin:0">رسالة نهاية الشهر لكل المدينين: المبلغ المطلوب، وتنبيه إنه ما ينطى دين جديد إذا ما تصفّر الحساب. اللي دزيتله من ${dayName(new Date(meFrom).getFullYear()+"-"+String(new Date(meFrom).getMonth()+1).padStart(2,"0")+"-"+String(new Date(meFrom).getDate()).padStart(2,"0"))} يطلع عليه «✓ وصله».</p>`:""}
@@ -5895,6 +5967,9 @@ document.addEventListener("click",e=>{
   const kd=t.closest("[data-kind]");if(kd){S.kind=kd.dataset.kind;S.selected=null;render();return}
   const qd=t.closest("[data-qdebt]");if(qd&&canWrite()){S.selected=qd.dataset.qdebt;render();txnForm("debt");return}
   const qp=t.closest("[data-qpay]");if(qp&&canWrite()){S.selected=qp.dataset.qpay;render();txnForm("pay");return}
+  const cp=t.closest("[data-colpay],[data-colput],[data-colcall]");if(cp){const c=S.customers.get(cp.dataset.colpay||cp.dataset.colput||cp.dataset.colcall);if(!c||!canWrite())return;
+    if(cp.dataset.colpay)collectPay(c);else if(cp.dataset.colput)collectPut(c);else setTimeout(()=>collectPut(c,true),400);return}
+  if(t.closest("[data-colmore]")){S.colLimit=(S.colLimit||COL_PAGE)+COL_PAGE;render();return}
   const rt=t.closest("[data-remtab]");if(rt){S.remTab=rt.dataset.remtab;render();return}
   const rf=t.closest("[data-remf]");if(rf){S.remTab="send";S.remFilter=rf.dataset.remf;render();return}
   const rm=t.closest("[data-remind]");if(rm){const rc=S.customers.get(rm.dataset.remind);if(rc){log("remind","remind",{customerName:rc.name,customerId:rc.id,amount:balanceOf(rc.id)});rm.classList.remove("wa");rm.textContent="✓ أُرسل"}return}
