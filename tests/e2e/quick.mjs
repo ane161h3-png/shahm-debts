@@ -33,7 +33,8 @@ await p.fill("#qkLine","قدوري 1000");await p.keyboard.press("Enter");await 
 await p.keyboard.press("Escape");await p.keyboard.press("F2");await p.waitForSelector("#qkLine");await enter("قدوري دفع 13000");ok(await bal("قدوري")===0,"payment still goes in, and clears it"); // leaves nobody locked for the next tests
 // Number pad: − payment, + debt, digits write the amount from anywhere, Num Lock off included.
 const type=()=>p.getAttribute(".modal.qk","data-ty"),pad=async(...ks)=>{for(const k of ks)await p.keyboard.press(k)};
-await p.keyboard.press("Escape");await p.waitForTimeout(200);await pad("NumpadSubtract");await p.waitForSelector("#qkLine");ok(await type()==="pay","number pad − on the home page opens a payment");
+await p.keyboard.press("Escape");await p.waitForTimeout(200);const at=await p.evaluate(()=>{document.body.dispatchEvent(new KeyboardEvent("keydown",{code:"NumpadSubtract",key:"-",bubbles:true,cancelable:true}));return document.activeElement.id});
+ok(at==="qkLine","the name field has the focus at once: fast typing is not lost");await p.waitForTimeout(100);ok(await type()==="pay","number pad − on the home page opens a payment");
 await p.keyboard.insertText("قحطان");await pad("Numpad1","Numpad5","Numpad0","Numpad0");ok(await p.inputValue("#qkLine")==="قحطان 1500"&&await type()==="pay","digits right after the name are the amount");
 await pad("NumpadAdd");ok(await type()==="debt","+ makes it a debt");await pad("NumpadSubtract");ok(await type()==="pay"&&await p.inputValue("#qkLine")==="قحطان 1500","− back to a payment, nothing lost");
 const b0=await n();await pad("NumpadEnter");await p.waitForTimeout(400);ok(await n()===b0+1&&(await p.locator(".qk-side li:first-child").getAttribute("class")).split(" ")[0]==="pay","number pad Enter saves it");

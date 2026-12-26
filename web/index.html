@@ -4435,7 +4435,7 @@ function openModal(html,onMount){
   const scrim=$("#scrim");scrim.addEventListener("click",e=>{if(e.target===scrim)closeModal()});
   root.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModal));
   wirePw(root);onMount&&onMount(root.querySelector(".modal"));
-  const f=root.querySelector("input:not([type=hidden]),textarea");if(f)f.focus();
+  const f=root.querySelector("[data-first]")||root.querySelector("input:not([type=hidden]),textarea");if(f)f.focus();
 }
 function closeModal(){$("#modalRoot").innerHTML=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(S.bellOpen){S.bellOpen=false;renderBell()}closeModal()}});
@@ -4968,7 +4968,7 @@ function quickEntry(type,o={}){
   openModal(`<div class="qk-top"><h3>تسجيل سريع</h3><button class="btn ghost qk-x" type="button" data-close aria-label="إغلاق">${I.x||"×"}</button></div>
     <div class="qk-grid"><div class="qk-main">
       <div class="seg qk-seg" role="group" aria-label="نوع الحركة"><button type="button" data-qkt="debt">${I.plus}دين</button><button type="button" data-qkt="pay">${I.minus}تسديد</button></div>
-      <div class="qk-line"><input id="qkLine" type="text" maxlength="160" autocomplete="off" enterkeyhint="next" aria-label="الزبون والمبلغ" placeholder="محمد 5000 خبز" value="${esc(Q.line)}">${micBtn('class="s-mic" id="qkMic"',"كول الاسم والمبلغ")}</div>
+      <div class="qk-line"><input id="qkLine" ${!touch&&!Q.pick?"data-first":""} type="text" maxlength="160" autocomplete="off" enterkeyhint="next" aria-label="الزبون والمبلغ" placeholder="محمد 5000 خبز" value="${esc(Q.line)}">${micBtn('class="s-mic" id="qkMic"',"كول الاسم والمبلغ")}</div>
       <div id="qkBody"></div></div>
       <aside class="qk-side" id="qkSide" aria-label="اللي انسجل"></aside></div>
     <div class="foot qk-foot"><p class="err" id="qkErr" role="alert"></p><label class="wa-auto qk-wa"><input type="checkbox" id="qkWa" ${waOn()?"checked":""}><span id="qkWaT">إرسال واتساب للزبون بعد الحفظ</span></label><button class="btn" type="button" id="qkSave"></button></div>`,m=>{
@@ -4987,7 +4987,7 @@ function quickEntry(type,o={}){
     const draw=()=>{const z=cur();m.classList.toggle("picked",!!(Q.pick&&z.c));
       if(Q.pick&&z.c){
         body.innerHTML=`<div class="qk-who"><span class="avatar" aria-hidden="true">${initial(z.c.name)}</span><b>${esc(z.c.name)}</b><button class="btn sm" type="button" id="qkUn">تغيير</button></div>
-          <input id="qkAmt" class="big" ${touch?'inputmode="none"':'inputmode="numeric"'} autocomplete="off" placeholder="0" aria-label="المبلغ" value="${esc(Q.amt?(/^\d+$/.test(Q.amt)?fmt(Number(Q.amt)):Q.amt):z.amt?fmt(z.amt):"")}">
+          <input id="qkAmt" class="big" ${touch?"":"data-first"} ${touch?'inputmode="none"':'inputmode="numeric"'} autocomplete="off" placeholder="0" aria-label="المبلغ" value="${esc(Q.amt?(/^\d+$/.test(Q.amt)?fmt(Number(Q.amt)):Q.amt):z.amt?fmt(z.amt):"")}">
           <div id="qkSum">${sumHtml(z)}</div><div class="quick qk-chips">${chips(z)}</div>
           <div class="qk-keys" ${touch?"":"hidden"}>${["1","2","3","4","5","6","7","8","9","000","0","⌫"].map(k=>`<button type="button" data-qkk="${k}"${k==="⌫"?' aria-label="مسح"':""}>${k}</button>`).join("")}</div>
           <input id="qkNote" maxlength="140" autocomplete="off" list="qkCats" placeholder="${z.ty==="debt"?"المواد (اختياري)":"ملاحظة (اختياري)"}" aria-label="ملاحظة" value="${esc(Q.note)}"><datalist id="qkCats">${cats().map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
