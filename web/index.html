@@ -1551,17 +1551,20 @@ td.x{width:auto}
 .qk input{border:1.5px solid var(--line-strong,var(--line));background:var(--paper);color:var(--ink);font-family:inherit;padding:0 14px;border-radius:14px;box-sizing:border-box}
 .qk input:focus{outline:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent)}
 body:has(.modal.qk) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
-.modal.qk{max-width:940px;gap:14px}
+.modal.qk{max-width:980px;gap:14px;height:min(780px,calc(100dvh - 40px));max-height:none;overflow:hidden}
+/* two boxes, each with its own scroll: the recent customers and today's log. The screen around them stays still. */
+.qk-box,.qk-side{border:1px solid var(--line);background:var(--paper-2);border-radius:20px;padding:12px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.qk-box .qk-list,.qk-side ul{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
 .qk-top{display:flex;align-items:center;justify-content:space-between}.qk-x{width:44px;height:44px;padding:0;justify-content:center;font-size:24px}
-.qk-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start;min-height:400px}
-.qk-main,#qkBody{display:flex;flex-direction:column;gap:12px;min-width:0}
+.qk-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;flex:1;min-height:0}
+.qk-main,#qkBody{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}.qk-main>*{flex:none}#qkBody{flex:1;overflow-y:auto}#qkBody:has(.qk-cust){overflow:hidden}#qkBody>*{flex:none}#qkBody>.qk-cust{flex:0 1 auto}
 .qk-seg button{min-height:46px;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:700}.qk-seg svg{width:18px;height:18px}
 .qk[data-ty="debt"] [data-qkt="debt"][aria-pressed="true"]{background:var(--debt-soft);color:var(--debt)}
 .qk[data-ty="pay"] [data-qkt="pay"][aria-pressed="true"]{background:var(--paid-soft);color:var(--paid)}
 .qk-date{display:flex;align-items:center;gap:8px}.qk-date .chips{margin:0;flex:none}.qk-date input{flex:1;min-width:0;min-height:44px;font-size:15px}
 .qk-line{position:relative}.qk-line input{width:100%;min-height:58px;font-size:20px;font-weight:600;border-radius:16px;padding-inline-end:60px}
 .qk-line .s-mic svg{width:22px;height:22px}.qk-line .s-mic{border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;cursor:pointer;position:absolute;inset-inline-end:7px;top:7px;width:44px;height:44px}
-.qk-h{margin:0;font-size:14px;color:var(--muted)}.qk-h:empty{display:none}.qk-k{margin:0}
+.qk-h{margin:0;font-size:14px;font-weight:700;color:var(--ink)}.qk-h:empty{display:none}.qk-k{margin:0}
 .qk-list{display:flex;flex-direction:column;gap:6px}
 .qk-c{display:flex;align-items:center;gap:12px;min-height:58px;padding:7px 12px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
 .qk-c .m,.qk-side .m{flex:1;min-width:0;display:flex;flex-direction:column}.qk-c b{font-size:16px;overflow-wrap:anywhere}.qk-c small{color:var(--muted);font-size:13px;direction:ltr;text-align:right}
@@ -1574,21 +1577,40 @@ body:has(.modal.qk) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0
 .qk-sum.debt div:last-child b{color:var(--debt)}.qk-sum.pay div:last-child b{color:var(--paid)}
 .qk-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;direction:ltr}.qk-keys[hidden]{display:none}
 .qk-keys button{min-height:54px;border:0;border-radius:16px;background:var(--paper-2);color:var(--ink);font:inherit;font-size:22px;font-weight:700;cursor:pointer;touch-action:manipulation}.qk-keys button:active{background:var(--accent-soft)}
-.qk-side{background:var(--paper-2);border-radius:20px;padding:14px;min-width:0}
-.qk-tot{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;padding:2px 4px 10px}.qk-tot>b{margin-inline-end:auto}.qk-tot .debt{color:var(--debt)}.qk-tot .paid{color:var(--paid)}
+.qk-tot{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;padding:0 4px;flex:none}.qk-tot>b{margin-inline-end:auto}.qk-tot .debt{color:var(--debt)}.qk-tot .paid{color:var(--paid)}
 .qk-side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.qk-side li{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:14px;padding:8px 12px}.qk-side li b{font-size:15px;overflow-wrap:anywhere}.qk-side small{font-size:13px;color:var(--muted)}
+.qk-side li{display:flex;align-items:center;gap:4px 8px;background:var(--paper);border-radius:14px;padding:8px 12px;flex:none}.qk-ops{display:flex;align-items:center;gap:2px}.qk-c{flex:none}.qk-side li b{font-size:15px;overflow-wrap:anywhere}.qk-side small{font-size:13px;color:var(--muted)}
 .qk-side li.debt .a{color:var(--debt)}.qk-side li.pay .a{color:var(--paid)}
 .qk-u,.qk-i{border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;min-height:44px;min-width:40px;cursor:pointer;display:grid;place-items:center;padding:0 4px}.qk-i svg{width:20px;height:20px}.qk-i.wa{color:var(--paid)}
 .qk-wa{margin:0;min-height:44px}.qk-wa input{width:22px;height:22px;padding:0;flex:none}
 .qk-empty{display:flex;flex-direction:column;gap:6px;padding:20px 8px;text-align:center;font-size:14px;color:var(--muted)}.qk-empty b{color:var(--ink);font-size:15px}
-.modal.qk .qk-foot{display:flex;flex-direction:column;gap:8px}.modal.qk .qk-foot .btn{width:100%;min-height:56px;font-size:18px;flex:none;justify-content:center}.qk-foot .err{margin:0}.qk-foot .err:empty{display:none}
+.modal.qk .qk-foot{display:flex;flex-direction:column;gap:8px;position:static;margin:0;flex:none}.modal.qk .qk-foot .btn{width:100%;min-height:56px;font-size:18px;flex:none;justify-content:center}.qk-foot .err{margin:0}.qk-foot .err:empty{display:none}
 .hs-go{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:0;border-radius:16px;background:var(--debt-soft);color:var(--debt);font:inherit;font-weight:700;font-size:16px;text-align:start;cursor:pointer}.hs-go.pay{background:var(--paid-soft);color:var(--paid)}.hs-go svg{width:22px;height:22px;flex:none}
-@media (max-width:820px){.qk-grid{grid-template-columns:minmax(0,1fr);gap:14px;min-height:0}.qk-side.none{display:none}}
-@media (max-width:600px){.qk.picked .qk-line,.qk.picked .qk-date,.qk.picked .qk-side{display:none}.modal.qk{height:calc(100% - 12px);max-height:none}.qk-grid{flex:1 0 auto;align-content:start}.qk-chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}.qk-chips button{flex:none}
-  /* phone: what was just saved, with its undo, sits above the next entry */
-  .qk-side{order:-1;padding:10px}.qk-side ul{max-height:134px;overflow:auto}}
-@media (max-width:600px) and (max-height:740px){.qk-keys button{min-height:44px}.qk #qkAmt{min-height:54px;font-size:30px}.qk-sum{padding:7px 14px}.qk.picked .qk-top{display:none}}
+@media (max-width:820px){.modal.qk{height:calc(100dvh - 24px)}.qk-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.25fr) minmax(0,1fr);gap:12px}.qk.picked .qk-grid{grid-template-rows:minmax(0,1fr)}.qk.picked .qk-side{display:none}}
+/* phone: type and close share one row, everything a step smaller (rows and keys still 44px or more to the finger); the save bar
+   comes with a customer; while typing a name the keyboard is up, so the log makes room for the results. */
+@media (max-width:600px){
+  .modal.qk{height:calc(100% - 8px);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));gap:8px}.modal.qk::before{margin:-2px auto 0}
+  .qk-top{position:absolute;top:18px;inset-inline-end:10px;z-index:1}.qk-top h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.qk-x{font-size:22px}
+  .qk-seg{margin-inline-end:46px}.qk-seg button{min-height:40px;font-size:15px}.qk-seg svg{width:16px;height:16px}
+  .qk-main,#qkBody{gap:8px}.qk-grid{gap:8px}
+  .qk-line input{min-height:50px;font-size:17px;border-radius:14px;padding-inline-end:54px}.qk-line .s-mic{width:42px;height:42px;top:4px;inset-inline-end:4px}.qk-line .s-mic svg{width:19px;height:19px}
+  .qk-date .chips{margin:0;padding:0;overflow:visible}.qk-date .chips button{min-height:38px;padding:4px 14px;font-size:14px}.qk-date input{min-height:38px;padding:0 10px;border-radius:12px}
+  .qk-box,.qk-side{border-radius:16px;padding:8px;gap:6px}.qk-h,.qk-tot{font-size:13.5px;padding:0 4px}
+  .qk-list,.qk-side ul{gap:4px}.qk-c{min-height:46px;padding:4px 10px;gap:9px;border-radius:12px}.qk-c .avatar{width:32px;height:32px;font-size:14px;border-radius:10px}.qk-c b{font-size:15px;line-height:1.35}.qk-c small{font-size:12px;line-height:1.3}
+  .qk-side li{flex-wrap:wrap;min-height:46px;padding:4px 10px;border-radius:12px;box-sizing:border-box;cursor:pointer}.qk-side li b{font-size:15px;line-height:1.35}.qk-side small{font-size:12px;line-height:1.35}
+  .qk-ops{display:none}.qk-side li.open .qk-ops{display:flex;flex-basis:100%;justify-content:flex-end;gap:10px;border-top:1px solid var(--line)}.qk-ops>*{min-width:48px}
+  .qk-empty{padding:8px 4px}
+  .qk.picked .qk-line,.qk.picked .qk-date,.qk.idle .qk-foot,.qk:not(.picked):has(#qkLine:focus) .qk-side{display:none}.qk:not(.picked):has(#qkLine:focus) .qk-grid{grid-template-rows:minmax(0,1fr)}
+  .qk-who{gap:9px}.qk-who .avatar{width:34px;height:34px;font-size:15px;border-radius:11px}.qk-who b{font-size:17px}.qk-who .btn{min-height:38px}
+  .qk #qkAmt{min-height:54px;font-size:30px;border-radius:14px}.qk-sum{padding:6px 14px;border-radius:12px}.qk-sum b{font-size:18px}
+  .qk-chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.qk-chips button{flex:none;min-height:40px;font-size:14px}
+  .qk-keys{gap:6px}.qk-keys button{min-height:46px;font-size:20px;border-radius:12px}.qk #qkNote{min-height:46px;font-size:16px}
+  .modal.qk .qk-foot{padding-top:8px;gap:4px}.modal.qk .qk-foot .btn{min-height:50px;font-size:17px}.qk-wa{min-height:36px;font-size:13.5px}.qk-wa input{width:20px;height:20px}}
+@media (max-width:600px) and (min-height:760px){.qk-keys button{min-height:54px;font-size:22px}}
+@media (max-width:600px) and (max-height:680px){.qk-keys button{min-height:42px}.qk #qkAmt{min-height:44px;font-size:26px}.qk-sum{padding:2px 14px}.qk-sum b{font-size:16px}}
+@media (max-width:600px) and (max-height:640px){.qk-chips{display:none}.modal.qk .qk-foot .btn{min-height:46px}.qk-wa{min-height:32px}}
+@media (min-width:601px){.modal.qk .qk-foot{flex-flow:row-reverse wrap;align-items:center;gap:4px 16px}.modal.qk .qk-foot .btn{flex:1;width:auto;min-width:240px;min-height:52px}.qk-foot .err{flex-basis:100%}}
 @media (max-width:360px){
   .bottom-nav button{font-size:11.5px}.brand small{display:none}
   .row-q{gap:4px}.row-q button{width:40px}.cust .avatar{width:40px;height:40px}
@@ -3149,7 +3171,7 @@ function maybeIntro(){
   setTimeout(()=>showIntro(0),600);
 }
 const OPEN_NOTIFY=location.hash==="#notify";
-function render(){stats.memo=null;stats.pass=true;try{return renderNow()}finally{stats.pass=false;stats.memo=null}}
+function render(){stats.memo=null;stats.pass=true;try{return renderNow()}finally{stats.pass=false;stats.memo=null;if(document.querySelector("#modalRoot .qk"))QK.live&&QK.live()}}
 function renderNow(){
   if(!S.me||$("#app").hidden)return;
   if(OPEN_NOTIFY&&!render.notify){render.notify=true;S.view="settings";S.setPage="notify";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
@@ -4929,7 +4951,15 @@ function scanReview(rows,pics){
    «محمد 5000 خبز» + Enter on the laptop, or tap the customer and the amount on the phone. The screen stays open for the
    next customer and lists what was saved, with an undo on each. Customers only: supplier invoices keep their own form.
    Same guards as txnForm: lock, debt limit, the same entry twice in 5 minutes. */
-const QK={log:[],day:""};
+// What only this device knows about the entries it saved today (message link, the promise to put back on undo).
+const QK={meta:new Map(),day:"",live:null};
+/* Today's log: every debt and payment recorded today on any device (the cashier too), newest first. */
+function qkToday(){const day=todayISO(),out=[];
+  for(const t of S.txns.values()){if((t.createdAt?msISO(t.createdAt):t.date)!==day)continue;const c=S.customers.get(t.customerId);if(c&&!isSup(c))out.push(t)}
+  return out.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
+// Same limits as the server's rules: who may edit deletes any entry, others only their own of the last 15 minutes. A cashier
+// invoice is undone from the cashier, where its goods go back too.
+const qkCanUndo=t=>t.source!=="pos"&&(canEdit()||(canWrite()&&t.by===S.me.name&&Date.now()-(t.createdAt||0)<14*60e3));
 /* Reads a typed line: what is before the amount is the name, what is after it is the note. Written numbers («خمسين ألف»)
    go through the voice parser. Never saves anything. */
 function qkParse(line){
@@ -4958,19 +4988,19 @@ function qkFind(name){
   const sure=list.length===1||(list.length>1&&list[0].s===10&&list[1].s<10)?list[0].c:null;
   return {list:list.slice(0,8).map(x=>x.c),sure};
 }
-function qkRecent(){const per=stats();return [...S.customers.values()].filter(c=>!isSup(c)).sort((a,b)=>per.get(b.id).last-per.get(a.id).last).slice(0,8)}
+function qkRecent(){const per=stats();return [...S.customers.values()].filter(c=>!isSup(c)).sort((a,b)=>per.get(b.id).last-per.get(a.id).last).slice(0,30)}
 const waOn=()=>{try{return localStorage.getItem(WA_AUTO_KEY)!=="0"}catch(e){return true}};
 function quickEntry(type,o={}){
   if(!canWrite())return;
-  if(QK.day!==todayISO()){QK.day=todayISO();QK.log=[]}
+  if(QK.day!==todayISO()){QK.day=todayISO();QK.meta.clear()}
   const touch=matchMedia("(pointer:coarse)").matches;
-  const Q={type:type||"debt",date:o.date||todayISO(),pick:o.pick||null,amt:o.amt||"",note:o.note||"",line:o.line||"",hi:-1,ok:new Set(o.ok||[]),err:"",busy:false};
+  const Q={type:type||"debt",date:o.date||todayISO(),pick:o.pick||null,amt:o.amt||"",note:o.note||"",line:o.line||"",hi:-1,ok:new Set(o.ok||[]),err:"",busy:false,open:"",sure:"",seen:new Map(qkToday().map(t=>[t.id,0]))};
   openModal(`<div class="qk-top"><h3>تسجيل سريع</h3><button class="btn ghost qk-x" type="button" data-close aria-label="إغلاق">${I.x||"×"}</button></div>
     <div class="qk-grid"><div class="qk-main">
       <div class="seg qk-seg" role="group" aria-label="نوع الحركة"><button type="button" data-qkt="debt">${I.plus}دين</button><button type="button" data-qkt="pay">${I.minus}تسديد</button></div>
       <div class="qk-line"><input id="qkLine" ${!touch&&!Q.pick?"data-first":""} type="text" maxlength="160" autocomplete="off" enterkeyhint="next" aria-label="الزبون والمبلغ" placeholder="محمد 5000 خبز" value="${esc(Q.line)}">${micBtn('class="s-mic" id="qkMic"',"كول الاسم والمبلغ")}</div>
       <div id="qkBody"></div></div>
-      <aside class="qk-side" id="qkSide" aria-label="اللي انسجل"></aside></div>
+      <aside class="qk-side" id="qkSide" aria-label="سجل اليوم"></aside></div>
     <div class="foot qk-foot"><p class="err" id="qkErr" role="alert"></p><label class="wa-auto qk-wa"><input type="checkbox" id="qkWa" ${waOn()?"checked":""}><span id="qkWaT">إرسال واتساب للزبون بعد الحفظ</span></label><button class="btn" type="button" id="qkSave"></button></div>`,m=>{
     m.classList.add("wide","qk");
     const line=m.querySelector("#qkLine"),body=m.querySelector("#qkBody"),side=m.querySelector("#qkSide"),err=m.querySelector("#qkErr"),save=m.querySelector("#qkSave");
@@ -4981,7 +5011,7 @@ function quickEntry(type,o={}){
       return `<div class="qk-sum ${z.ty}"><div><span>الرصيد هسه</span><b class="num">${fmt(b)}</b></div><i aria-hidden="true">←</i><div><span>يصير</span><b class="num">${z.amt?fmt(n):"—"}</b></div></div>`};
     const foot=z=>{err.textContent=Q.err;m.querySelector("#qkWaT").textContent=z.c&&!waNumber(z.c.phone)?"إرسال واتساب بعد الحفظ (هذا الزبون بدون رقم)":"إرسال واتساب للزبون بعد الحفظ";const ready=!!(z.c&&z.amt>0);save.className="btn "+(z.ty==="debt"?"debt":"paid");save.disabled=Q.busy||!ready;
       save.innerHTML=ready?`حفظ ${z.ty==="debt"?"دين":"تسديد"} <span class="num">${fmt(z.amt)}</span>`:z.c?"اكتب المبلغ":"اختار الزبون";
-      m.querySelectorAll("[data-qkt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qkt===z.ty)));m.dataset.ty=z.ty};
+      m.classList.toggle("idle",!z.c&&!Q.err);m.querySelectorAll("[data-qkt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qkt===z.ty)));m.dataset.ty=z.ty};
     const chips=z=>{const b=balanceOf(z.c.id),q=z.ty==="debt"?[250,500,1000,5000,10000,25000]:[1000,5000,10000,25000];
       return (z.ty==="pay"&&b>0?`<button type="button" data-qkall="${b}">سداد كامل <span class="num">${fmt(b)}</span></button>`:"")+q.map(v=>`<button type="button" data-qkadd="${v}" class="num">+${fmt(v)}</button>`).join("")};
     const draw=()=>{const z=cur();m.classList.toggle("picked",!!(Q.pick&&z.c));
@@ -4995,20 +5025,29 @@ function quickEntry(type,o={}){
         const list=z.p.name?z.f.list:qkRecent();
         body.innerHTML=(z.c&&z.amt?`<div class="qk-who"><span class="avatar" aria-hidden="true">${initial(z.c.name)}</span><b>${esc(z.c.name)}</b>${z.note?`<small>${esc(z.note)}</small>`:""}</div>${sumHtml(z)}`:"")
           +(z.p.assumedK?`<p class="ro-note qk-k">حسبتها بالألف: <b class="num">${fmt(z.p.amount)}</b> ${CUR}</p>`:"")
-          +(z.c&&z.amt?"":`<p class="qk-h">${!z.p.name?(list.length?"آخر الزبائن":"ماكو زبائن بعد"):list.length>1?"منو بيهم؟":list.length?"":`ما لكيت «${esc(z.p.name)}»`}</p><div class="qk-list" role="group" aria-label="الزبائن">${list.map((c,i)=>custBtn(c,i,Q.hi)).join("")}</div>`)
+          +(z.c&&z.amt?"":`<section class="qk-box qk-cust"><p class="qk-h">${!z.p.name?(list.length?"آخر الزبائن":"ماكو زبائن بعد"):list.length>1?"منو بيهم؟":list.length?"الزبون":`ما لكيت «${esc(z.p.name)}»`}</p><div class="qk-list" role="group" aria-label="الزبائن">${list.map((c,i)=>custBtn(c,i,Q.hi)).join("")}</div></section>`)
           +(z.p.name&&!z.f.sure?`<button class="btn sm" type="button" id="qkNew">${I.plus}زبون جديد «${esc(z.p.name)}»</button>`:"")}
       foot(z)};
-    const drawSide=()=>{QK.log=QK.log.filter(x=>S.txns.has(x.id));let d=0,p=0;
-      const rows=QK.log.map(x=>{const t=S.txns.get(x.id),c=S.customers.get(t.customerId);if(!c)return "";t.type==="debt"?d+=t.amount:p+=t.amount;
-        return `<li class="${t.type}${x.id===Q.fresh?" new":""}"><div class="m"><b>${esc(c.name)}</b><small>${t.type==="debt"?"دين":"تسديد"}${t.date!==todayISO()?" · "+esc(dayName(t.date)):""}${t.note?" · "+esc(t.note):""}${x.wa?" · "+esc(x.wa):""}</small></div><b class="num a">${fmt(t.amount)}</b>
-          ${x.link?`<a class="qk-i wa" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="واتساب إلى ${esc(c.name)}" title="إرسال واتساب">${I.wa}</a>`:""}${t.type==="pay"?`<button type="button" class="qk-i" data-qkr="${esc(t.id)}" aria-label="سند قبض ${esc(c.name)}" title="سند قبض">${I.pdf}</button>`:""}<button type="button" class="qk-u" data-qku="${esc(t.id)}" aria-label="تراجع عن ${fmt(t.amount)} ${esc(c.name)}">تراجع</button></li>`}).reverse().join("");
-      side.innerHTML=QK.log.length?`<div class="qk-tot"><b>انسجل <span class="num">${QK.log.length}</span></b><span>ديون <b class="num debt">${fmt(d)}</b></span><span>تسديد <b class="num paid">${fmt(p)}</b></span></div><ul>${rows}</ul>`
-        :`<div class="qk-empty"><b>كل اللي تسجله يطلع هنا</b><span>${touch?"اختار الزبون، اكتب المبلغ، واحفظ. الشاشة تبقى مفتوحة للي بعده.":"اكتب مثل الورقة: الاسم، المبلغ، والمواد، وبعدها Enter. من أرقام يمين الكيبورد: ناقص (−) للتسديد وزائد (+) للدين."}</span></div>`;
-      side.classList.toggle("none",!QK.log.length);Q.fresh=""};
+    const drawSide=()=>{const list=qkToday(),now=Date.now();let d=0,p=0;
+      const rows=list.map(t=>{const x=QK.meta.get(t.id)||{},c=S.customers.get(t.customerId),pay=t.type==="pay";pay?p+=t.amount:d+=t.amount;
+        if(!Q.seen.has(t.id))Q.seen.set(t.id,now);const fresh=now-Q.seen.get(t.id)<900,who=t.source==="pos"?"الكاشير":t.by&&t.by!==S.me.name?t.by:"";
+        const info=[pay?"تسديد":"دين",t.createdAt?hm12(t.createdAt):"",t.date!==todayISO()?dayName(t.date):"",who,t.note,x.wa].filter(Boolean).map(esc).join(" · ");
+        const ops=(x.link?`<a class="qk-i wa" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="واتساب إلى ${esc(c.name)}" title="إرسال واتساب">${I.wa}</a>`:waNumber(c.phone)?`<button type="button" class="qk-i wa" data-qkw="${esc(t.id)}" aria-label="واتساب إلى ${esc(c.name)}" title="إرسال واتساب">${I.wa}</button>`:"")
+          +(pay?`<button type="button" class="qk-i" data-qkr="${esc(t.id)}" aria-label="سند قبض ${esc(c.name)}" title="سند قبض">${I.pdf}</button>`:"")
+          +(qkCanUndo(t)?`<button type="button" class="qk-u" data-qku="${esc(t.id)}" aria-label="تراجع عن ${fmt(t.amount)} ${esc(c.name)}">${Q.sure===t.id?"متأكد؟":"تراجع"}</button>`:"");
+        return `<li class="${t.type}${fresh?" new":""}${Q.open===t.id?" open":""}" data-qkl="${esc(t.id)}"><div class="m"><b>${esc(c.name)}</b><small>${info}</small></div><b class="num a">${fmt(t.amount)}</b>${ops?`<div class="qk-ops">${ops}</div>`:""}</li>`}).join("");
+      const html=`<div class="qk-tot"><b>سجل اليوم <span class="num">${list.length}</span></b>${can("totals")?`<span>ديون <b class="num debt">${fmt(d)}</b></span><span>تسديد <b class="num paid">${fmt(p)}</b></span>`:""}</div>`
+        +(list.length?`<ul tabindex="0" aria-label="حركات اليوم">${rows}</ul>`:`<div class="qk-empty"><b>كل اللي ينسجل اليوم يطلع هنا</b><span>من هذا الجهاز ومن باقي الأجهزة.${touch?"":" اكتب مثل الورقة: الاسم، المبلغ، والمواد، وبعدها Enter. من أرقام يمين الكيبورد: ناقص (−) للتسديد وزائد (+) للدين."}</span></div>`);
+      if(html===Q.side)return;Q.side=html;const top=side.querySelector("ul")?.scrollTop||0;side.innerHTML=html;
+      // someone reading further down stays there; an entry saved here brings the list back to the top
+      const ul=side.querySelector("ul");if(ul&&!Q.top)ul.scrollTop=top;Q.top=false};
+    // Entries arriving from other devices while the screen is open (called after every refresh of the page).
+    QK.live=()=>{if(!document.body.contains(side)){QK.live=null;return}drawSide();
+      if(!Q.pick&&!line.value&&!Q.busy){const l=body.querySelector(".qk-list"),top=l?l.scrollTop:0,f=body.contains(document.activeElement)&&document.activeElement.dataset.qkc;draw();const n=body.querySelector(".qk-list");if(n){n.scrollTop=top;if(f){const b=n.querySelector(`[data-qkc="${CSS.escape(f)}"]`);if(b)b.focus({preventScroll:true})}}}};
     const dateRow=()=>{let r=m.querySelector(".qk-date");if(!r){r=document.createElement("div");r.className="qk-date";m.querySelector(".qk-seg").after(r)}
       const y=addDays(todayISO(),-1),pre=Q.date===todayISO()?0:Q.date===y?1:2;
       r.innerHTML=`<div class="chips" role="group" aria-label="تاريخ الحركات"><button type="button" data-qkd="0" aria-pressed="${pre===0}">اليوم</button><button type="button" data-qkd="1" aria-pressed="${pre===1}">أمس</button></div><input type="date" id="qkDate" aria-label="تاريخ ثاني" max="${todayISO()}" value="${esc(Q.date)}">`};
-    const say=s=>{Q.err=s;err.textContent=s};
+    const say=s=>{Q.err=s;err.textContent=s;if(s)m.classList.remove("idle")};
     const focusAmt=()=>{const a=body.querySelector("#qkAmt");if(a){a.focus();a.setSelectionRange(a.value.length,a.value.length)}};
     const pick=id=>{const z=cur();Q.pick=id;Q.type=z.ty;Q.amt=z.amt?String(z.amt):"";Q.note=z.p.note;Q.err="";line.value="";Q.hi=-1;draw();focusAmt();if(touch)m.scrollTop=0};
     const amount=v=>{Q.amt=v;Q.err="";const a=body.querySelector("#qkAmt");if(a)a.value=/^\d+$/.test(v)?fmt(Number(v)):v;const z=cur();body.querySelector("#qkSum").innerHTML=sumHtml(z);foot(z)};
@@ -5029,7 +5068,7 @@ function quickEntry(type,o={}){
       try{await recordTxn(c,obj)}catch(e){console.warn(e);Q.busy=false;say("ما انحفظ. جرّب مرة ثانية.");return}
       const auto=autoWaOn(c);row.link=c.phone?waLink(c.phone,fillTpl(z.ty,c,{amount:z.amt,date:Q.date,note:obj.note,time:Q.date===todayISO()?hm12(Date.now()):""})):"";
       if(auto){const l=row.link;row.link="";row.wa="جاري إرسال واتساب";sendAutoWa(obj).then(r=>{row.wa=r.ok?"وصلته رسالة":"ما انرسلت الرسالة";if(!r.ok)row.link=l;if(document.body.contains(side))drawSide()})}
-      QK.log.push(row);Q.fresh=obj.id;
+      QK.meta.set(obj.id,row);Q.open=obj.id;Q.top=true;
       // Same switch as the debt form: WhatsApp opens on the customer with the message ready.
       // On the web it reuses one WhatsApp tab, and a blocked pop-up leaves this screen as it is (the row keeps its button).
       if(!auto&&waNumber(c.phone)&&m.querySelector("#qkWa").checked){
@@ -5047,12 +5086,16 @@ function quickEntry(type,o={}){
       else if(b=g("[data-qkk]")){const k=b.dataset.qkk,v=String(Q.amt||"").replace(/\D/g,"");amount(k==="⌫"?v.slice(0,-1):(v+k).replace(/^0+/,"").slice(0,10))}
       else if(b=g("[data-qkd]")){Q.date=addDays(todayISO(),-Number(b.dataset.qkd));dateRow()}
       else if(b=g("[data-qkr]")){const x=S.txns.get(b.dataset.qkr),c=x&&S.customers.get(x.customerId);if(c)showReceipt(x,c)}
-      else if(b=g("[data-qku]")){const x=S.txns.get(b.dataset.qku),row=QK.log.find(r=>r.id===b.dataset.qku);if(!x)return;const c=S.customers.get(x.customerId);
+      else if(b=g("[data-qku]")){const x=S.txns.get(b.dataset.qku),row=QK.meta.get(b.dataset.qku);if(!x||!qkCanUndo(x))return;
+        if(!row&&Q.sure!==x.id){Q.sure=x.id;drawSide();return} // not saved in this sitting: one more tap to be sure
+        Q.sure="";const c=S.customers.get(x.customerId);
         del("txns",x.id);if(x.type==="pay"&&row&&row.promise&&c)put("customers",{...c,promise:row.promise});if(lastAdd&&lastAdd.id===x.id)lastAdd=null;
-        log("delete",x.type,{customerName:c?c.name:"",amount:x.amount,detail:"تراجع من التسجيل السريع"});QK.log=QK.log.filter(r=>r.id!==x.id);drawSide();draw()}
+        log("delete",x.type,{customerName:c?c.name:"",amount:x.amount,detail:"تراجع من التسجيل السريع"});dropPhotos(x.photos);QK.meta.delete(x.id);drawSide();draw()}
+      else if(b=g("[data-qkw]")){const x=S.txns.get(b.dataset.qkw),c=x&&S.customers.get(x.customerId);if(c)openExternal(waLink(c.phone,fillTpl(x.type,c,{amount:x.amount,date:x.date,note:x.note,time:x.createdAt&&msISO(x.createdAt)===x.date?hm12(x.createdAt):""})))}
       else if(g("#qkNew")){const p=qkParse(line.value),keep={...again(),line:"",amt:p.amount?String(p.amount):"",note:p.note},ty=p.type||Q.type;
         S.kind="customer";customerForm(null,id=>quickEntry(ty,{...keep,pick:id}));setTimeout(()=>{const i=$("#cName");if(i&&!i.value)i.value=p.name},0)}
-      else if(g("#qkSave"))commit()});
+      else if(g("#qkSave"))commit();
+      else if((b=g("[data-qkl]"))&&!g("a")){Q.open=Q.open===b.dataset.qkl?"":b.dataset.qkl;Q.sure="";drawSide()}});
     m.addEventListener("input",e=>{const t=e.target;
       if(t===line){Q.hi=-1;Q.err="";if(Q.pick){Q.pick=null;Q.amt="";Q.note=""}draw()}
       else if(t.id==="qkAmt"){Q.amt=normDigits(t.value).replace(/[,،٬\s]/g,"").replace(/[×xX]/g,"*");Q.err="";if(/^\d+$/.test(Q.amt)&&t.selectionStart===t.value.length)t.value=fmt(Number(Q.amt));const z=cur();body.querySelector("#qkSum").innerHTML=sumHtml(z);foot(z)}
