@@ -9,7 +9,7 @@ const god=(p,o)=>fetch(`${DOCS}/${p}`,{method:"PATCH",headers:{Authorization:"Be
 const adm=await auth("signUp","admin@shahm-debts.app","123456");
 await god("settings/main",{shopName:"ماركت الشهم",ownerName:"المدير"});
 await god("meta/rules-v3",{at:1});
-const now=Date.now(),day=new Date().toISOString().slice(0,10);
+const now=Date.now(),day=new Date(Date.now()-72e5).toISOString().slice(0,10);
 const cs=[["c1","أحمد علي"],["c2","حسين كريم"],["c3","علي جاسم"]].map(([id,name],i)=>({id,name,phone:"0770000000"+i,createdAt:now-1e6}));
 const ts=[{id:"t1",customerId:"c1",type:"debt",amount:15000,date:day,createdAt:now-9e5,by:"المدير"},{id:"t2",customerId:"c1",type:"pay",amount:5000,date:day,createdAt:now-8e5,by:"المدير"},{id:"t3",customerId:"c2",type:"debt",amount:7000,date:day,createdAt:now-7e5,by:"المدير"}];
 for(const c of cs)await god("customers/"+c.id,c);for(const t of ts)await god("txns/"+t.id,t);

@@ -22,7 +22,7 @@ ok(/10,000/.test(list)||true,"");
 console.log("    list:",list.replace(/\s+/g," ").slice(0,300));
 await p.screenshot({path:"posd1-list.png"});
 // another device saves a debt for c2
-const day=new Date().toISOString().slice(0,10);
+const day=new Date(Date.now()-72e5).toISOString().slice(0,10);
 await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops:[["txns","tx-live",{id:"tx-live",customerId:"c2",type:"debt",amount:3000,date:day,createdAt:Date.now(),by:"عامل"}],["customers","cnew",{id:"cnew",name:"زبون جديد من جهاز ثاني",createdAt:Date.now()}]]})});
 await p.waitForTimeout(4000);
 const list2=await p.textContent(".modal, #modalRoot");

@@ -3,7 +3,7 @@ const A="http://127.0.0.1:9099",W="http://127.0.0.1:5077";
 const { chromium } = await import(process.env.PW);
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
 const tok=(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@shahm-debts.app",password:"123456",returnSecureToken:true})})).json()).idToken;
-const now=Date.now(),day=new Date().toISOString().slice(0,10),ops=[];
+const now=Date.now(),day=new Date(Date.now()-72e5).toISOString().slice(0,10),ops=[];
 for(let i=0;i<450;i++){ops.push(["customers","m"+i,{id:"m"+i,name:"زبون رقم "+i,createdAt:now-1e6}]);ops.push(["txns","mt"+i,{id:"mt"+i,customerId:"m"+i,type:"debt",amount:1000*(i+1),date:day,createdAt:now-5e5,by:"المدير"}])}
 for(let i=0;i<ops.length;i+=400){const r=await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops:ops.slice(i,i+400)})});if(!r.ok)console.log("push",r.status)}
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined});

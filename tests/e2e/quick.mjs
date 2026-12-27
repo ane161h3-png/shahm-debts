@@ -3,7 +3,7 @@ const A="http://127.0.0.1:9099",W="http://127.0.0.1:5077";
 const { chromium } = await import(process.env.PW);
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
 const tok=(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@shahm-debts.app",password:"123456",returnSecureToken:true})})).json()).idToken;
-const now=Date.now(),day=new Date().toISOString().slice(0,10),C=(id,name,x={})=>["customers",id,{id,name,createdAt:now-1e6,...x}],T=(id,customerId,amount)=>["txns",id,{id,customerId,type:"debt",amount,date:day,createdAt:now-1e6,by:"المدير"}];
+const now=Date.now(),day=new Date(Date.now()-72e5).toISOString().slice(0,10),C=(id,name,x={})=>["customers",id,{id,name,createdAt:now-1e6,...x}],T=(id,customerId,amount)=>["txns",id,{id,customerId,type:"debt",amount,date:day,createdAt:now-1e6,by:"المدير"}];
 const ops=[C("qa","قحطان النجار"),T("qat","qa",20000),C("qb","قيس الحداد"),C("qc","قيس البناء"),C("qd","قدوري المحدود",{limit:10000}),T("qdt","qd",8000),C("qe","قصي الواعد",{promise:{date:day,amount:9000}}),T("qet","qe",9000),C("qw","واثق الراسل",{phone:"07701112233"}),C("qs","قاسم المورد",{kind:"supplier"})];
 {const r=await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops})});if(!r.ok)console.log("push",r.status)}
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined});
@@ -69,6 +69,11 @@ await p.keyboard.press("Escape");await p.clock.setFixedTime(late);await p.keyboa
 ok(await p.inputValue("#qkDate")===isoOf(eve)&&await p.getAttribute('[data-qkd="0"]',"aria-pressed")==="true","at 00:30 «اليوم» is still the evening's day");
 const l0=await p.locator(".qk-side li").count();await enter("قحطان 1300 بعد نص الليل");const row=await p.textContent(".qk-side li:first-child small");
 ok(await p.locator(".qk-side li").count()===l0+1&&/12:30 ص/.test(row)&&row.split("·").length===3,"a debt at 00:30 is in that day's log, with its hour");
+// The rest of the program counts the same day: the usual debt form, and the header on every screen.
+await p.keyboard.press("Escape");await p.locator('[data-go="customers"]:visible').first().click();await p.fill("#q","قحطان");await p.locator(".cust-row [data-open]").first().click();await p.waitForTimeout(500);
+ok((await p.textContent("#today")).includes(String(eve.getDate())),"at 00:30 the header still shows the evening's day");
+await p.locator('#detail [data-act="debt"]:visible').first().click();await p.waitForSelector("#tDate");ok(await p.inputValue("#tDate")===isoOf(eve),"at 00:30 the usual debt form is dated the evening's day");
+await p.keyboard.press("Escape");await p.keyboard.press("F2");await p.waitForSelector("#qkLine");
 const after=new Date(late);after.setHours(2,30);await p.clock.setFixedTime(after);await enter("قحطان 1400");
 ok(await p.inputValue("#qkDate")===isoOf(late)&&(await p.locator(".qk-side li").allTextContents()).some(x=>x.includes("1,400"))&&!(await p.locator(".qk-side li").allTextContents()).some(x=>x.includes("1,300")),"left open past 2 AM: the new day starts by itself, the evening's debt stays in its day");
 await b.close();console.log(bad?"FAIL "+bad:"ALL OK");process.exit(bad?1:0);

@@ -8,7 +8,7 @@ const god=(p,o)=>fetch(`${DOCS}/${p}`,{method:"PATCH",headers:{Authorization:"Be
 const acct=async n=>{const b={email:n+"@shahm-debts.app",password:"123456",returnSecureToken:true};let r=await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)})).json();
   if(!r.localId)r=await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)})).json();return r};
 const pull=async(t,tok)=>(await fetch(`${W}/db/pull?tenant=${t}&since=0`,{headers:{Authorization:"Bearer "+tok}})).json();
-const now=Date.now(),day=new Date().toISOString().slice(0,10),suf=String(now).slice(-5);
+const now=Date.now(),day=new Date(Date.now()-72e5).toISOString().slice(0,10),suf=String(now).slice(-5);
 const mkShop=async n=>{const a=await acct(n);await god("shops/"+a.localId,{owner:a.localId,name:"محل "+n,ownerName:"صاحب "+n,status:"active",username:n,createdAt:now});await god("memberOf/"+a.localId,{shop:a.localId,at:now});await god(`shops/${a.localId}/settings/main`,{shopName:"محل "+n,ownerName:"صاحب "+n});return a};
 const s1=await mkShop("old"+suf),s2=await mkShop("new"+suf),s3=await mkShop("half"+suf);
 for(const [id,name] of [["sc1","زبون المحل الأول"],["sc2","زبون المحل الثاني"]])await god(`shops/${s1.localId}/customers/${id}`,{id,name,createdAt:now-1e6});

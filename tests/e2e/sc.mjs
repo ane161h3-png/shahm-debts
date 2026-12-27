@@ -8,7 +8,7 @@ let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
 const tok=(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@shahm-debts.app",password:"123456",returnSecureToken:true})})).json()).idToken;
 const val=v=>typeof v==="number"?{integerValue:String(v)}:{stringValue:String(v)},fl=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,val(v)]));
 const god=(p,o)=>fetch(`${DOCS}/${p}`,{method:"PATCH",headers:{Authorization:"Bearer owner","Content-Type":"application/json"},body:JSON.stringify({fields:fl(o)})});
-const now=Date.now(),day=new Date().toISOString().slice(0,10),ops=[];
+const now=Date.now(),day=new Date(Date.now()-72e5).toISOString().slice(0,10),ops=[];
 for(let i=0;i<70;i++){const c={id:"s"+i,name:"زبون تجربة "+(i+1),phone:"0771"+String(1000000+i),createdAt:now-2e6},t={id:"ts"+i,customerId:c.id,type:"debt",amount:9000000-i*1000,date:day,createdAt:now-1e6,by:"المدير"};
   await god("customers/"+c.id,c);await god("txns/"+t.id,t);ops.push(["customers",c.id,c],["txns",t.id,t])}
 console.log("push",(await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops})})).status);

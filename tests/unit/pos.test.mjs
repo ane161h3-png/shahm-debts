@@ -138,3 +138,10 @@ test("wrong PINs lock the login longer each time in a row", async () => {
   assert.equal(waitText(2 * 3600e3), "2 ساعة");
   assert.equal(waitText(1000), "1 دقيقة");
 });
+
+test("the shop's day runs 2 AM to 2 AM Baghdad", async () => {
+  const { baghdadDay } = await import("../../worker/src/pos.js");
+  assert.equal(baghdadDay(Date.parse("2026-12-27T00:30:00+03:00")), "2026-12-26");
+  assert.equal(baghdadDay(Date.parse("2026-12-27T01:59:00+03:00")), "2026-12-26");
+  assert.equal(baghdadDay(Date.parse("2026-12-27T02:00:00+03:00")), "2026-12-27");
+});

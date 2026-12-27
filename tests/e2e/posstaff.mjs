@@ -78,10 +78,10 @@ const adm=await idt("signInWithPassword",{email:"admin@shahm-debts.app",password
 const pull=await (await fetch(`${W}/db/pull?tenant=main&since=0`,{headers:{Authorization:"Bearer "+adm.idToken}})).json();
 ok(pull.rows.some(r=>r[0]==="txns"&&r[1]==="pos_"+saleId),"debt in the book's D1 copy too");
 // Again: the same sale's debt is never written twice.
-const again=await api("debt",aliTok,{saleId,customerId:"c1",amount:2500,date:new Date().toISOString().slice(0,10),no:"1"});
+const again=await api("debt",aliTok,{saleId,customerId:"c1",amount:2500,date:new Date(Date.now()-72e5).toISOString().slice(0,10),no:"1"});
 ok(again.s===200&&again.j.again===true,"sending the same sale's debt again changes nothing");
 // The debt must be the credit part of the worker's own saved invoice.
-const aliId=await p.evaluate(()=>window.firebase.app("pos").auth().currentUser.uid),day=new Date().toISOString().slice(0,10);
+const aliId=await p.evaluate(()=>window.firebase.app("pos").auth().currentUser.uid),day=new Date(Date.now()-72e5).toISOString().slice(0,10);
 await god("sales/tamper1",{id:{stringValue:"tamper1"},byId:{stringValue:aliId},customerId:{stringValue:"c1"},debt:{integerValue:"1000"},total:{integerValue:"1000"},status:{stringValue:"done"}});
 const big=await api("debt",aliTok,{saleId:"tamper1",customerId:"c1",amount:9000,date:day,no:"7"});
 ok(big.s===409&&!(await fsGet("txns/pos_tamper1","owner")).j.fields,"a debt bigger than its saved invoice is refused");

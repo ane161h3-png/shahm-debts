@@ -14,7 +14,7 @@ await god("products/pc1",{id:{stringValue:"pc1"},name:{stringValue:"معجون �
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined});
 const fresh=async(w=1280,h=860)=>{const c=await b.newContext({viewport:{width:w,height:h},locale:"ar-IQ",serviceWorkers:"block"});const p=await c.newPage();p.on("pageerror",x=>{bad++;console.log("PAGEERR",x.message)});return {c,p}};
 const login=async(p,u,pin)=>{await p.goto(U+"pos/");await p.waitForSelector("#sUser",{timeout:15000});await p.fill("#sUser",u);await p.fill("#sPin",pin);await p.click("#sGo");await p.waitForTimeout(6000)};
-const day=new Date().toISOString().slice(0,10);
+const day=new Date(Date.now()-72e5).toISOString().slice(0,10);
 const sale=(id,byId)=>({id,no:"9",at:Date.now(),date:day,items:[{pid:"pc1",name:"معجون قديم",unit:"حبة",n:1,price:1500,qty:2,total:3000,cost:900}],subtotal:3000,discount:0,total:3000,cash:3000,debt:0,by:"x",byId,status:"done"});
 
 // The manager's device moves the old cost out.
@@ -62,5 +62,10 @@ ok(num(pr.price)===1700&&!("cost" in pr)&&num(pc.cost)===1000,"worker's item edi
 await boss.waitForTimeout(2500);
 const scw=await get("saleCosts/sw1");
 ok(scw&&num(scw.c.arrayValue.values[0])===1000,"manager's device wrote the worker's sale costs (today's 1000, not the 900 the worker sent)");
+// The cashier's day runs 2 AM to 2 AM too: at 00:30 today's sales are still the evening's, at 02:30 a new day.
+const T=(h,m)=>{const d=new Date();d.setHours(h,m,0,0);return d},iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),eve=T(12,0);eve.setDate(eve.getDate()-1);
+const repDay=async at=>{const {c,p}=await fresh();await login(p,"boss","4321");await p.clock.setFixedTime(at);await p.locator('[data-go="sales"]:visible').first().click();await p.waitForSelector("#repDay");const v=await p.inputValue("#repDay");await c.close();return v};
+ok(await repDay(T(0,30))===iso(eve),"at 00:30 the cashier's sales screen is on the evening's day");
+ok(await repDay(T(2,30))===iso(T(2,30)),"at 02:30 it is on the new day");
 await b.close();
 console.log(bad?`${bad} failed`:"all passed");process.exit(bad?1:0);
