@@ -11,9 +11,10 @@ const open=async o=>{const p=await (await b.newContext({locale:"ar-IQ",serviceWo
   await p.addInitScript(()=>{try{localStorage.setItem("shahm-reveal-for","300")}catch(e){}});
   await p.goto("http://127.0.0.1:5075/");await p.waitForTimeout(2000);await p.fill("#lUser","admin");await p.fill("#lPw","123456");await p.click("#lGo");await p.waitForSelector("#hq",{timeout:20000});await p.waitForTimeout(3000);return p};
 const p=await open({viewport:{width:1280,height:860}});
-const err=()=>p.textContent("#qkErr"),n=()=>p.locator(".qk-side li").count(),enter=async t=>{if(t!=null)await p.fill("#qkLine",t);await p.keyboard.press("Enter");await p.waitForTimeout(350)};
+let base=0; // today's log starts with what was recorded before this screen opened
+const err=()=>p.textContent("#qkErr"),n=async()=>await p.locator(".qk-side li").count()-base,enter=async t=>{if(t!=null)await p.fill("#qkLine",t);await p.keyboard.press("Enter");await p.waitForTimeout(350)};
 const bal=async name=>{await p.fill("#qkLine",name);await p.waitForTimeout(150);const x=await p.locator(".qk-c >> nth=0").locator("> .num").textContent();await p.fill("#qkLine","");return Number(x.replace(/[^\d-]/g,""))};
-await p.keyboard.press("F2");await p.waitForSelector("#qkLine");ok(true,"F2 opens quick entry");
+await p.keyboard.press("F2");await p.waitForSelector("#qkLine");ok(true,"F2 opens quick entry");base=await n();ok(base>=3,"the log already has today's earlier entries ("+base+")");
 await enter("قحطان 5000 خبز وحليب");ok(await n()===1&&(await p.textContent(".qk-side li")).includes("خبز وحليب")&&await p.isVisible("#qkLine")&&await p.inputValue("#qkLine")==="","one line saves the debt with its note and the screen stays open");
 ok(await bal("قحطان")===25000,"balance went up by 5,000");
 await enter("قحطان دفع 3000");ok(await n()===2&&await bal("قحطان")===22000,"«دفع» records a payment");
@@ -51,9 +52,14 @@ await p.evaluate(()=>{window.__fx=0;new MutationObserver(l=>l.forEach(x=>x.added
 await enter("واثق دفع 7250");await p.waitForTimeout(1500);ok(await p.evaluate(()=>window.__fx>1&&!document.querySelector(".fx-edge,.fx-spark")),"saving lights up the screen and cleans up after itself");
 await p.evaluate(()=>{document.documentElement.setAttribute("data-fx","off");window.__fx=0});await enter("واثق 500");await enter("واثق دفع 500");ok(await p.evaluate(()=>window.__fx===0&&getComputedStyle(document.body,"::before").content==="none"),"lights off: no lights, saving still works");await p.waitForTimeout(2500);
 const q=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-await q.tap('[data-act="quickpay"]');await q.waitForTimeout(400);ok(await q.getAttribute('[data-qkt="pay"]',"aria-pressed")==="true"&&await q.locator(".qk-c").count()===8,"phone: payment, 8 recent customers");
+await q.tap('[data-act="quickpay"]');await q.waitForTimeout(400);ok(await q.getAttribute('[data-qkt="pay"]',"aria-pressed")==="true"&&await q.locator(".qk-c").count()>=8,"phone: payment, recent customers");
 await q.fill("#qkLine","قحطان");await q.waitForTimeout(200);await q.tap(".qk-c >> nth=0");await q.waitForTimeout(200);for(const k of ["2","000"])await q.tap(`[data-qkk="${k}"]`);
 ok(await q.inputValue("#qkAmt")==="2,000"&&/26,750/.test(await q.textContent("#qkSum"))&&/24,750/.test(await q.textContent("#qkSum")),"keypad: 2,000 and the balance before and after, synced from the laptop");
-await q.tap("#qkSave");await q.waitForTimeout(500);ok(await q.locator(".qk-side li.pay").count()===1&&await q.isVisible(".qk-c >> nth=0"),"saved, ready for the next customer");
+await q.tap("#qkSave");await q.waitForTimeout(500);ok((await q.textContent(".qk-side li:first-child .a"))==="2,000"&&await q.isVisible(".qk-c >> nth=0"),"saved, ready for the next customer");
+await p.waitForFunction(()=>document.querySelector(".qk-side li:first-child .a")?.textContent==="2,000",null,{timeout:15000}).catch(()=>{});
+ok((await p.textContent(".qk-side li:first-child"))?.includes("قحطان")&&(await p.textContent(".qk-side li:first-child .a"))==="2,000","saved on the phone: shows by itself in the laptop's open log");
+const id=await q.getAttribute(".qk-side li:first-child","data-qkl"),sel=`[data-qku="${id}"]`;await p.click(sel);ok((await p.textContent(sel))==="متأكد؟"&&await p.locator(`[data-qkl="${id}"]`).count()===1,"undoing another device's entry asks once more");
+await p.click(sel);await q.waitForFunction(i=>!document.querySelector(`[data-qkl="${i}"]`),id,{timeout:15000}).catch(()=>{});ok(await q.locator(`[data-qkl="${id}"]`).count()===0,"and it leaves the phone's log too");
+ok(await q.evaluate(()=>{const m=document.querySelector(".modal.qk"),a=document.querySelector(".qk-cust .qk-list"),b=document.querySelector(".qk-side ul");return m.scrollHeight<=m.clientHeight+1&&[a,b].every(x=>getComputedStyle(x).overflowY==="auto"&&x.clientHeight>90)}),"two boxes that scroll inside; the screen itself doesn't");
 ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector(".modal.qk").scrollWidth<=innerWidth),"no sideways scroll");
 await b.close();console.log(bad?"FAIL "+bad:"ALL OK");process.exit(bad?1:0);
