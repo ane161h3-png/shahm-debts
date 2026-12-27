@@ -4,7 +4,7 @@ const { chromium } = await import(process.env.PW);
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
 const tok=(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@shahm-debts.app",password:"123456",returnSecureToken:true})})).json()).idToken;
 const push=async ops=>{const r=await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops})});if(!r.ok)console.log("push",r.status)};
-const now=Date.now(),D=n=>{const d=new Date(now+n*864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const now=Date.now(),D=n=>{const d=new Date(now-72e5+n*864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const C=(id,name,x={})=>["customers",id,{id,name,phone:"07700000001",createdAt:now-1e7,...x}],T=(id,customerId,amount,ago)=>["txns",id,{id,customerId,type:"debt",amount,date:D(-ago),createdAt:now-ago*864e5,by:"المدير"}];
 await push([C("ka","ظافر الواعد",{promise:{date:D(-2),amount:5000,at:now-5*864e5}}),T("kat","ka",12000,5),C("kb","ظاهر المؤجل",{follow:{status:"later",next:D(0),note:"بعد الراتب",at:now-4*864e5}}),T("kbt","kb",7000,5),
   C("kc","ظبية القديمة"),T("kct","kc",90000,100),C("kd","ظريف الجديد"),T("kdt","kd",80000,1),C("ke","ظفر وعده جاي",{promise:{date:D(3),amount:0,at:now-5*864e5}}),T("ket","ke",60000,100),C("kf","ظليل المؤجلة",{follow:{status:"nores",next:D(2),note:"",at:now-2*864e5}}),T("kft","kf",60000,100)]);

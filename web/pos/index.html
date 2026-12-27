@@ -1253,7 +1253,10 @@ const readErrMsg=e=>e&&e.code==="resource-exhausted"?"خلص حد القراءة
 const fmt=n=>Math.round(Number(n)||0).toLocaleString("en-US");
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const todayISO=()=>isoOf(new Date());
+// The shop's day runs 2 AM to 2 AM, like the debt book: a sale at 00:30 belongs to the evening's day, in «today» everywhere here.
+const DAY_START_H=2;
+const shopDay=(ms=Date.now())=>isoOf(new Date(ms-DAY_START_H*36e5));
+const todayISO=()=>shopDay();
 const shiftDay=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return isoOf(d)};
 const normDigits=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 const parseAmt=s=>{const t=normDigits(s).replace(/[,،\s]/g,"");if(!t)return NaN;const n=Number(t);return isFinite(n)?n:NaN};
@@ -3365,7 +3368,7 @@ const HOME_DAYS=30;
 /* Totals of past days {n,total,debt,voids,at} stay on this device, so opening the home screen reads only days it hasn't seen
    (normally just yesterday, once) instead of two months of invoices every time. A day counts as final once it was read
    3 hours after it ended (late offline sales have synced by then); voiding an old invoice here, or «تحديث», reads it again. */
-const DAYS_KEY="shahm-pos-days",DAY_FINAL=27*3600e3;
+const DAYS_KEY="shahm-pos-days",DAY_FINAL=(24+DAY_START_H+3)*3600e3;
 let dayStore=null,daysBusy=false;
 function dayTotals(){if(!dayStore){try{dayStore=JSON.parse(localStorage.getItem(TK(DAYS_KEY))||"{}")||{}}catch(e){dayStore={}}}return dayStore}
 function daysSave(){try{localStorage.setItem(TK(DAYS_KEY),JSON.stringify(dayStore||{}))}catch(e){}}
@@ -3638,7 +3641,7 @@ async function reportPdf(){
    A closed shift keeps its own totals, so its Z report never changes afterwards. */
 const repSeg=mode=>`<div class="seg" role="group" aria-label="الفترة" style="flex:none">${[["day","يومي"],["month","شهري"],["shift","الوردية"]].map(([k,l])=>`<button type="button" data-rmode="${k}" aria-pressed="${mode===k}">${l}</button>`).join("")}</div>`;
 function shiftSales(sh){
-  const from=Number(sh.openedAt)||0,od=isoOf(new Date(from));
+  const from=Number(sh.openedAt)||0,od=shopDay(from);
   if(!S.ready.s)return null;
   let list=[...S.sales.values()];
   if(od<S.day){const old=fetchSales("sh:"+sh.id,db.collection(P("sales")).where("date",">=",od));if(!old)return null;list=[...old.filter(s=>s.date!==S.day),...list]}
@@ -3662,7 +3665,7 @@ function fetchShiftLog(){
 }
 function renderShift(){
   const v=$("#view");if(!v)return;
-  const head=`<div class="rep-tools">${repSeg("shift")}<b style="font-family:var(--f-display);flex:1">${S.shift?`مفتوحة من ${esc(hm12(S.shift.openedAt))}${isoOf(new Date(S.shift.openedAt))!==todayISO()?` (${esc(isoOf(new Date(S.shift.openedAt)))})`:""} · ${esc(S.shift.openedBy||"")}`:"الوردية"}</b>
+  const head=`<div class="rep-tools">${repSeg("shift")}<b style="font-family:var(--f-display);flex:1">${S.shift?`مفتوحة من ${esc(hm12(S.shift.openedAt))}${shopDay(S.shift.openedAt)!==todayISO()?` (${esc(isoOf(new Date(S.shift.openedAt)))})`:""} · ${esc(S.shift.openedBy||"")}`:"الوردية"}</b>
     ${S.shift&&canSell()?`<button class="btn primary" type="button" data-act="closeshift">${I.check}تقفيل الوردية</button>`:""}</div>`;
   fetchShiftLog();
   const log=`<section class="pane"><h2>الورديات السابقة</h2>${S.shiftLog&&S.shiftLog.length?`<ul class="rows">${S.shiftLog.map(x=>`<li><button class="r" type="button" data-shift="${esc(x.id)}">
@@ -5000,7 +5003,7 @@ function watchShort(){
 }
 function shRefresh(){const b=$('#ibBar [data-act="shortlist"] .cnt');if(b){const n=SH.list.length;b.textContent=n?String(n):"";b.hidden=!n}
   if(SH.draw)SH.draw();try{if(CH.open)chatDrawRooms()}catch(e){}}
-const shOld=x=>x.at<new Date(todayISO()+"T00:00:00").getTime();
+const shOld=x=>shopDay(x.at)<todayISO();
 function shortList(){
   if(!S.me)return;
   const st={sup:SH.lastSup||"all",keep:new Set()},mine=x=>x.byId===S.me.id;
@@ -5408,7 +5411,7 @@ const priceMove=x=>`من ${fmt(x.from)} إلى ${fmt(x.to)}`;
 // Changes made on other devices since this device last opened the list.
 const prNew=()=>(S.prices||[]).filter(x=>x.at>prSeen()&&x.dev!==devId());
 const prRecent=pid=>(S.prices||[]).some(x=>x.pid===pid&&x.to!==x.from&&Date.now()-x.at<864e5);
-function whenText(ms){const d=new Date(ms),iso=isoOf(d);return (iso===todayISO()?"اليوم":dayName(iso))+" "+hm12(ms)}
+function whenText(ms){const d=new Date(ms),iso=isoOf(d);return (shopDay(ms)===todayISO()?"اليوم":dayName(iso))+" "+hm12(ms)}
 function prNoteHtml(){
   const n=prNew();if(!n.length||bdPending())return "";
   const names=[...new Set(n.map(x=>x.name))];

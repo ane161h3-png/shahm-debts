@@ -49,7 +49,8 @@ async function who(request, env, tenant) {
   return { user, owner, member: owner || s.ok || s.status === 404 };
 }
 
-const dayOf = ms => new Date(ms + BAGHDAD).toISOString().slice(0, 10);
+// The shop's day, 2 AM to 2 AM, like the app: a copy sent at 1 AM is the evening's copy, not the coming day's.
+const dayOf = ms => new Date(ms + BAGHDAD - 2 * 3600e3).toISOString().slice(0, 10);
 
 export async function handleBackup(request, env, json, cors) {
   if (!env.BK || !env.BK_SECRET) return json({ error: "النسخ على السحابة بعده ما مفعّل على السيرفر.", off: true }, 503, cors);

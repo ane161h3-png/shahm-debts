@@ -8,7 +8,7 @@ const fl=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,val(v)]));
 const god=(p,o,mask)=>fetch(`${DOCS}/${p}${mask?"?"+mask.map(k=>"updateMask.fieldPaths="+k).join("&"):""}`,{method:"PATCH",headers:{Authorization:"Bearer owner","Content-Type":"application/json"},body:JSON.stringify({fields:fl(o)})});
 const adm=await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@shahm-debts.app",password:"123456",returnSecureToken:true})})).json();
 const now=Date.now(),iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const ago=n=>iso(new Date(now-n*864e5)),today=iso(new Date()),lastMonth=iso(new Date(new Date().getFullYear(),new Date().getMonth()-1,20));
+const sd=new Date(now-72e5),ago=n=>iso(new Date(sd-n*864e5)),today=iso(sd),lastMonth=iso(new Date(sd.getFullYear(),sd.getMonth()-1,20)); // the shop's day: 2 AM to 2 AM
 const cs=[["c4","سعد ناصر"],["c5","مهدي كاظم"],["c6","باسم حميد"],["c7","كرار عباس"],["c8","زيد فاضل"],["c9","عمار حسن"]].map(([id,name],i)=>({id,name,phone:"0771000000"+i,createdAt:now-5e9}));
 const ts=[
   {id:"h1",customerId:"c4",type:"debt",amount:25000,date:ago(40),createdAt:now-40*864e5},

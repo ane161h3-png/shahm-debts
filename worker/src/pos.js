@@ -64,7 +64,8 @@ export function cleanPerms(p) {
 export const shopOpen = (sh, now = Date.now()) => !!sh && sh.status === "active" && sh.pos === true && (sh.until == null || sh.until > now);
 export const can = (c, k) => !!c && (c.boss || (c.perms && c.perms[k] === true));
 const path = (t, p) => t === "main" ? p : `shops/${t}/${p}`;
-export const baghdadDay = (ms = Date.now()) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+// The shop's day in Baghdad (UTC+3), 2 AM to 2 AM like todayISO() in the cashier and the debt book.
+export const baghdadDay = (ms = Date.now()) => new Date(ms + (3 - 2) * 3600e3).toISOString().slice(0, 10);
 
 /* ---------- small crypto ---------- */
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");

@@ -18,7 +18,7 @@ for(const [w,h,tag] of [[390,844,"phone"],[1280,800,"laptop"]]){
   if(tag==="phone"){
     await me.click();await p.waitForTimeout(1500);
     ok(pops.length===1,"opens WhatsApp in a new tab");
-    const dd=new Date(),inWin=new Date(dd.getFullYear(),dd.getMonth()+1,0).getDate()-dd.getDate()<5;
+    const dd=new Date(Date.now()-72e5),inWin=new Date(dd.getFullYear(),dd.getMonth()+1,0).getDate()-dd.getDate()<5;
     ok(!inWin||await p.locator("#detail .ro-note",{hasText:"وصله تذكير"}).count()===1,"logged: «✓ وصله تذكير» under the buttons");await p.evaluate(()=>scrollBy(0,-120));await p.screenshot({path:"me-sent.png"});
     // c2 owes nothing extra but has a debt; c3 owes nothing: no buttons
     await p.click('[data-act="back"]').catch(()=>{});await p.waitForTimeout(800);

@@ -329,7 +329,7 @@ function periodicReport(customers, txns, activity, settings, now, manual, bal) {
     if (acts.length > MAX) lines.push(`… و ${acts.length - MAX} غيرها (كلها بالنسخة المرفقة)`);
   }
   // Still pending: promises due today (or overdue) that have not been paid yet.
-  const today = isoDay(now.getTime());
+  const today = bizDay(now.getTime());
   const waiting = customers.filter(c => c.kind !== "supplier" && c.promise && c.promise.date && c.promise.date <= today && (bal.get(c.id) || 0) > 0)
     .map(c => `  • ${c.name}${c.promise.amount ? ": " + fmt(c.promise.amount) : ""}${c.promise.date < today ? " (فات موعده)" : ""}`);
   if (waiting.length) lines.push("", "🤝 ما صار بعد: وعدوا يدفعون وما دفعوا", ...waiting.slice(0, 20), ...(waiting.length > 20 ? [`  … و ${waiting.length - 20} غيرهم`] : []));
@@ -396,7 +396,7 @@ async function periodic(token, book) {
   const end = slotEnd(now, manual);
   const dayStart = bizDayStart(bizDay(end - 1));
   const from = Math.min(end - SLOT, dayStart);
-  const today = isoDay(now.getTime());
+  const today = bizDay(now.getTime());
   const [txns, settings, activity, promised] = await Promise.all([
     book ? book.txns.filter(t => Number(t.createdAt) >= from) : readSince(token, "txns", "createdAt", from),
     readDoc(token, "settings/main"), readSince(token, "activity", "at", from),

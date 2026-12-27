@@ -3,7 +3,7 @@ const A="http://127.0.0.1:9099",W="http://127.0.0.1:5077";
 const { chromium } = await import(process.env.PW);
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
 const tok=(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@shahm-debts.app",password:"123456",returnSecureToken:true})})).json()).idToken;
-const now=Date.now(),day=new Date().toISOString().slice(0,10),C=(id,name,x={})=>["customers",id,{id,name,createdAt:now-1e6,...x}],T=(id,customerId,amount)=>["txns",id,{id,customerId,type:"debt",amount,date:day,createdAt:now-1e6,by:"المدير"}];
+const now=Date.now(),day=new Date(Date.now()-72e5).toISOString().slice(0,10),C=(id,name,x={})=>["customers",id,{id,name,createdAt:now-1e6,...x}],T=(id,customerId,amount)=>["txns",id,{id,customerId,type:"debt",amount,date:day,createdAt:now-1e6,by:"المدير"}];
 const ops=[C("qa","قحطان النجار"),T("qat","qa",20000),C("qb","قيس الحداد"),C("qc","قيس البناء"),C("qd","قدوري المحدود",{limit:10000}),T("qdt","qd",8000),C("qe","قصي الواعد",{promise:{date:day,amount:9000}}),T("qet","qe",9000),C("qw","واثق الراسل",{phone:"07701112233"}),C("qs","قاسم المورد",{kind:"supplier"})];
 {const r=await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops})});if(!r.ok)console.log("push",r.status)}
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined});
@@ -62,4 +62,21 @@ const id=await q.getAttribute(".qk-side li:first-child","data-qkl"),sel=`[data-q
 await p.click(sel);await q.waitForFunction(i=>!document.querySelector(`[data-qkl="${i}"]`),id,{timeout:15000}).catch(()=>{});ok(await q.locator(`[data-qkl="${id}"]`).count()===0,"and it leaves the phone's log too");
 ok(await q.evaluate(()=>{const m=document.querySelector(".modal.qk"),a=document.querySelector(".qk-cust .qk-list"),b=document.querySelector(".qk-side ul");return m.scrollHeight<=m.clientHeight+1&&[a,b].every(x=>getComputedStyle(x).overflowY==="auto"&&x.clientHeight>90)}),"two boxes that scroll inside; the screen itself doesn't");
 ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector(".modal.qk").scrollWidth<=innerWidth),"no sideways scroll");
+// The shop's day runs 2 AM to 2 AM: 00:30 still belongs to the evening before, 02:30 starts the new day.
+const late=new Date();late.setHours(0,30,0,0);if(late>Date.now())late.setDate(late.getDate()-1);
+const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),eve=new Date(late);eve.setDate(eve.getDate()-1);
+await p.keyboard.press("Escape");await p.clock.setFixedTime(late);await p.keyboard.press("F2");await p.waitForSelector("#qkLine");
+ok(await p.inputValue("#qkDate")===isoOf(eve)&&await p.getAttribute('[data-qkd="0"]',"aria-pressed")==="true","at 00:30 «اليوم» is still the evening's day");
+const l0=await p.locator(".qk-side li").count();await enter("قحطان 1300 بعد نص الليل");const row=await p.textContent(".qk-side li:first-child small");
+ok(await p.locator(".qk-side li").count()===l0+1&&/12:30 ص/.test(row)&&row.split("·").length===3,"a debt at 00:30 is in that day's log, with its hour");
+// The rest of the program counts the same day: the usual debt form, and the header on every screen.
+await p.keyboard.press("Escape");await p.locator('[data-go="customers"]:visible').first().click();await p.fill("#q","قحطان");await p.locator(".cust-row [data-open]").first().click();await p.waitForTimeout(500);
+ok((await p.textContent("#today")).includes(String(eve.getDate())),"at 00:30 the header still shows the evening's day");
+await p.locator('#detail [data-act="debt"]:visible').first().click();await p.waitForSelector("#tDate");ok(await p.inputValue("#tDate")===isoOf(eve),"at 00:30 the usual debt form is dated the evening's day");
+await p.keyboard.press("Escape");await p.keyboard.press("F2");await p.waitForSelector("#qkLine");
+const after=new Date(late);after.setHours(2,30);await p.clock.setFixedTime(after);await enter("قحطان 1400");
+await p.waitForFunction(()=>[...document.querySelectorAll(".qk-side li .a")].some(x=>x.textContent==="1,400"),null,{timeout:5000}).catch(()=>{});
+const log=await p.locator(".qk-side li").evaluateAll(L=>L.map(l=>[l.querySelector(".m b").textContent,l.querySelector(".a").textContent,l.querySelector("small").textContent].join(" | "))),qd=await p.inputValue("#qkDate"),has=a=>log.some(x=>x.includes("قحطان")&&x.split(" | ")[1]===a);
+if(qd!==isoOf(late)||!has("1,400")||has("1,300"))console.log("    date",qd,"line",await p.inputValue("#qkLine"),"message",await err(),"log",JSON.stringify(log));
+ok(qd===isoOf(late)&&has("1,400")&&!has("1,300"),"left open past 2 AM: the new day starts by itself, the evening's debt stays in its day");
 await b.close();console.log(bad?"FAIL "+bad:"ALL OK");process.exit(bad?1:0);

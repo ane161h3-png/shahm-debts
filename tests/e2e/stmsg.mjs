@@ -3,7 +3,7 @@ const { chromium } = await import(process.env.PW);
 const A="http://127.0.0.1:9099",F="http://127.0.0.1:8080",W="http://127.0.0.1:5077",U="http://127.0.0.1:5075/",DOCS=`${F}/v1/projects/shahm-demo/databases/(default)/documents`;
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
 const tok=(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"admin@shahm-debts.app",password:"123456",returnSecureToken:true})})).json()).idToken;
-const CID="cm"+Date.now(),dy=new Date().toISOString().slice(0,10);
+const CID="cm"+Date.now(),dy=new Date(Date.now()-72e5).toISOString().slice(0,10);
 const cust={id:CID,name:"كريم حسن",phone:"07701234567",createdAt:Date.now()};
 await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops:[["customers",CID,cust],["txns",CID+"a",{id:CID+"a",customerId:CID,type:"debt",amount:4000,date:dy,createdAt:Date.now()-5000,by:"المدير"}]]})});
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined});

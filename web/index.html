@@ -1855,9 +1855,9 @@ const OLD_TPL={remind:"مرحباً {الاسم}،\nنذكّرك بأن الرص
 const tplText=k=>{const t=S.settings.templates&&S.settings.templates[k];return t&&t!==OLD_TPL[k]?t:DEFAULT_TPL[k]};
 // Month-end reminder: the last MONTH_END_DAYS days of the month ask to send everyone in debt the «monthend» template.
 const MONTH_END_DAYS=5;
-const monthEndISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(new Date(d.getFullYear(),d.getMonth()+1,0).getDate()).padStart(2,"0")};
-const monthEndLeft=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()}; // 0 on the last day
-const monthEndStart=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1-MONTH_END_DAYS).getTime()};
+const monthEndISO=()=>ymEnd(monthISO());
+const monthEndLeft=()=>daysBetween(todayISO(),monthEndISO()); // 0 on the last day
+const monthEndStart=()=>shopDayRange(addDays(monthEndISO(),1-MONTH_END_DAYS)).start;
 const S={customers:new Map(),txns:new Map(),accounts:new Map(),activity:[],settings:{},
   me:null,isOwner:false,superOwner:false,shop:null,shops:new Map(),supUnread:0,view:"home",kind:"customer",period:"all",remTab:"today",remFilter:"all",selected:null,filter:"all",sort:"bal",q:"",actFilter:"all",setPage:null,rep:{tab:"rep",per:"month",from:"",to:"",wf:"all",wlimit:40,pym:"",pmode:"month",pday:""},ht:{q:"",sort:"bal",f:"all"},ready:{c:false,t:false,a:false,s:false}};
 let db=null,auth=null,unsubs=[],dataOn=false,flash=null,REG=null,installEvt=null;
@@ -1969,7 +1969,12 @@ const safeImg=u=>typeof u==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za
 const readErrMsg=e=>e&&e.code==="resource-exhausted"?"خلص حد القراءة اليومي المجاني. البيانات من الجهاز، ويرجع طبيعي الساعة 10 الصبح.":"تعذّر قراءة حسابك. تحقق من الإنترنت.";
 const fmt=n=>Math.round(Number(n)||0).toLocaleString("en-US");
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const msISO=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+// The shop's day runs 2 AM to 2 AM (it stays open past midnight, and those debts belong to the evening). «Today» everywhere in the
+// program is this day: new entries, reports, reminders, locks, backup. msISO is the plain calendar date of a moment.
+const DAY_START_H=2;
+const shopDay=(ms=Date.now())=>msISO(ms-DAY_START_H*36e5);
+const todayISO=()=>shopDay();
 const monthISO=()=>todayISO().slice(0,7);
 const normDigits=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 // Safe arithmetic for the amount calculator: + − × ÷ with normal precedence, no eval().
@@ -1992,8 +1997,8 @@ function openExternal(url){
 const parseAmt=s=>{const n=Number(normDigits(s).replace(/[,،\s]/g,""));return isFinite(n)?n:NaN};
 const dayName=iso=>{try{return new Date(iso+"T12:00:00").toLocaleDateString("ar-IQ",{weekday:"long",day:"numeric",month:"long",numberingSystem:"latn"})}catch(e){return iso}};
 const shortDate=iso=>{try{return new Date(iso+"T12:00:00").toLocaleDateString("ar-IQ",{day:"numeric",month:"short",year:"numeric",numberingSystem:"latn"})}catch(e){return iso}};
-const timeAgo=ms=>{const d=new Date(ms);const t=todayISO();const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const hm=d.toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit",numberingSystem:"latn"});return iso===t?"اليوم "+hm:shortDate(iso)+" "+hm};
+const timeAgo=ms=>{const d=new Date(ms);
+  const hm=d.toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit",numberingSystem:"latn"});return shopDay(ms)===todayISO()?"اليوم "+hm:shortDate(msISO(ms))+" "+hm};
 const shopName=()=>S.settings.shopName||(SHOP?(S.shop&&S.shop.name)||"":"ماركت الشهم");
 // The login screen's name: the last shop opened on this device (a new buyer's phone has none yet).
 // Another shop's mark: the first letter of its name (without «ماركت», «محل»…), in the brand font, in place of the Shahm drawing.
@@ -3515,7 +3520,7 @@ function renderHomeTable(){
       return `<tr><td class="ct-n num">${i+1}</td><td class="ct-nm"><button class="linkish" type="button" data-open="${esc(c.id)}">${esc(c.name)}</button></td>
       <td class="h-sm num ct-ph">${c.phone?esc(c.phone):'<span class="ro-note">—</span>'}</td>
       <td class="h-sm">${x.lv?`<span class="prio p${x.lv}">${PRIO[x.lv]}</span>`:'<span class="prio p0">منتظم</span>'}</td>
-      <td class="h-sm">${p.count?esc(shortDate(msISO(p.last))):"—"}</td>
+      <td class="h-sm">${p.count?esc(shortDate(shopDay(p.last))):"—"}</td>
       <td class="num ${p.bal>0?"amt-d":p.bal<0?"amt-p":""}">${shown("list",fmt(p.bal))}</td>
       <td class="h-sm num">${c.limit>0?fmt(c.limit):'<span class="ro-note">بدون</span>'}</td>
       <td><span class="ct-st ${sc}">${st}</span></td>
@@ -3526,7 +3531,7 @@ function renderHomeTable(){
 }
 function custTableExport(kind){if(!can("totals"))return;
   const rows=custTableRows();if(!rows.length)return;let tot=0;for(const x of rows)if(x.p.bal>0)tot+=x.p.bal;
-  const cat=x=>x.lv?PRIO[x.lv]:"منتظم",last=x=>x.p.count?msISO(x.p.last):"",base="الزبائن-"+todayISO();
+  const cat=x=>x.lv?PRIO[x.lv]:"منتظم",last=x=>x.p.count?shopDay(x.p.last):"",base="الزبائن-"+todayISO();
   if(kind==="csv"){
     const q=v=>{const s=String(v??"");return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
     const lines=[["قائمة الزبائن",shopName()],["عدد الزبائن",rows.length],["إجمالي الديون",tot],[],
@@ -3602,7 +3607,7 @@ function renderList(){
 function periodStart(c){
   const rows=txnsOf(c.id);
   if(S.period==="month")return monthISO()+"-01";
-  if(S.period==="30"){const d=new Date(Date.now()-30*864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  if(S.period==="30")return addDays(todayISO(),-30);
   if(S.period==="sincepay"){const pays=rows.filter(t=>t.type==="pay");return pays.length?pays[pays.length-1].date:""}
   return "";
 }
@@ -3734,7 +3739,7 @@ function lastRemindMap(){const m=new Map();for(const a of S.activity){if(a.kind=
    it writes the same promise and follow-up the account page and the early warning use. */
 function collectList(){
   const today=todayISO(),day0=shopDayRange(shopDay()).start,per=stats(),warn=new Map(warnList().map(x=>[x.c.id,x])),last=lastRemindMap(),paid=new Map(),todo=[],done=[];
-  for(const t of S.txns.values())if(t.type==="pay"&&t.date===today)paid.set(t.customerId,(paid.get(t.customerId)||0)+t.amount);
+  for(const t of S.txns.values())if(t.type==="pay"&&(t.date===today||t.createdAt>=day0))paid.set(t.customerId,(paid.get(t.customerId)||0)+t.amount);
   let got=0;
   for(const c of S.customers.values()){if(isSup(c))continue;
     const bal=per.get(c.id).bal,p=paid.get(c.id)||0,w=warn.get(c.id),pl=bal>0?promiseLeft(c):null,f=c.follow;got+=p;
@@ -3890,14 +3895,12 @@ const AR_DAYS=["الأحد","الإثنين","الثلاثاء","الأربعا�
 const dmy=iso=>{const [y,m,d]=iso.split("-");return `${d}/${m}/${y}`};
 const wday=iso=>AR_DAYS[new Date(iso+"T12:00:00").getDay()];
 const hm12=ms=>{const d=new Date(ms);let hr=d.getHours();const ap=hr<12?"ص":"م";hr=hr%12||12;return String(hr).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+" "+ap};
-const msISO=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-// The shop's working day runs 2 AM to 2 AM (it stays open past midnight): daily backup and its report use this day.
-const DAY_START_H=2;
-const shopDay=(ms=Date.now())=>msISO(ms-DAY_START_H*36e5);
+// Recorded on the day it is dated, by the calendar or by the shop's day (00:30 dated the evening before): show just the hour.
+const onItsDay=t=>!!t.createdAt&&(msISO(t.createdAt)===t.date||shopDay(t.createdAt)===t.date);
 const shopDayRange=day=>{const [y,m,d]=day.split("-").map(Number);const start=new Date(y,m-1,d,DAY_START_H).getTime();return {start,end:new Date(y,m-1,d+1,DAY_START_H).getTime()}};
-const stamp=ms=>(msISO(ms)===todayISO()?"اليوم ":shortDate(msISO(ms))+" ")+hm12(ms);
+const stamp=ms=>(shopDay(ms)===todayISO()?"اليوم ":shortDate(msISO(ms))+" ")+hm12(ms);
 // وقت الحركة: الساعة إذا انسجلت بنفس يومها، وإلا متى انسجلت فعلاً، ووقت آخر تعديل
-const txnTime=t=>(t.createdAt?(msISO(t.createdAt)===t.date?hm12(t.createdAt):"سُجّلت "+stamp(t.createdAt)):"")+(t.updatedAt?(t.createdAt?" · ":"")+"عُدّلت "+stamp(t.updatedAt)+(t.updatedBy&&t.updatedBy!==t.by?" ("+t.updatedBy+")":""):"");
+const txnTime=t=>(t.createdAt?(onItsDay(t)?hm12(t.createdAt):"سُجّلت "+stamp(t.createdAt)):"")+(t.updatedAt?(t.createdAt?" · ":"")+"عُدّلت "+stamp(t.updatedAt)+(t.updatedBy&&t.updatedBy!==t.by?" ("+t.updatedBy+")":""):"");
 const iqd=n=>"IQD "+fmt(n);
 /* ---------- receipt voucher (سند قبض) for one payment: an image to send on WhatsApp, or a half-A4 PDF ---------- */
 // Whole dinars in Arabic words, for the «مبلغاً وقدره» line.
@@ -3963,7 +3966,7 @@ async function custPdf(c,opt){
   const L=ledgerFor(c);const sup=isSup(c);
   const W=1240,H=1754,M=76,F="'IBM Plex Sans Arabic',Tahoma,sans-serif";
   const INK=PDFC.ink,MUTED=PDFC.muted,LINE=PDFC.line,OWED=PDFC.debt,PAID=PDFC.paid,HEAD=PDFC.head;
-  const nowMs=Date.now();const nowTxt=dmy(todayISO())+" "+hm12(nowMs);
+  const nowMs=Date.now();const nowTxt=dmy(msISO(nowMs))+" "+hm12(nowMs);
   const shopPhone=S.settings.phone||"";
   const pl=PERIODS.find(p=>p[0]===S.period)[1];
   if(opt&&opt.blob)await new Promise(r=>setTimeout(r,0));
@@ -4035,7 +4038,7 @@ function monthStats(ym){
   for(const t of S.txns.values()){if(!(t.date||"").startsWith(ym))continue;const c=S.customers.get(t.customerId);if(!c||isSup(c))continue;
     const who=t.by||"غير معروف";r.by.set(who,(r.by.get(who)||0)+1);
     if(t.type==="debt"){r.add+=t.amount;r.nAdd++;r.debtors.set(c.id,(r.debtors.get(c.id)||0)+t.amount)}else{r.pay+=t.amount;r.nPay++;r.payers.set(c.id,(r.payers.get(c.id)||0)+t.amount)}}
-  for(const c of S.customers.values()){if(isSup(c)||!c.createdAt)continue;const d=new Date(c.createdAt);if(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")===ym)r.newCust++}
+  for(const c of S.customers.values()){if(isSup(c)||!c.createdAt)continue;if(shopDay(c.createdAt).startsWith(ym))r.newCust++}
   return r;
 }
 const pctChange=(a,b)=>b?Math.round((a-b)/b*100):null;
@@ -4091,7 +4094,7 @@ function listPdf(kind,opt){
   return buildPdf({shop:shopName(),title:sup?"تقرير الموردين":"تقرير ديون الزبائن",
     info:[["عدد الحسابات",{text:String(arr.length)}],[sup?"مجموع ما علينا":"مجموع الديون",{text:fmt(total)+" "+CUR,color:PDFC.debt}]],
     columns:[{label:"الاسم",w:.36},{label:"الهاتف",w:.22,num:true},{label:"آخر حركة",w:.2},{label:"الرصيد",w:.22,num:true}],
-    rows:arr.map(({c,p},i)=>({cells:[c.name,c.phone||"",p.count?shortDate(new Date(p.last).toISOString().slice(0,10)):"—",fmt(p.bal)],colors:[null,null,null,p.bal>0?PDFC.debt:PDFC.paid],shade:i%2===1})),
+    rows:arr.map(({c,p},i)=>({cells:[c.name,c.phone||"",p.count?shortDate(shopDay(p.last)):"—",fmt(p.bal)],colors:[null,null,null,p.bal>0?PDFC.debt:PDFC.paid],shade:i%2===1})),
     totals:[[sup?"المجموع علينا":"مجموع الديون",fmt(total)+" "+CUR,PDFC.debt]]},
     (sup?"تقرير-الموردين-":"تقرير-الزبائن-")+todayISO()+".pdf",opt);
 }
@@ -4124,7 +4127,7 @@ function dayPdf(day,opt){
       {title:"حركات الزبائن اليوم",columns:opCols,rows:cust.map((t,i)=>opRow(t,i,false)),empty:"ما اكو حركات اليوم"},
       ...(sup.length?[{title:"حركات الموردين اليوم",columns:opCols,rows:sup.map((t,i)=>opRow(t,i,true))}]:[]),
       {title:"أرصدة الزبائن (كل زبون وشكد عليه)",columns:[{label:"الاسم",w:.36},{label:"الهاتف",w:.22,num:true},{label:"آخر حركة",w:.2},{label:"الرصيد",w:.22,num:true}],
-        rows:open.map(({c,p},i)=>({cells:[c.name,c.phone||"",p.count?shortDate(msISO(p.last)):"—",fmt(p.bal)],colors:[null,null,null,p.bal>0?PDFC.debt:PDFC.paid],shade:i%2===1})),empty:"ما اكو ديون"}],
+        rows:open.map(({c,p},i)=>({cells:[c.name,c.phone||"",p.count?shortDate(shopDay(p.last)):"—",fmt(p.bal)],colors:[null,null,null,p.bal>0?PDFC.debt:PDFC.paid],shade:i%2===1})),empty:"ما اكو ديون"}],
     totals:[["مجموع الديون الكلي",fmt(owed)+" "+CUR,PDFC.debt]]},
     "تقرير-يومي-"+day+".pdf",opt);
 }
@@ -4953,9 +4956,10 @@ function scanReview(rows,pics){
    Same guards as txnForm: lock, debt limit, the same entry twice in 5 minutes. */
 // What only this device knows about the entries it saved today (message link, the promise to put back on undo).
 const QK={meta:new Map(),day:"",live:null};
-/* Today's log: every debt and payment recorded today on any device (the cashier too), newest first. */
-function qkToday(){const day=todayISO(),out=[];
-  for(const t of S.txns.values()){if((t.createdAt?msISO(t.createdAt):t.date)!==day)continue;const c=S.customers.get(t.customerId);if(c&&!isSup(c))out.push(t)}
+/* Today's log: every debt and payment recorded today on any device (the cashier too), newest first. «Today» in this whole screen
+   is the shop's day, 2 AM to 2 AM (shopDay): the shop closes after midnight and those debts belong to the evening. */
+function qkToday(){const day=shopDay(),out=[];
+  for(const t of S.txns.values()){if((t.createdAt?shopDay(t.createdAt):t.date)!==day)continue;const c=S.customers.get(t.customerId);if(c&&!isSup(c))out.push(t)}
   return out.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
 // Same limits as the server's rules: who may edit deletes any entry, others only their own of the last 15 minutes. A cashier
 // invoice is undone from the cashier, where its goods go back too.
@@ -4992,9 +4996,9 @@ function qkRecent(){const per=stats();return [...S.customers.values()].filter(c=
 const waOn=()=>{try{return localStorage.getItem(WA_AUTO_KEY)!=="0"}catch(e){return true}};
 function quickEntry(type,o={}){
   if(!canWrite())return;
-  if(QK.day!==todayISO()){QK.day=todayISO();QK.meta.clear()}
+  if(QK.day!==shopDay()){QK.day=shopDay();QK.meta.clear()}
   const touch=matchMedia("(pointer:coarse)").matches;
-  const Q={type:type||"debt",date:o.date||todayISO(),pick:o.pick||null,amt:o.amt||"",note:o.note||"",line:o.line||"",hi:-1,ok:new Set(o.ok||[]),err:"",busy:false,open:"",sure:"",seen:new Map(qkToday().map(t=>[t.id,0]))};
+  const Q={type:type||"debt",day:shopDay(),date:o.date||shopDay(),pick:o.pick||null,amt:o.amt||"",note:o.note||"",line:o.line||"",hi:-1,ok:new Set(o.ok||[]),err:"",busy:false,open:"",sure:"",seen:new Map(qkToday().map(t=>[t.id,0]))};
   openModal(`<div class="qk-top"><h3>تسجيل سريع</h3><button class="btn ghost qk-x" type="button" data-close aria-label="إغلاق">${I.x||"×"}</button></div>
     <div class="qk-grid"><div class="qk-main">
       <div class="seg qk-seg" role="group" aria-label="نوع الحركة"><button type="button" data-qkt="debt">${I.plus}دين</button><button type="button" data-qkt="pay">${I.minus}تسديد</button></div>
@@ -5031,7 +5035,7 @@ function quickEntry(type,o={}){
     const drawSide=()=>{const list=qkToday(),now=Date.now();let d=0,p=0;
       const rows=list.map(t=>{const x=QK.meta.get(t.id)||{},c=S.customers.get(t.customerId),pay=t.type==="pay";pay?p+=t.amount:d+=t.amount;
         if(!Q.seen.has(t.id))Q.seen.set(t.id,now);const fresh=now-Q.seen.get(t.id)<900,who=t.source==="pos"?"الكاشير":t.by&&t.by!==S.me.name?t.by:"";
-        const info=[pay?"تسديد":"دين",t.createdAt?hm12(t.createdAt):"",t.date!==todayISO()?dayName(t.date):"",who,t.note,x.wa].filter(Boolean).map(esc).join(" · ");
+        const info=[pay?"تسديد":"دين",t.createdAt?hm12(t.createdAt):"",t.date!==shopDay()?dayName(t.date):"",who,t.note,x.wa].filter(Boolean).map(esc).join(" · ");
         const ops=(x.link?`<a class="qk-i wa" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="واتساب إلى ${esc(c.name)}" title="إرسال واتساب">${I.wa}</a>`:waNumber(c.phone)?`<button type="button" class="qk-i wa" data-qkw="${esc(t.id)}" aria-label="واتساب إلى ${esc(c.name)}" title="إرسال واتساب">${I.wa}</button>`:"")
           +(pay?`<button type="button" class="qk-i" data-qkr="${esc(t.id)}" aria-label="سند قبض ${esc(c.name)}" title="سند قبض">${I.pdf}</button>`:"")
           +(qkCanUndo(t)?`<button type="button" class="qk-u" data-qku="${esc(t.id)}" aria-label="تراجع عن ${fmt(t.amount)} ${esc(c.name)}">${Q.sure===t.id?"متأكد؟":"تراجع"}</button>`:"");
@@ -5042,18 +5046,20 @@ function quickEntry(type,o={}){
       // someone reading further down stays there; an entry saved here brings the list back to the top
       const ul=side.querySelector("ul");if(ul&&!Q.top)ul.scrollTop=top;Q.top=false};
     // Entries arriving from other devices while the screen is open (called after every refresh of the page).
-    QK.live=()=>{if(!document.body.contains(side)){QK.live=null;return}drawSide();
+    QK.live=()=>{if(!document.body.contains(side)){QK.live=null;return}roll();drawSide();
       if(!Q.pick&&!line.value&&!Q.busy){const l=body.querySelector(".qk-list"),top=l?l.scrollTop:0,f=body.contains(document.activeElement)&&document.activeElement.dataset.qkc;draw();const n=body.querySelector(".qk-list");if(n){n.scrollTop=top;if(f){const b=n.querySelector(`[data-qkc="${CSS.escape(f)}"]`);if(b)b.focus({preventScroll:true})}}}};
     const dateRow=()=>{let r=m.querySelector(".qk-date");if(!r){r=document.createElement("div");r.className="qk-date";m.querySelector(".qk-seg").after(r)}
-      const y=addDays(todayISO(),-1),pre=Q.date===todayISO()?0:Q.date===y?1:2;
+      const y=addDays(shopDay(),-1),pre=Q.date===shopDay()?0:Q.date===y?1:2;
       r.innerHTML=`<div class="chips" role="group" aria-label="تاريخ الحركات"><button type="button" data-qkd="0" aria-pressed="${pre===0}">اليوم</button><button type="button" data-qkd="1" aria-pressed="${pre===1}">أمس</button></div><input type="date" id="qkDate" aria-label="تاريخ ثاني" max="${todayISO()}" value="${esc(Q.date)}">`};
+    // Left open past 2 AM: «اليوم» moves on to the new day.
+    const roll=()=>{const d=shopDay();if(d===Q.day)return;if(Q.date===Q.day)Q.date=d;Q.day=d;dateRow()};
     const say=s=>{Q.err=s;err.textContent=s;if(s)m.classList.remove("idle")};
     const focusAmt=()=>{const a=body.querySelector("#qkAmt");if(a){a.focus();a.setSelectionRange(a.value.length,a.value.length)}};
     const pick=id=>{const z=cur();Q.pick=id;Q.type=z.ty;Q.amt=z.amt?String(z.amt):"";Q.note=z.p.note;Q.err="";line.value="";Q.hi=-1;draw();focusAmt();if(touch)m.scrollTop=0};
     const amount=v=>{Q.amt=v;Q.err="";const a=body.querySelector("#qkAmt");if(a)a.value=/^\d+$/.test(v)?fmt(Number(v)):v;const z=cur();body.querySelector("#qkSum").innerHTML=sumHtml(z);foot(z)};
     const again=()=>({pick:Q.pick,amt:Q.amt,note:Q.note,line:line.value,date:Q.date,ok:[...Q.ok]});
     const commit=async()=>{
-      if(Q.busy)return;const z=cur(),c=z.c;
+      if(Q.busy)return;roll();const z=cur(),c=z.c;
       if(!c){say(z.f.list.length>1?"أكو أكثر من زبون بهالاسم. اختار واحد.":"اختار الزبون أول.");return}
       if(!(z.amt>0)){say("اكتب مبلغاً أكبر من صفر.");focusAmt();return}
       const isDebt=z.ty==="debt",bal=balanceOf(c.id),key=[c.id,z.ty,z.amt].join("|");
@@ -5066,7 +5072,7 @@ function quickEntry(type,o={}){
       const row={id:obj.id,promise:c.promise||null};
       if(isDebt)stPrefetch(c);
       try{await recordTxn(c,obj)}catch(e){console.warn(e);Q.busy=false;say("ما انحفظ. جرّب مرة ثانية.");return}
-      const auto=autoWaOn(c);row.link=c.phone?waLink(c.phone,fillTpl(z.ty,c,{amount:z.amt,date:Q.date,note:obj.note,time:Q.date===todayISO()?hm12(Date.now()):""})):"";
+      const auto=autoWaOn(c);row.link=c.phone?waLink(c.phone,fillTpl(z.ty,c,{amount:z.amt,date:Q.date,note:obj.note,time:Q.date===shopDay()?hm12(Date.now()):""})):"";
       if(auto){const l=row.link;row.link="";row.wa="جاري إرسال واتساب";sendAutoWa(obj).then(r=>{row.wa=r.ok?"وصلته رسالة":"ما انرسلت الرسالة";if(!r.ok)row.link=l;if(document.body.contains(side))drawSide()})}
       QK.meta.set(obj.id,row);Q.open=obj.id;Q.top=true;
       // Same switch as the debt form: WhatsApp opens on the customer with the message ready.
@@ -5084,14 +5090,14 @@ function quickEntry(type,o={}){
       else if(b=g("[data-qkall]")){amount(b.dataset.qkall)}
       else if(b=g("[data-qkadd]"))amount(String((cur().amt||0)+Number(b.dataset.qkadd)));
       else if(b=g("[data-qkk]")){const k=b.dataset.qkk,v=String(Q.amt||"").replace(/\D/g,"");amount(k==="⌫"?v.slice(0,-1):(v+k).replace(/^0+/,"").slice(0,10))}
-      else if(b=g("[data-qkd]")){Q.date=addDays(todayISO(),-Number(b.dataset.qkd));dateRow()}
+      else if(b=g("[data-qkd]")){Q.date=addDays(shopDay(),-Number(b.dataset.qkd));dateRow()}
       else if(b=g("[data-qkr]")){const x=S.txns.get(b.dataset.qkr),c=x&&S.customers.get(x.customerId);if(c)showReceipt(x,c)}
       else if(b=g("[data-qku]")){const x=S.txns.get(b.dataset.qku),row=QK.meta.get(b.dataset.qku);if(!x||!qkCanUndo(x))return;
         if(!row&&Q.sure!==x.id){Q.sure=x.id;drawSide();return} // not saved in this sitting: one more tap to be sure
         Q.sure="";const c=S.customers.get(x.customerId);
         del("txns",x.id);if(x.type==="pay"&&row&&row.promise&&c)put("customers",{...c,promise:row.promise});if(lastAdd&&lastAdd.id===x.id)lastAdd=null;
         log("delete",x.type,{customerName:c?c.name:"",amount:x.amount,detail:"تراجع من التسجيل السريع"});dropPhotos(x.photos);QK.meta.delete(x.id);drawSide();draw()}
-      else if(b=g("[data-qkw]")){const x=S.txns.get(b.dataset.qkw),c=x&&S.customers.get(x.customerId);if(c)openExternal(waLink(c.phone,fillTpl(x.type,c,{amount:x.amount,date:x.date,note:x.note,time:x.createdAt&&msISO(x.createdAt)===x.date?hm12(x.createdAt):""})))}
+      else if(b=g("[data-qkw]")){const x=S.txns.get(b.dataset.qkw),c=x&&S.customers.get(x.customerId);if(c)openExternal(waLink(c.phone,fillTpl(x.type,c,{amount:x.amount,date:x.date,note:x.note,time:onItsDay(x)?hm12(x.createdAt):""})))}
       else if(g("#qkNew")){const p=qkParse(line.value),keep={...again(),line:"",amt:p.amount?String(p.amount):"",note:p.note},ty=p.type||Q.type;
         S.kind="customer";customerForm(null,id=>quickEntry(ty,{...keep,pick:id}));setTimeout(()=>{const i=$("#cName");if(i&&!i.value)i.value=p.name},0)}
       else if(g("#qkSave"))commit();
@@ -5134,7 +5140,7 @@ function quickEntry(type,o={}){
 }
 function statementText(c){
   const L=ledgerFor(c);
-  const lines=L.list.map(({t,run})=>`${t.date}${t.createdAt&&msISO(t.createdAt)===t.date?" "+hm12(t.createdAt):""}  ${t.type==="debt"?"دين":"دفعة"} ${fmt(t.amount)}${t.note?" ("+t.note+")":""}  ← الرصيد ${fmt(run)}`);
+  const lines=L.list.map(({t,run})=>`${t.date}${onItsDay(t)?" "+hm12(t.createdAt):""}  ${t.type==="debt"?"دين":"دفعة"} ${fmt(t.amount)}${t.note?" ("+t.note+")":""}  ← الرصيد ${fmt(run)}`);
   return `${shopName()} - كشف حساب\n${isSup(c)?"المورد":"الزبون"}: ${c.name}\n${L.from?"رصيد بداية المدة ("+L.from+"): "+fmt(L.open)+"\n":""}\n${lines.join("\n")||"لا توجد حركات"}\n\nالمبلغ المتبقي: ${fmt(L.close)} ${CUR}\nبتاريخ ${todayISO()}`;
 }
 function showStatement(){
@@ -5808,7 +5814,7 @@ function periodSums(from,to){
   for(const t of S.txns.values()){if(!t.date||t.date<from||t.date>to)continue;const c=S.customers.get(t.customerId);if(!c)continue;
     if(isSup(c)){if(t.type==="debt"){r.supInv+=t.amount;r.nSupInv++}else{r.supPay+=t.amount;r.nSupPay++}}
     else if(t.type==="debt"){r.debt+=t.amount;r.nDebt++}else{r.pay+=t.amount;r.nPay++}}
-  for(const c of S.customers.values())if(!isSup(c)&&c.createdAt){const d=isoOf(new Date(c.createdAt));if(d>=from&&d<=to)r.newCust++}
+  for(const c of S.customers.values())if(!isSup(c)&&c.createdAt){const d=shopDay(c.createdAt);if(d>=from&&d<=to)r.newCust++}
   return r;
 }
 const AGE_BUCKETS=[[0,7,"أقل من أسبوع"],[8,30,"8 - 30 يوم"],[31,60,"31 - 60 يوم"],[61,90,"61 - 90 يوم"],[91,Infinity,"أكثر من 90 يوم"]];
