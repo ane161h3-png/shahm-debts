@@ -75,5 +75,8 @@ ok((await p.textContent("#today")).includes(String(eve.getDate())),"at 00:30 the
 await p.locator('#detail [data-act="debt"]:visible').first().click();await p.waitForSelector("#tDate");ok(await p.inputValue("#tDate")===isoOf(eve),"at 00:30 the usual debt form is dated the evening's day");
 await p.keyboard.press("Escape");await p.keyboard.press("F2");await p.waitForSelector("#qkLine");
 const after=new Date(late);after.setHours(2,30);await p.clock.setFixedTime(after);await enter("قحطان 1400");
-ok(await p.inputValue("#qkDate")===isoOf(late)&&(await p.locator(".qk-side li").allTextContents()).some(x=>x.includes("1,400"))&&!(await p.locator(".qk-side li").allTextContents()).some(x=>x.includes("1,300")),"left open past 2 AM: the new day starts by itself, the evening's debt stays in its day");
+await p.waitForFunction(()=>[...document.querySelectorAll(".qk-side li .a")].some(x=>x.textContent==="1,400"),null,{timeout:5000}).catch(()=>{});
+const log=await p.locator(".qk-side li").evaluateAll(L=>L.map(l=>[l.querySelector(".m b").textContent,l.querySelector(".a").textContent,l.querySelector("small").textContent].join(" | "))),qd=await p.inputValue("#qkDate"),has=a=>log.some(x=>x.includes("قحطان")&&x.split(" | ")[1]===a);
+if(qd!==isoOf(late)||!has("1,400")||has("1,300"))console.log("    date",qd,"line",await p.inputValue("#qkLine"),"message",await err(),"log",JSON.stringify(log));
+ok(qd===isoOf(late)&&has("1,400")&&!has("1,300"),"left open past 2 AM: the new day starts by itself, the evening's debt stays in its day");
 await b.close();console.log(bad?"FAIL "+bad:"ALL OK");process.exit(bad?1:0);
