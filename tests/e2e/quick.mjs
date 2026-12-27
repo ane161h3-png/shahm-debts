@@ -62,4 +62,13 @@ const id=await q.getAttribute(".qk-side li:first-child","data-qkl"),sel=`[data-q
 await p.click(sel);await q.waitForFunction(i=>!document.querySelector(`[data-qkl="${i}"]`),id,{timeout:15000}).catch(()=>{});ok(await q.locator(`[data-qkl="${id}"]`).count()===0,"and it leaves the phone's log too");
 ok(await q.evaluate(()=>{const m=document.querySelector(".modal.qk"),a=document.querySelector(".qk-cust .qk-list"),b=document.querySelector(".qk-side ul");return m.scrollHeight<=m.clientHeight+1&&[a,b].every(x=>getComputedStyle(x).overflowY==="auto"&&x.clientHeight>90)}),"two boxes that scroll inside; the screen itself doesn't");
 ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector(".modal.qk").scrollWidth<=innerWidth),"no sideways scroll");
+// The shop's day runs 2 AM to 2 AM: 00:30 still belongs to the evening before, 02:30 starts the new day.
+const late=new Date();late.setHours(0,30,0,0);if(late>Date.now())late.setDate(late.getDate()-1);
+const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),eve=new Date(late);eve.setDate(eve.getDate()-1);
+await p.keyboard.press("Escape");await p.clock.setFixedTime(late);await p.keyboard.press("F2");await p.waitForSelector("#qkLine");
+ok(await p.inputValue("#qkDate")===isoOf(eve)&&await p.getAttribute('[data-qkd="0"]',"aria-pressed")==="true","at 00:30 «اليوم» is still the evening's day");
+const l0=await p.locator(".qk-side li").count();await enter("قحطان 1300 بعد نص الليل");const row=await p.textContent(".qk-side li:first-child small");
+ok(await p.locator(".qk-side li").count()===l0+1&&/12:30 ص/.test(row)&&row.split("·").length===3,"a debt at 00:30 is in that day's log, with its hour");
+const after=new Date(late);after.setHours(2,30);await p.clock.setFixedTime(after);await enter("قحطان 1400");
+ok(await p.inputValue("#qkDate")===isoOf(late)&&(await p.locator(".qk-side li").allTextContents()).some(x=>x.includes("1,400"))&&!(await p.locator(".qk-side li").allTextContents()).some(x=>x.includes("1,300")),"left open past 2 AM: the new day starts by itself, the evening's debt stays in its day");
 await b.close();console.log(bad?"FAIL "+bad:"ALL OK");process.exit(bad?1:0);
