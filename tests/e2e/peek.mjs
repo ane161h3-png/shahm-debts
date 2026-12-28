@@ -7,7 +7,8 @@ const tok=(await (await fetch(`${A}/identitytoolkit.googleapis.com/v1/accounts:s
 const now=Date.now(),day=new Date(Date.now()-72e5).toISOString().slice(0,10);
 const ops=[["customers","pk1",{id:"pk1",name:"بكر الشباك",phone:"07701234567",createdAt:now-1e6}],["txns","pk1a",{id:"pk1a",customerId:"pk1",type:"debt",amount:13000,note:"رز وزيت",date:day,createdAt:now-6e4,by:"المدير"}],
   ["txns","pk1b",{id:"pk1b",customerId:"pk1",type:"debt",amount:4000,note:"خبز قديم",date:"2026-01-05",createdAt:now-9e9,by:"المدير"}]];
-{const r=await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops})});if(!r.ok)console.log("push",r.status)}
+const push=async ops=>{const r=await fetch(`${W}/db/push?tenant=main`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({ops})});if(!r.ok)console.log("push",r.status)};
+await push(ops);
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined});
 const open=async o=>{const p=await (await b.newContext({locale:"ar-IQ",serviceWorkers:"block",...o})).newPage();p.on("pageerror",x=>{bad++;console.log("PAGEERR",x.message)});
   await p.addInitScript(()=>{try{localStorage.setItem("shahm-reveal-for","300")}catch(e){}});
@@ -34,4 +35,6 @@ for(const [tag,o] of [["laptop",{viewport:{width:1280,height:860}}],["phone",{vi
     await p.keyboard.press("Escape");await p.waitForTimeout(200);ok(await p.locator("#modalRoot *").count()===0,tag+": a second Esc closes the quick entry")}
   await p.context().close();
 }
+// The old unpaid debt would show as late / locked in the next tests: take this customer away again.
+await push(ops.map(([k,id])=>[k,id,null]).reverse());
 await b.close();console.log(bad?"FAIL "+bad:"ALL OK");process.exit(bad?1:0);
