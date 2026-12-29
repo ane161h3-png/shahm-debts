@@ -1552,6 +1552,9 @@ td.x{width:auto}
 .qk input:focus{outline:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent)}
 /* customer page window over the quick entry (peekOpen): the account page as it is, in a large sheet with × on top */
 .pk-scrim{z-index:25}
+/* a window is open: the page behind stays still (phones scrolled it when a finger moved over the window) */
+html:has(#modalRoot>.scrim),html:has(#peekRoot>.scrim),html:has(#modal2Root>.scrim){overflow:hidden;overscroll-behavior:none}
+.scrim{overscroll-behavior:contain}.modal,.pk{overscroll-behavior:contain}
 .pk{background:var(--bg);border-radius:var(--r-modal);width:100%;max-width:860px;height:min(860px,calc(100dvh - 40px));overflow:auto;overscroll-behavior:contain;box-shadow:var(--e3);display:flex;flex-direction:column}
 .pk-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 10px 18px;background:var(--paper);border-bottom:1px solid var(--line)}
 .pk-bar b{font-size:16px}.pk-in{padding:4px 6px 12px}
@@ -1798,6 +1801,7 @@ body:has(.modal.qk) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0
 <nav class="bottom-nav" id="bottomNav" aria-label="الأقسام" hidden></nav>
 <div id="modalRoot"></div>
 <div id="peekRoot"></div>
+<div id="modal2Root"></div>
 
 <script>
 /* Errors on this device go to the server's logs (worker /log), so a problem shows before anyone calls: at most 5 per opening,
@@ -3644,7 +3648,7 @@ function balSpark(c){
 function renderDetail(pk){
   const el=pk?pk.el:$("#detail");if(!el)return;const c=S.customers.get(pk?pk.id:S.selected);
   if(!c){if(pk){peekClose();return}el.innerHTML=`<div class="placeholder">${I.book}<b>اختر حساباً من القائمة</b>لعرض كشفه${canWrite()?" وتسجيل دين أو دفعة":""}.</div>`;return}
-  const per=stats().get(c.id);const w=!pk&&canWrite();const sup=isSup(c);const L=ledgerFor(c);
+  const per=stats().get(c.id);const w=canWrite();const sup=isSup(c);const L=ledgerFor(c);
   const balCls=per.bal>0?"owes":per.bal<0?"credit":"";
   const balLbl=sup?(per.bal>0?"الباقي له علينا":per.bal<0?"لنا رصيد عنده":"الحساب مسدد"):(per.bal>0?"الباقي عليه":per.bal<0?"له رصيد عندك":"الحساب مسدد");
   const remind=!sup&&c.phone?waLink(c.phone,fillTpl("remind",c)):"";
@@ -3667,8 +3671,8 @@ function renderDetail(pk){
     <div class="balance-card ${balCls}">
       <div><div class="lbl">${balLbl}${hiddenNums().includes("acct")?eyeBtn():""}</div><div class="amt">${shown("acct",`<span class="num">${cu("bal:"+c.id,Math.abs(per.bal),per.bal>=0?"debt":"paid",1)}</span><small>${CUR}</small>`)}</div>
         <div class="limit-row">${sup?"":(()=>{const n=lockDaysOf(c),own=ownLock(c);if(!n&&!own&&!isAdmin())return "";
-          const L=lockState(c)||{};if(L.manual||L.limit||L.month)return `<span class="chip debt"><i class="lk">${I.lock}</i> ${L.manual?"مقفول هسه":L.month?"مقفول: حساب الشهر":"مقفول: تجاوز الحد"}</span>${!pk&&isAdmin()?`<button class="linkish" type="button" data-act="lockset">تغيير القفل</button>`:""}`;
-          return `<span class="chip ${n?"warn":"zero"}"><i class="lk">${I.lock}</i> ${n?"قفل بعد "+lockName(n):"بدون قفل"}${own?"":" (عام)"}</span>${!pk&&isAdmin()?`<button class="linkish" type="button" data-act="lockset">${n||own?"تغيير القفل":"+ قفل الحساب"}</button>`:""}`})()}${sup?"":c.limit>0?`حد الدين: <b class="num">${fmt(c.limit)}</b>${over?' <span class="chip warn">تجاوز الحد</span>':""}`:""}${w&&!sup&&can("edit")?`<button class="linkish" type="button" data-act="setlimit">${c.limit>0?"تغيير الحد":"+ تحديد حد الدين"}</button>`:""}</div></div>
+          const L=lockState(c)||{};if(L.manual||L.limit||L.month)return `<span class="chip debt"><i class="lk">${I.lock}</i> ${L.manual?"مقفول هسه":L.month?"مقفول: حساب الشهر":"مقفول: تجاوز الحد"}</span>${isAdmin()?`<button class="linkish" type="button" data-act="lockset">تغيير القفل</button>`:""}`;
+          return `<span class="chip ${n?"warn":"zero"}"><i class="lk">${I.lock}</i> ${n?"قفل بعد "+lockName(n):"بدون قفل"}${own?"":" (عام)"}</span>${isAdmin()?`<button class="linkish" type="button" data-act="lockset">${n||own?"تغيير القفل":"+ قفل الحساب"}</button>`:""}`})()}${sup?"":c.limit>0?`حد الدين: <b class="num">${fmt(c.limit)}</b>${over?' <span class="chip warn">تجاوز الحد</span>':""}`:""}${w&&!sup&&can("edit")?`<button class="linkish" type="button" data-act="setlimit">${c.limit>0?"تغيير الحد":"+ تحديد حد الدين"}</button>`:""}</div></div>
       ${w?`<div class="actions"><button class="btn debt" type="button" data-act="debt" title="اختصار: +">${I.plus}${sup?"فاتورة شراء":"دين"}</button><button class="btn paid" type="button" data-act="pay" title="اختصار: −">${I.minus}${sup?"دفعة للمورد":"دفعة"}</button>${per.bal!==0?`<button class="btn zero" type="button" data-act="zero">${I.zero}تصفير</button>`:""}</div>`:""}
     </div>
     ${balSpark(c)}
@@ -3684,13 +3688,13 @@ function renderDetail(pk){
     ${sup||!WA_AUTO?"":`<div class="wa-mode"><span>${I.wa}رسالة واتساب بعد كل دين أو دفعة</span>${!c.phone?`<span class="muted">${w?`<button class="linkish" type="button" data-act="addphone">أضف رقمه أولاً</button>`:"بدون رقم"}</span>`:w?`<div class="chips" role="group" aria-label="طريقة إرسال الرسالة"><button type="button" data-act="wamode" data-v="1" aria-pressed="${!!c.autoWa}">تلقائي</button><button type="button" data-act="wamode" data-v="0" aria-pressed="${!c.autoWa}">يدوي</button></div>`:`<b>${c.autoWa?"تلقائي":"يدوي"}</b>`}</div>`}
     ${per.bal>0&&!sup?(remind?`<div class="rem-pair"><a class="btn wa block" href="${esc(remind)}" target="_blank" rel="noopener" data-remind="${esc(c.id)}">${I.wa}إرسال تذكير بالدين</a><a class="btn wa soft-wa block" href="${esc(waLink(c.phone,fillTpl("monthend",c)))}" target="_blank" rel="noopener" data-remind="${esc(c.id)}">${I.cal}تبليغ نهاية الشهر</a></div>${(lastRemindMap().get(c.id)||0)>=monthEndStart()?`<p class="ro-note" style="margin:0">✓ وصله تذكير ${esc(timeAgo(lastRemindMap().get(c.id)))}</p>`:""}`:(w?`<button class="btn wa block" type="button" data-act="addphone">${I.bell}إرسال تذكير (أضف رقم واتساب أولاً)</button>`:"")):""}
     ${sup?(()=>{const oi=openInvoices(c),t0=todayISO();return oi.length?`<div class="inv-box"><h3>فواتير غير مسددة (${oi.length})</h3><ul>${oi.slice().reverse().map(({t,rem})=>{const left=t.due?daysBetween(t0,t.due):null;
-      return `<li><span>${t.inv?`فاتورة <b class="num">#${esc(t.inv)}</b>`:"فاتورة"} · ${esc(shortDate(t.date))}${t.note?" · "+esc(t.note):""}${!pk&&t.photos&&t.photos.length?` <button class="pic-btn" type="button" data-act="viewpics" data-id="${esc(t.id)}" aria-label="عرض صورة القائمة">${I.camera}${t.photos.length>1?t.photos.length:""}</button>`:""}</span><span class="inv-r">${left!==null?`<span class="chip ${left<0?"debt":left<=2?"warn":"zero"}">${left<=2?dueText(left):"تستحق "+esc(shortDate(t.due))}</span>`:""}<b class="num">${fmt(rem)}</b>${rem<t.amount?`<small> من ${fmt(t.amount)}</small>`:""}</span></li>`}).join("")}</ul></div>`:""})():""}
+      return `<li><span>${t.inv?`فاتورة <b class="num">#${esc(t.inv)}</b>`:"فاتورة"} · ${esc(shortDate(t.date))}${t.note?" · "+esc(t.note):""}${t.photos&&t.photos.length?` <button class="pic-btn" type="button" data-act="viewpics" data-id="${esc(t.id)}" aria-label="عرض صورة القائمة">${I.camera}${t.photos.length>1?t.photos.length:""}</button>`:""}</span><span class="inv-r">${left!==null?`<span class="chip ${left<0?"debt":left<=2?"warn":"zero"}">${left<=2?dueText(left):"تستحق "+esc(shortDate(t.due))}</span>`:""}<b class="num">${fmt(rem)}</b>${rem<t.amount?`<small> من ${fmt(t.amount)}</small>`:""}</span></li>`}).join("")}</ul></div>`:""})():""}
     ${sup?listsBox(c,w):""}
     <div class="ledger">
       <div class="period"><h3>الحركات</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="${pk?"pkPeriod":"period"}" aria-label="المدة">${PERIODS.map(([k,l])=>`<option value="${k}" ${S.period===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn sm primary" type="button" data-act="custpdf">${I.pdf}تقرير PDF</button></div></div>
       ${L.list.length||L.from?`<div class="ledger-scroll"><table><thead><tr><th>التاريخ والبيان</th><th>${sup?"فاتورة":"دين"}</th><th>دفعة</th><th>الرصيد</th>${w?"<th></th>":""}</tr></thead><tbody>
       ${L.from?`<tr class="edge"><td colspan="3">رصيد نهاية المدة · ${esc(shortDate(todayISO()))}</td><td class="run">${shown("acct",`<span class="num">${fmt(L.close)}</span>`)}</td>${w?"<td></td>":""}</tr>`:""}
-      ${L.list.slice().reverse().map(({t,run})=>`<tr><td class="desc">${t.inv?`<b class="num">#${esc(t.inv)}</b> `:""}${esc(t.note||(t.type==="debt"?(sup?"بضاعة بالآجل":"مشتريات"):"دفعة"))}${!pk&&t.photos&&t.photos.length?` <button class="pic-btn" type="button" data-act="viewpics" data-id="${esc(t.id)}" aria-label="عرض صورة القائمة">${I.camera}${t.photos.length>1?t.photos.length:""}</button>`:""}<span class="d">${esc(shortDate(t.date))}${txnTime(t)?" · "+esc(txnTime(t)):""}${t.by?" · "+esc(t.by):""}${t.waSent?` · <span class="wa-sent">✓ واتساب</span>`:""}</span></td>
+      ${L.list.slice().reverse().map(({t,run})=>`<tr><td class="desc">${t.inv?`<b class="num">#${esc(t.inv)}</b> `:""}${esc(t.note||(t.type==="debt"?(sup?"بضاعة بالآجل":"مشتريات"):"دفعة"))}${t.photos&&t.photos.length?` <button class="pic-btn" type="button" data-act="viewpics" data-id="${esc(t.id)}" aria-label="عرض صورة القائمة">${I.camera}${t.photos.length>1?t.photos.length:""}</button>`:""}<span class="d">${esc(shortDate(t.date))}${txnTime(t)?" · "+esc(txnTime(t)):""}${t.by?" · "+esc(t.by):""}${t.waSent?` · <span class="wa-sent">✓ واتساب</span>`:""}</span></td>
         <td class="amt-d">${t.type==="debt"?'<span class="num">'+fmt(t.amount)+"</span>":""}</td>
         <td class="amt-p">${t.type==="pay"?'<span class="num">'+fmt(t.amount)+"</span>":""}</td>
         <td class="run">${shown("acct",`<span class="num">${fmt(run)}</span>`)}</td>
@@ -3709,16 +3713,13 @@ function peekOpen(id,from){
   peekOpen.id=id;peekOpen.from=from||null;
   root.innerHTML=`<div class="scrim pk-scrim"><div class="pk" role="dialog" aria-modal="true" aria-label="صفحة الزبون"><div class="pk-bar"><b>صفحة الزبون</b><button class="btn ghost qk-x" type="button" data-pkx aria-label="إغلاق صفحة الزبون">${I.x||"×"}</button></div><div class="pk-in"></div></div></div>`;
   const sc=root.firstChild;
-  sc.addEventListener("click",e=>{const t=e.target;if(t===sc||t.closest("[data-pkx]")){peekClose();return}
-    const b=t.closest("[data-act]");if(!b||b.dataset.act==="reveal")return; // reveal: same switch as the page
-    e.stopPropagation();const c=S.customers.get(peekOpen.id);if(!c)return;
-    if(b.dataset.act==="statement")copyText(statementText(c),document.createElement("textarea"));
-    else if(b.dataset.act==="custpdf")custPdf(c)});
+  // Every button of the page works here as on the page itself (the document's click handler, pointed at this customer).
+  sc.addEventListener("click",e=>{const t=e.target;if(t===sc||t.closest("[data-pkx]")){peekClose();return}});
   peekDraw(true);root.querySelector("[data-pkx]").focus({preventScroll:true});
 }
 function peekDraw(fresh){const el=document.querySelector("#peekRoot .pk-in");if(!el||!peekOpen.id)return;const sc=el.parentElement.scrollTop;
   renderDetail({el,id:peekOpen.id,fresh:!!fresh});if(!fresh)el.parentElement.scrollTop=sc}
-function peekClose(){const root=$("#peekRoot");if(root)root.innerHTML="";const f=peekOpen.from;peekOpen.id=null;peekOpen.from=null;
+function peekClose(){const root=$("#peekRoot");if(root)root.innerHTML="";const m2=$("#modal2Root");if(m2)m2.innerHTML="";const f=peekOpen.from;peekOpen.id=null;peekOpen.from=null;
   if(f&&document.body.contains(f))f.focus({preventScroll:true})}
 function openCustomer(id){if(S.view==="customers"&&!S.selected&&window.innerWidth<=820)S.listY=scrollY;else if(S.view!=="customers")S.listY=null;S.hq="";S.view="customers";S.selected=id;const oc=S.customers.get(id);if(oc)S.kind=kindOf(oc);render();stPrefetch(oc);if(window.innerWidth<=820)window.scrollTo(0,0)}
 
@@ -4484,15 +4485,24 @@ function setPage(k){
 }
 
 /* ---------- modals ---------- */
+/* While the customer window is open over the quick entry, its forms (debt, payment, edit, delete…) open one layer
+   higher in #modal2Root, so the quick entry underneath is kept. closeModal closes the top layer only. */
 function openModal(html,onMount){
-  const root=$("#modalRoot");root.innerHTML=`<div class="scrim" id="scrim"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
-  const scrim=$("#scrim");scrim.addEventListener("click",e=>{if(e.target===scrim)closeModal()});
+  const root=peekOpen.id?$("#modal2Root"):$("#modalRoot");root.innerHTML=`<div class="scrim"${peekOpen.id?' style="z-index:30"':' id="scrim"'}><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  const scrim=root.firstChild;scrim.addEventListener("click",e=>{if(e.target===scrim)closeModal()});
   root.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModal));
   wirePw(root);onMount&&onMount(root.querySelector(".modal"));
   const f=root.querySelector("[data-first]")||root.querySelector("input:not([type=hidden]),textarea");if(f)f.focus();
 }
-function closeModal(){$("#modalRoot").innerHTML=""}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(peekOpen.id){peekClose();return}if(S.bellOpen){S.bellOpen=false;renderBell()}closeModal()}});
+function closeModal(){const m2=$("#modal2Root");if(m2&&m2.innerHTML){m2.innerHTML="";const f=$("#peekRoot [data-pkx]");if(f)f.focus({preventScroll:true});return}$("#modalRoot").innerHTML=""}
+/* Phones: a finger moving over a part of an open window that has nothing to scroll used to scroll the page behind it
+   (older iPhones ignore the CSS lock). Such a move is stopped; the window's own lists and boxes scroll as normal. */
+const MODAL_SEL="#modalRoot>.scrim,#peekRoot>.scrim,#modal2Root>.scrim";
+document.addEventListener("touchmove",e=>{if(e.touches.length>1||!e.cancelable||!document.querySelector(MODAL_SEL))return;
+  for(let el=e.target;el&&el.nodeType===1&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);
+    if(el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(cs.overflowY)||el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(cs.overflowX))return}
+  e.preventDefault()},{passive:false});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#modal2Root").innerHTML){closeModal();return}if(peekOpen.id){peekClose();return}if(S.bellOpen){S.bellOpen=false;renderBell()}closeModal()}});
 /* Zeroing writes a payment (or debt) for the balance this device shows. If another device's entries haven't arrived yet,
    that balance is old and the account is left wrong while the receipt says 0. So first ask the server for this account's
    entries (a few reads), add any that are missing here, and say so; offline or if the server doesn't answer, warn. */
@@ -4610,11 +4620,11 @@ async function recordTxn(c,obj){
   saveFx(isDebt);await put("txns",obj);log("add",obj.type,{customerName:c.name,amount:obj.amount,...(isSup(c)?{sup:true}:{})});lastAdd={id:obj.id,at:Date.now()};
   const cur=S.customers.get(c.id)||c;if(!isDebt&&cur.promise){const left=cur.promise.amount?cur.promise.amount-obj.amount:0;put("customers",{...cur,promise:left>0?{...cur.promise,amount:left}:null})}
 }
-function txnForm(type,existing,pre){
-  const c=S.customers.get(existing?existing.customerId:S.selected);if(!c)return;
+function txnForm(type,existing,pre,cid){
+  const c=S.customers.get(existing?existing.customerId:cid||S.selected);if(!c)return;
   const isDebt=(existing?existing.type:type)==="debt";const bal=balanceOf(c.id);
   if(isDebt&&!existing)stPrefetch(c);
-  if(isDebt&&!existing){const L=lockState(c);if(L&&L.locked){lockGate(c,L,()=>txnForm(type,null,pre));return}}
+  if(isDebt&&!existing){const L=lockState(c);if(L&&L.locked){lockGate(c,L,()=>txnForm(type,null,pre,c.id));return}}
   const sup=isSup(c);
   const quick=sup?[10000,25000,50000,100000,250000]:isDebt?[250,500,1000,2000,5000,10000,25000]:[1000,5000,10000,25000];
   const title=sup?(existing?(isDebt?"تعديل فاتورة ":"تعديل دفعة "):(isDebt?"فاتورة شراء من ":"دفعة إلى ")):(existing?(isDebt?"تعديل دين ":"تعديل تسديد "):(isDebt?"تسجيل دين على ":"تسديد من "));
@@ -6198,6 +6208,11 @@ document.addEventListener("click",e=>{
   const cg=t.closest("[data-cloudget]");if(cg){if(isAdmin())cloudGet(cg.dataset.cloudget);return}
   const fw=t.closest("[data-follow]");if(fw){const fc=S.customers.get(fw.dataset.follow);if(fc&&canWrite())followForm(fc);return}
   const b=t.closest("[data-act]");if(!b)return;
+  // A button in the customer window over the quick entry acts on that customer; the page underneath keeps its own.
+  const inPk=!!(peekOpen.id&&b.closest("#peekRoot")),keep=S.selected;if(inPk)S.selected=peekOpen.id;
+  try{actOn(b)}finally{if(inPk&&S.selected===peekOpen.id)S.selected=keep}
+});
+function actOn(b){
   const c=S.customers.get(S.selected);
   switch(b.dataset.act){
     case "back":S.selected=null;render();if(window.innerWidth<=820&&S.listY!=null)window.scrollTo(0,S.listY);break;
@@ -6293,7 +6308,7 @@ document.addEventListener("click",e=>{
       let undone=false;const tm=setTimeout(()=>{if(!undone){for(const x of gone)dropPhotos(x.photos);dropPhotos((cc.lists||[]).map(x=>x.id))}},9000);
       toast("حُذف الحساب",{label:"تراجع",ms:8000,onClick:()=>{undone=true;clearTimeout(tm);put("customers",cc);for(const x of gone)put("txns",x);log("add","customer",{customerName:cc.name,detail:"تراجع عن الحذف"});openCustomer(cc.id);toast("رجع الحساب وكل حركاته")}})});break;
   }
-});
+}
 document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.biz){S.bizDraft={...(S.bizDraft||{}),[e.target.dataset.biz]:e.target.value};bizRedraw()}if(e.target.id==="q"){S.q=e.target.value;renderList()}if(e.target.id==="hq"){S.hq=e.target.value;homeSearch(S.hq)}if(e.target.id==="htq"){S.ht.q=e.target.value;renderHomeTable()}});
 /* Laptop shortcuts: Ctrl+Z undoes the last delete (while its «تراجع» is showing) or the last debt/payment saved here;
    F2 opens the quick entry screen (number pad − / + too, on a payment / a debt); + / − open a debt / payment on the open account; / jumps to the search box; Ctrl+Enter (or \ beside Enter when not typing)
@@ -6319,6 +6334,8 @@ document.addEventListener("keydown",e=>{
   // Number pad − / + with no account open: quick entry, ready for a payment / a debt.
   if((e.code==="NumpadSubtract"||e.code==="NumpadAdd")&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$("#modalRoot").innerHTML&&canWrite()&&(!typing||t.id==="hq"&&!t.value)&&!document.querySelector('.actions [data-act="debt"]')){e.preventDefault();quickEntry(e.code==="NumpadAdd"?"debt":"pay");return}
   if(e.key==="F2"&&!e.ctrlKey&&!e.altKey&&!$("#modalRoot").innerHTML&&canWrite()){e.preventDefault();quickEntry("debt");return}
+  if(peekOpen.id&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$("#modal2Root").innerHTML&&canWrite()){const k=e.key==="+"||e.code==="NumpadAdd"?"debt":e.key==="-"||e.code==="NumpadSubtract"?"pay":"";
+    const pb=k&&document.querySelector(`#peekRoot [data-act="${k}"]`);if(pb){e.preventDefault();pb.click();return}} // + / − on the customer window
   if(typing||e.ctrlKey||e.metaKey||e.altKey||$("#modalRoot").innerHTML)return;
   const act=e.key==="+"||e.code==="NumpadAdd"?"debt":e.key==="-"||e.code==="NumpadSubtract"?"pay":"";
   if(act){const b=document.querySelector(`.actions [data-act="${act}"]`);if(b){e.preventDefault();b.click()}return}
@@ -6589,6 +6606,7 @@ if(NATIVE){
   document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();plugin("AppLauncher").openUrl({url:a.href}).catch(()=>{location.href=a.href})},true);
   plugin("App").addListener("backButton",()=>{
     if(window.ShahmSupport&&ShahmSupport.isOpen()){ShahmSupport.close();return}
+    if($("#modal2Root").innerHTML){closeModal();return}
     if(peekOpen.id){peekClose();return}
     if($("#modalRoot").innerHTML){closeModal();return}
     if(S.me&&S.view==="customers"&&S.selected){S.selected=null;render();return}
