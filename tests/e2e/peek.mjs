@@ -24,9 +24,33 @@ for(const [tag,o] of [["laptop",{viewport:{width:1280,height:860}}],["phone",{vi
   const t=await p.textContent("#peekRoot .pk");
   ok(t.includes("بكر الشباك")&&t.includes("17,000")&&t.includes("رز وزيت")&&t.includes("خبز قديم"),tag+": the window shows the customer's page: name, balance and all movements");
   ok(await p.locator("#modalRoot .modal.qk").count()===1,tag+": quick entry is still open underneath");
-  ok(await p.locator('#peekRoot [data-act="debt"],#peekRoot [data-act="deltx"],#peekRoot [data-act="back"]').count()===0,tag+": read-only, no back button");
+  ok(await p.locator('#peekRoot [data-act="back"]').count()===0,tag+": no back button in the window");
+  ok(await p.locator('#peekRoot [data-act="debt"]').count()===1&&await p.locator('#peekRoot [data-act="pay"]').count()===1&&await p.locator('#peekRoot [data-act="deltx"]').count()>0,tag+": debt, payment and edit buttons like the page itself");
+  // the page behind does not move while a window is open
+  ok(await p.evaluate(()=>getComputedStyle(document.documentElement).overflow)==="hidden",tag+": the page behind is locked");
+  const y0=await p.evaluate(()=>scrollY);await p.mouse.move(20,20);await p.mouse.wheel(0,800);await p.waitForTimeout(300);ok(await p.evaluate(()=>scrollY)===y0,tag+": scrolling over the window does not scroll the page behind");
+  // a debt from the window: its form opens over it, saves, and the window shows the new balance; quick entry still there
+  await tap('#peekRoot [data-act="debt"]');await p.waitForSelector("#modal2Root #tAmt");
+  ok(await p.locator("#peekRoot .pk").count()===1&&await p.locator("#modalRoot .modal.qk").count()===1,tag+": the debt form opens over the window, both stay underneath");
+  await p.fill("#modal2Root #tAmt","3000");await p.fill("#modal2Root #tNote","سكر نافذة");await p.uncheck("#modal2Root #tWa").catch(()=>{});
+  await tap('#modal2Root button[type="submit"]');await p.waitForTimeout(1200);
+  ok(await p.locator("#modal2Root *").count()===0,tag+": the debt form closed after saving");
+  let t2=await p.textContent("#peekRoot .pk");ok(t2.includes("سكر نافذة")&&t2.includes("20,000"),tag+": the window shows the new debt and balance 20,000");
+  ok(await p.locator("#modalRoot .modal.qk").count()===1,tag+": quick entry still open after the debt");
+  await tap('#peekRoot [data-act="pay"]');await p.waitForSelector("#modal2Root #tAmt");
+  await p.fill("#modal2Root #tAmt","5000");await p.uncheck("#modal2Root #tWa").catch(()=>{});await p.uncheck("#modal2Root #tPdf").catch(()=>{});
+  await tap('#modal2Root button[type="submit"]');await p.waitForTimeout(1500);
+  if(await p.locator("#modal2Root .modal").count())await p.keyboard.press("Escape").catch(()=>{}); // receipt window if any
+  await p.waitForTimeout(300);t2=await p.textContent("#peekRoot .pk");ok(t2.includes("15,000"),tag+": the payment from the window brings it to 15,000");
+  ok(await p.locator("#modalRoot .modal.qk").count()===1&&await p.locator("#peekRoot .pk").count()===1,tag+": quick entry and the window both still open after the payment");
+  // delete the two new movements again (from the window too)
+  for(const n of ["5,000","3,000"]){const row=p.locator('#peekRoot tr',{hasText:n}).filter({hasNot:p.locator(".edge")}).first();
+    await row.locator('[data-act="deltx"]').click();await p.waitForSelector("#modal2Root #okBtn");await p.click("#modal2Root #okBtn");await p.waitForTimeout(800)}
+  ok((await p.textContent("#peekRoot .pk")).includes("17,000"),tag+": deleting from the window works, back to 17,000");
   if(shots){await p.waitForTimeout(1200);await p.screenshot({path:`${shots}/peek-${tag}.png`})}
   await p.selectOption("#pkPeriod","all").catch(()=>{});await p.waitForTimeout(200);ok(await p.locator("#peekRoot .pk .detail").count()===1,tag+": period still works inside the window");
+  if(!o.hasTouch){await p.locator("#peekRoot [data-pkx]").focus();await p.keyboard.press("+");await p.waitForTimeout(300);ok(await p.locator("#modal2Root #tAmt").count()===1,tag+": + on the window opens a debt for this customer");
+    await p.keyboard.press("Escape");await p.waitForTimeout(200);ok(await p.locator("#modal2Root *").count()===0&&await p.locator("#peekRoot .pk").count()===1,tag+": Esc closes the debt form only, the window stays")}
   await tap("#peekRoot [data-pkx]");await p.waitForTimeout(200);
   ok(await p.locator("#peekRoot *").count()===0&&await p.locator("#modalRoot .modal.qk").count()===1,tag+": × closes the window, quick entry stays");
   if(!o.hasTouch){ok(await p.inputValue("#qkLine")==="سعد 2500 شاي",tag+": what was typed is still there");
