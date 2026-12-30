@@ -2054,12 +2054,26 @@ function socLink(k,v){
   if(k==="tg")return /^[A-Za-z0-9_]{4,40}$/.test(v)?"https://t.me/"+v:"";return "https://snapchat.com/add/"+v;
 }
 const socOf=c=>c&&c.social&&typeof c.social==="object"?SOC.map(([k,l])=>({k,l,u:socLink(k,c.social[k])})).filter(x=>x.u):[];
+/* Where this customer's messages go (customer.msgVia: fb|ig|tg|sc; missing = WhatsApp). Messenger, Instagram and Snapchat can't
+   take the text in the link, so the message is copied first and their chat opens on him: one paste and send. Telegram takes it. */
+const VIA_NAME={wa:"واتساب",fb:"ماسنجر",ig:"انستغرام",tg:"تيليجرام",sc:"سناب"};
+const msgVia=c=>{const v=c&&c.msgVia;return v&&v!=="wa"&&c.social&&socLink(v,c.social[v])?v:"wa"};
+function custLink(c,text){const v=msgVia(c);if(v==="wa")return c&&c.phone?waLink(c.phone,text):"";
+  const u=socLink(v,c.social[v]);return v==="tg"&&/^https:\/\/t\.me\/[A-Za-z]/.test(u)?u+"?text="+encodeURIComponent(text):u}
+const canMsg=c=>!!c&&!isSup(c)&&(msgVia(c)!=="wa"||!!waNumber(c.phone));
+function copyQuiet(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>copyOld(t));return}}catch(e){}copyOld(t)}
+function copyOld(t){try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:-99px;opacity:0";document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}catch(e){}}
+// Opens the message on the customer's chosen app. win = a tab name to reuse on the web (quick entry); returns false if the browser blocked it.
+function openMsg(c,text,win){const v=msgVia(c),u=custLink(c,text);if(!u)return false;
+  if(v!=="wa"&&v!=="tg"){copyQuiet(text);toast("نسخت الرسالة. الصقها ب"+VIA_NAME[v]+" ودزها.")}
+  if(win&&!NATIVE)return !!window.open(u,win);openExternal(u);return true}
 function socRow(c,w){
   const n=waNumber(c.phone),list=socOf(c);
   if(!list.length)return w&&can("edit")?`<div class="soc-row"><button class="linkish" type="button" data-act="editsoc">+ أضف حساباته (فيسبوك، انستغرام…) حتى تراسله مباشرة</button></div>`:"";
   return `<div class="soc-row" role="group" aria-label="تواصل مع ${esc(c.name)}"><span class="lbl">تواصل:</span>
     ${n?`<a href="https://wa.me/${n}" target="_blank" rel="noopener" data-soc="wa">${I.wa}واتساب</a>`:""}
     ${list.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" data-soc="${x.k}">${I[x.k]}${x.l}</a>`).join("")}
+    ${msgVia(c)!=="wa"?`<span class="chip zero" data-via="${msgVia(c)}">الرسائل تروح على ${VIA_NAME[msgVia(c)]}</span>`:""}
     ${w&&can("edit")?`<button class="linkish" type="button" data-act="editsoc">تعديل</button>`:""}</div>`;
 }
 const parseAmt=s=>{const n=Number(normDigits(s).replace(/[,،\s]/g,""));return isFinite(n)?n:NaN};
@@ -2143,10 +2157,10 @@ function waBizForm(){
 // without anyone opening WhatsApp. The server builds the message itself from the saved transaction.
 // Off by owner's choice (Meta charges per message): every customer is manual, WhatsApp opens with the message ready.
 const WA_AUTO=false;
-const autoWaOn=c=>!!(WA_AUTO&&c&&c.autoWa&&!isSup(c)&&waNumber(c.phone));
+const autoWaOn=c=>!!(WA_AUTO&&c&&c.autoWa&&!isSup(c)&&waNumber(c.phone)&&msgVia(c)==="wa");
 /* Manual WhatsApp after a debt/payment saved outside the main form (opening debt, zeroing): open it with the template ready. */
-const waAfter=(c,t)=>{if(!c||isSup(c)||!waNumber(c.phone))return;try{if(localStorage.getItem(WA_AUTO_KEY)==="0")return}catch(e){}
-  openExternal(waLink(c.phone,fillTpl(t.type==="debt"?"debt":"pay",c,{amount:t.amount,date:t.date,note:t.note,time:hm12(t.createdAt)})))};
+const waAfter=(c,t)=>{if(!canMsg(c))return;try{if(localStorage.getItem(WA_AUTO_KEY)==="0")return}catch(e){}
+  openMsg(c,fillTpl(t.type==="debt"?"debt":"pay",c,{amount:t.amount,date:t.date,note:t.note,time:hm12(t.createdAt)}))};
 async function sendAutoWa(t){
   if(!window.AI_URL)return {error:"الإرسال التلقائي بعده ما مفعّل."};
   const w=WRITES.get(t.id);
@@ -3756,7 +3770,7 @@ function renderDetail(pk){
         <td class="amt-d">${t.type==="debt"?'<span class="num">'+fmt(t.amount)+"</span>":""}</td>
         <td class="amt-p">${t.type==="pay"?'<span class="num">'+fmt(t.amount)+"</span>":""}</td>
         <td class="run">${shown("acct",`<span class="num">${fmt(run)}</span>`)}</td>
-        ${w?`<td class="x">${!sup&&t.type==="pay"?`<button class="icon-btn rc-btn" type="button" title="سند قبض" aria-label="سند قبض لهذا التسديد" data-act="receipt" data-id="${esc(t.id)}">${I.pdf}</button>`:""}${!sup&&waNumber(c.phone)?`<button class="icon-btn wa-re" type="button" title="إرسال الرسالة مرة ثانية" aria-label="إرسال رسالة واتساب لهذه الحركة مرة ثانية" data-act="resendwa" data-id="${esc(t.id)}">${I.wa}</button>`:""}${can("edit")?`<button class="icon-btn" type="button" title="تعديل" aria-label="تعديل الحركة" data-act="edittx" data-id="${esc(t.id)}">${I.edit}</button><button class="icon-btn del" type="button" title="حذف" aria-label="حذف الحركة" data-act="deltx" data-id="${esc(t.id)}">${I.trash}</button>`:""}</td>`:""}</tr>`).join("")}
+        ${w?`<td class="x">${!sup&&t.type==="pay"?`<button class="icon-btn rc-btn" type="button" title="سند قبض" aria-label="سند قبض لهذا التسديد" data-act="receipt" data-id="${esc(t.id)}">${I.pdf}</button>`:""}${canMsg(c)?`<button class="icon-btn wa-re" type="button" title="إرسال الرسالة مرة ثانية" aria-label="إرسال رسالة ${VIA_NAME[msgVia(c)]} لهذه الحركة مرة ثانية" data-act="resendwa" data-id="${esc(t.id)}">${I[msgVia(c)]}</button>`:""}${can("edit")?`<button class="icon-btn" type="button" title="تعديل" aria-label="تعديل الحركة" data-act="edittx" data-id="${esc(t.id)}">${I.edit}</button><button class="icon-btn del" type="button" title="حذف" aria-label="حذف الحركة" data-act="deltx" data-id="${esc(t.id)}">${I.trash}</button>`:""}</td>`:""}</tr>`).join("")}
       ${L.from?`<tr class="edge"><td colspan="3">رصيد بداية المدة · ${esc(shortDate(L.from))}</td><td class="run">${shown("acct",`<span class="num">${fmt(L.open)}</span>`)}</td>${w?"<td></td>":""}</tr>`:""}
       </tbody></table></div>`:`<div class="empty"><b>لا توجد حركات</b>${w?"سجّل أول دين بالضغط على «دين».":""}</div>`}
       <div class="mini-sums" style="margin-top:8px"><span>${sup?"مشتريات المدة":"ديون المدة"}: <b class="num">${fmt(L.dSum)}</b></span><span>دفعات المدة: <b class="num">${fmt(L.pSum)}</b></span><span>عدد الحركات: <b class="num">${L.list.length}</b></span></div>
@@ -4601,7 +4615,9 @@ function customerForm(c,after){
       <div class="field"><label for="cNote">ملاحظة (اختياري)</label><input id="cNote" maxlength="120" value="${esc(c&&c.note)}" placeholder="العنوان أو أي تفصيل"></div>
       <details class="field soc-f" id="cSocF"${(c&&socOf(c).length)||(after==="soc")?" open":""}><summary>حسابات التواصل (اختياري)</summary>
         <div class="soc-in">${SOC.map(([k,,full])=>`<label for="cS_${k}">${I[k]}${full}</label><input id="cS_${k}" data-soc="${k}" maxlength="200" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(c&&c.social&&c.social[k])}" placeholder="${k==="tg"?"اسم المستخدم أو الرقم":"اسم المستخدم أو رابط الصفحة"}">`).join("")}</div>
-        <span class="help">الصق رابط صفحته أو اكتب اسم المستخدم. بصفحة الزبون يطلعلك زر يفتح المراسلة وياه مباشرة.</span></details>
+        <span class="help">الصق رابط صفحته أو اكتب اسم المستخدم. بصفحة الزبون يطلعلك زر يفتح المراسلة وياه مباشرة.</span>
+        <div class="field" id="cViaF" style="margin-top:10px"><label>رسائل الدين والتسديد تروح على</label><div class="chips" role="group" aria-label="رسائل الزبون تروح على">${["wa",...SOC.map(x=>x[0])].map(k=>`<button type="button" data-via="${k}" aria-pressed="${(c?msgVia(c):"wa")===k}">${VIA_NAME[k]}</button>`).join("")}</div>
+          <span class="help" id="cViaH">واتساب هو الأساس. ماسنجر وانستغرام وسناب: الرسالة تنتسخ وتنفتح محادثته، بس تلصقها وتدز.</span></div></details>
       <div class="field"><label for="cKind">نوع الحساب</label><select id="cKind"><option value="customer" ${(c?kindOf(c):S.kind)==="customer"?"selected":""}>زبون (عليه دين لنا)</option><option value="supplier" ${(c?kindOf(c):S.kind)==="supplier"?"selected":""}>مورد (نحن ندين له)</option></select></div>
       <div class="field" id="cVisitF"><label>أيام زيارة المورد (اختياري)</label><div class="chips" role="group" aria-label="أيام الزيارة">${AR_DAYS.map((d,i)=>`<button type="button" data-vd="${i}" aria-pressed="${!!(c&&Array.isArray(c.visit)&&c.visit.includes(i))}">${d}</button>`).join("")}</div><span class="help">باليوم اللي يجي بيه المورد، الرئيسية تذكرك بيه وبالمبلغ اللي علينا له.</span></div>
       <div class="field" id="cLimitF"><label for="cLimit">حد الدين (اختياري)</label><input id="cLimit" inputmode="numeric" value="${c&&c.limit?fmt(c.limit):""}" placeholder="بدون حد" style="direction:ltr;text-align:right"><span class="help">ينبهك البرنامج إذا تجاوز الدين هذا المبلغ${limLock()?"، وينقفل الحساب حتى يسدد كامل":""}.</span></div>
@@ -4627,6 +4643,10 @@ function customerForm(c,after){
           if(x.phones.length>1)toast("بيه أكثر من رقم، أخذت الأول. تكدر تعدّله.")}))};
       loadPhoneBook(false).catch(e=>console.warn(e)).finally(show);
       $("#cName").addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(show,150)})}
+    const viaSync=()=>{m.querySelectorAll("[data-via]").forEach(b=>{const k=b.dataset.via;if(k==="wa")return;const i=m.querySelector("#cS_"+k),on=!!(i&&i.value.trim());b.disabled=!on;
+        if(!on&&b.getAttribute("aria-pressed")==="true"){b.setAttribute("aria-pressed","false");m.querySelector('[data-via="wa"]').setAttribute("aria-pressed","true")}})};
+    m.querySelectorAll("[data-via]").forEach(b=>b.addEventListener("click",()=>{if(b.disabled)return;m.querySelectorAll("[data-via]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))}));
+    m.querySelectorAll(".soc-in input").forEach(i=>i.addEventListener("input",viaSync));viaSync();
     m.querySelectorAll("[data-wam]").forEach(b=>b.addEventListener("click",()=>m.querySelectorAll("[data-wam]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))));
     const kindSync=()=>{const sup=$("#cKind").value==="supplier";m.querySelector("#cVisitF").hidden=!sup;m.querySelector("#cLimitF").hidden=sup;{const wf=m.querySelector("#cWaF");if(wf)wf.hidden=sup}
       const ol=m.querySelector("label[for=cOpen]");if(ol)ol.textContent=sup?"رصيد سابق علينا له (اختياري)":"دين سابق (اختياري)"};
@@ -4645,6 +4665,7 @@ function customerForm(c,after){
       const kd=$("#cKind").value,visit=kd==="supplier"?[...m.querySelectorAll("[data-vd][aria-pressed=true]")].map(b=>Number(b.dataset.vd)):[];
       const obj={...(c||{}),id:c?c.id:uid(),name,kind:kd,visit,limit:kd==="supplier"?0:Math.round(limit||0),phone:$("#cPhone").value.trim(),note:$("#cNote").value.trim(),autoWa:kd!=="supplier"&&(WA_AUTO?m.querySelector("[data-wam='1']").getAttribute("aria-pressed")==="true":!!(c&&c.autoWa)),createdAt:c?c.createdAt:Date.now(),by:c?c.by:S.me.name};
       if(Object.keys(social).length)obj.social=social;else delete obj.social;
+      {const vb=m.querySelector("[data-via][aria-pressed=true]"),v=vb&&vb.dataset.via;if(v&&v!=="wa"&&social[v])obj.msgVia=v;else delete obj.msgVia}
       S.kind=obj.kind;
       put("customers",obj);log(isNew?"add":"edit","customer",{customerName:name});
       if(open>0){const t1={id:uid(),customerId:obj.id,type:"debt",amount:Math.round(open),note:"دين سابق",date:todayISO(),createdAt:Date.now(),by:S.me.name};put("txns",t1);log("add","debt",{customerName:name,amount:Math.round(open)});if(isNew)waAfter(obj,t1)}
@@ -4707,7 +4728,7 @@ function txnForm(type,existing,pre,cid){
       <div class="field"><label for="tNote">${isDebt?(sup?"البضاعة / البيان":"المواد / البيان"):"ملاحظة"} (اختياري)</label><div class="note-row">${isDebt?`<select id="tCat" aria-label="اختر صنف"><option value="">الأصناف</option>${cats().map(x=>`<option>${esc(x)}</option>`).join("")}</select>`:""}<input id="tNote" maxlength="140" value="${esc(existing&&existing.note)}" placeholder="${isDebt?"اختر صنف أو اكتب":"مثال: دفعة نقداً"}"></div></div>
       <div class="field"><label for="tDate">التاريخ</label><input id="tDate" type="date" value="${existing?esc(existing.date):esc(pre&&pre.date||todayISO())}">${existing&&existing.createdAt?`<span class="ro-note">سُجّلت ${esc(stamp(existing.createdAt))}${existing.by?" بواسطة "+esc(existing.by):""}${existing.updatedAt?` · آخر تعديل ${esc(stamp(existing.updatedAt))}${existing.updatedBy?" بواسطة "+esc(existing.updatedBy):""}`:""}</span>`:""}</div>
       ${!existing&&!isDebt&&!isSup(c)?`<label class="wa-auto"><input type="checkbox" id="tPdf" ${(()=>{try{return localStorage.getItem(PDF_AUTO_KEY)==="0"?"":"checked"}catch(e){return "checked"}})()}>تجهيز سند قبض وكشف حساب بعد الحفظ حتى ترسله</label>`:""}
-      ${existing||isSup(c)?"":autoWaOn(c)?`<span class="wa-auto">${I.wa}ترسل رسالة واتساب للزبون تلقائياً بعد الحفظ</span>`:c.phone?`<label class="wa-auto"><input type="checkbox" id="tWa" ${(()=>{try{return localStorage.getItem(WA_AUTO_KEY)==="0"?"":"checked"}catch(e){return "checked"}})()}>فتح واتساب بعد الحفظ والرسالة جاهزة</label>`:`<span class="wa-auto off">الزبون بدون رقم، أضف رقمه حتى ترسل له واتساب.</span>`}
+      ${existing||isSup(c)?"":autoWaOn(c)?`<span class="wa-auto">${I.wa}ترسل رسالة واتساب للزبون تلقائياً بعد الحفظ</span>`:canMsg(c)?`<label class="wa-auto"><input type="checkbox" id="tWa" ${(()=>{try{return localStorage.getItem(WA_AUTO_KEY)==="0"?"":"checked"}catch(e){return "checked"}})()}>فتح ${VIA_NAME[msgVia(c)]} بعد الحفظ والرسالة جاهزة</label>`:`<span class="wa-auto off">الزبون بدون رقم، أضف رقمه حتى ترسل له واتساب.</span>`}
       <p class="err" id="tErr"></p>
       <div class="foot"><button class="btn ${isDebt?"debt":"paid"}" type="submit">${existing?"حفظ التعديل":pre?"تأكيد الحفظ":sup?(isDebt?"حفظ الفاتورة":"حفظ الدفعة"):isDebt?"حفظ الدين":"حفظ التسديد"}</button><button class="btn" type="button" data-close>إلغاء</button></div>
     </form>`,m=>{
@@ -4803,12 +4824,13 @@ function txnForm(type,existing,pre,cid){
       const pdfBox=m.querySelector("#tPdf"),autoPdf=!!(pdfBox&&pdfBox.checked);
       if(pdfBox)try{localStorage.setItem(PDF_AUTO_KEY,autoPdf?"1":"0")}catch(e){}
       closeModal();await recordTxn(c,obj);
-      const link=c.phone&&!isSup(c)?waLink(c.phone,fillTpl(what,c,{amount:amt,date,note,time:date===todayISO()?hm12(Date.now()):""})):"";
+      const mtxt=fillTpl(what,c,{amount:amt,date,note,time:date===todayISO()?hm12(Date.now()):""});
+      const link=!isSup(c)?custLink(c,mtxt):"";
       const auto=autoWaOn(c);
       if(auto)sendAutoWa(obj).then(res=>autoWaToast(c,link,res));
       if(autoPdf){sendStatementPdf(c,auto?"":link,obj);return}
-      if(link&&autoWa&&!auto)openExternal(link);
-      toast((sup?(isDebt?"سُجّلت فاتورة ":"سُجّلت دفعة للمورد "):isDebt?"سُجّل دين ":"سُجّل تسديد ")+fmt(amt)+" "+CUR+(auto?" · جاري إرسال واتساب…":""),link&&!auto?{href:link,label:"إرسال واتساب"}:null);
+      const opened=!!(link&&autoWa&&!auto&&openMsg(c,mtxt));
+      if(!(opened&&msgVia(c)!=="wa"&&msgVia(c)!=="tg"))toast((sup?(isDebt?"سُجّلت فاتورة ":"سُجّلت دفعة للمورد "):isDebt?"سُجّل دين ":"سُجّل تسديد ")+fmt(amt)+" "+CUR+(auto?" · جاري إرسال واتساب…":""),link&&!auto?{href:link,label:"إرسال "+VIA_NAME[msgVia(c)]}:null);
     });
   });
 }
@@ -5116,7 +5138,7 @@ function quickEntry(type,o={}){
     const custBtn=(c,i,x)=>`<button type="button" class="qk-c" data-qkc="${esc(c.id)}" aria-pressed="${x===i}"><span class="avatar" aria-hidden="true">${initial(c.name)}</span><span class="m"><b>${esc(c.name)}</b>${c.phone?`<small class="num">${esc(c.phone)}</small>`:""}</span><span class="num">${fmt(balanceOf(c.id))}</span></button>`;
     const sumHtml=z=>{const b=balanceOf(z.c.id),n=b+(z.ty==="debt"?z.amt:-z.amt);
       return `<div class="qk-sum ${z.ty}"><div><span>الرصيد هسه</span><b class="num">${fmt(b)}</b></div><i aria-hidden="true">←</i><div><span>يصير</span><b class="num">${z.amt?fmt(n):"—"}</b></div></div>`};
-    const foot=z=>{err.textContent=Q.err;m.querySelector("#qkWaT").textContent=z.c&&!waNumber(z.c.phone)?"إرسال واتساب بعد الحفظ (هذا الزبون بدون رقم)":"إرسال واتساب للزبون بعد الحفظ";const ready=!!(z.c&&z.amt>0);save.className="btn "+(z.ty==="debt"?"debt":"paid");save.disabled=Q.busy||!ready;
+    const foot=z=>{err.textContent=Q.err;m.querySelector("#qkWaT").textContent=z.c&&!canMsg(z.c)?"إرسال واتساب بعد الحفظ (هذا الزبون بدون رقم)":"إرسال "+VIA_NAME[z.c?msgVia(z.c):"wa"]+" للزبون بعد الحفظ";const ready=!!(z.c&&z.amt>0);save.className="btn "+(z.ty==="debt"?"debt":"paid");save.disabled=Q.busy||!ready;
       save.innerHTML=ready?`حفظ ${z.ty==="debt"?"دين":"تسديد"} <span class="num">${fmt(z.amt)}</span>`:z.c?"اكتب المبلغ":"اختار الزبون";
       m.classList.toggle("idle",!z.c&&!Q.err);m.querySelectorAll("[data-qkt]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qkt===z.ty)));m.dataset.ty=z.ty};
     const chips=z=>{const b=balanceOf(z.c.id),q=z.ty==="debt"?[250,500,1000,5000,10000,25000]:[1000,5000,10000,25000];
@@ -5175,15 +5197,14 @@ function quickEntry(type,o={}){
       const row={id:obj.id,promise:c.promise||null};
       if(isDebt)stPrefetch(c);
       try{await recordTxn(c,obj)}catch(e){console.warn(e);Q.busy=false;say("ما انحفظ. جرّب مرة ثانية.");return}
-      const auto=autoWaOn(c);row.link=c.phone?waLink(c.phone,fillTpl(z.ty,c,{amount:z.amt,date:Q.date,note:obj.note,time:Q.date===shopDay()?hm12(Date.now()):""})):"";
+      const auto=autoWaOn(c),qtxt=fillTpl(z.ty,c,{amount:z.amt,date:Q.date,note:obj.note,time:Q.date===shopDay()?hm12(Date.now()):""});row.link=custLink(c,qtxt);
       if(auto){const l=row.link;row.link="";row.wa="جاري إرسال واتساب";sendAutoWa(obj).then(r=>{row.wa=r.ok?"وصلته رسالة":"ما انرسلت الرسالة";if(!r.ok)row.link=l;if(document.body.contains(side))drawSide()})}
       QK.meta.set(obj.id,row);Q.open=obj.id;Q.top=true;
       // Same switch as the debt form: WhatsApp opens on the customer with the message ready.
       // On the web it reuses one WhatsApp tab, and a blocked pop-up leaves this screen as it is (the row keeps its button).
-      if(!auto&&waNumber(c.phone)&&m.querySelector("#qkWa").checked){
-        if(NATIVE||window.open(row.link,"shahm-wa"))row.wa="انفتح واتساب";
-        else{row.wa="المتصفح منع فتح واتساب";toast("المتصفح منع فتح واتساب. اسمح بالنوافذ المنبثقة لهذا الموقع.")}
-        if(NATIVE)openExternal(row.link)}
+      if(!auto&&canMsg(c)&&m.querySelector("#qkWa").checked){const vn=VIA_NAME[msgVia(c)];
+        if(openMsg(c,qtxt,"shahm-wa"))row.wa="انفتح "+vn;
+        else{row.wa="المتصفح منع فتح "+vn;toast("المتصفح منع فتح "+vn+". اسمح بالنوافذ المنبثقة لهذا الموقع.")}}
       if(!document.body.contains(m))return;
       Q.busy=false;Q.pick=null;Q.amt="";Q.note="";Q.err="";Q.ok.clear();Q.hi=-1;line.value="";draw();drawSide();if(!touch)line.focus();else m.scrollTop=0};
     m.addEventListener("click",e=>{const t=e.target,g=s=>t.closest(s);let b;
@@ -6362,8 +6383,8 @@ function actOn(b){
     case "savetpl":if(isAdmin()){const tp={};for(const k of Object.keys(DEFAULT_TPL))tp[k]=document.getElementById("tpl-"+k).value;saveSettings({templates:tp}).then(ok=>ok&&toast("تم حفظ القوالب"))}break;
     case "edittx":{const x=S.txns.get(b.dataset.id);if(x&&canEdit())txnForm(null,x);break}
     case "receipt":{const x=S.txns.get(b.dataset.id);if(x&&c&&!isSup(c)&&x.type==="pay")showReceipt(x,c);break}
-    case "resendwa":{const x=S.txns.get(b.dataset.id);if(x&&c&&!isSup(c)&&waNumber(c.phone))
-      openExternal(waLink(c.phone,fillTpl(x.type==="debt"?"debt":"pay",c,{amount:x.amount,date:x.date,note:x.note,time:hm12(x.createdAt)})));break}
+    case "resendwa":{const x=S.txns.get(b.dataset.id);if(x&&canMsg(c))
+      openMsg(c,(fillTpl(x.type==="debt"?"debt":"pay",c,{amount:x.amount,date:x.date,note:x.note,time:hm12(x.createdAt)})));break}
     case "deltx":{const x=S.txns.get(b.dataset.id);if(x&&canEdit())confirmBox("حذف الحركة",`حذف ${c&&isSup(c)?(x.type==="debt"?"فاتورة":"دفعة"):(x.type==="debt"?"دين":"تسديد")} بمبلغ ${fmt(x.amount)} ${CUR} بتاريخ ${x.date}؟`,"حذف",()=>{del("txns",x.id);log("delete",x.type==="debt"?"debt":"pay",{customerName:c?c.name:"",amount:x.amount,...(c&&isSup(c)?{sup:true}:{})});
       // Photos are removed only after the undo window closes.
       let undone=false;const tm=setTimeout(()=>{if(!undone)dropPhotos(x.photos)},9000);

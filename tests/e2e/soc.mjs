@@ -29,6 +29,25 @@ for(const [w,h,tag] of [[390,844,"phone"],[1280,800,"laptop"]]){
   ok(/^https:\/\/t\.me\/\+9647701234567$/.test(H.tg||""),tag+": Telegram by phone ("+H.tg+")");ok(H.sc==="https://snapchat.com/add/ahmed.snap",tag+": Snapchat ("+H.sc+")");
   await p.screenshot({path:"soc-"+tag+".png"});
   if(tag==="phone"){await row.locator('a[data-soc=ig]').click();await p.waitForTimeout(1200);ok(pops.length===1,"Instagram button opens a new tab");
+    // Messages channel: switch this customer to Messenger; a new debt copies the message and opens his Messenger chat.
+    await ctx.grantPermissions(["clipboard-read","clipboard-write"],{origin:U.replace(/\/$/,"")});
+    await p.click('#detail .soc-row [data-act="editsoc"]');await p.waitForTimeout(600);
+    ok(await p.locator('#cViaF [data-via=wa][aria-pressed=true]').count()===1,"WhatsApp is the default channel");
+    await p.click('#cViaF [data-via=fb]');await p.locator("#cViaF").screenshot({path:"soc-via.png"});await p.click('#cf button[type=submit]');await p.waitForTimeout(1200);
+    ok(/ماسنجر/.test(await p.locator('#detail .soc-row [data-via]').innerText().catch(()=>"")),"customer page says messages go to Messenger");
+    pops.length=0;await p.click('#detail [data-act="debt"]');await p.waitForTimeout(800);
+    ok(/ماسنجر/.test(await p.locator("label.wa-auto").innerText().catch(()=>"")),"debt form offers «فتح ماسنجر بعد الحفظ»");
+    await p.fill("#tAmt","2500");await p.evaluate(()=>{const w=document.querySelector("#tWa");if(w)w.checked=true;document.querySelector("#tf").requestSubmit()});
+    const pop=await ctx.waitForEvent("page",{timeout:5000}).catch(()=>null);await p.waitForTimeout(1500);
+    ok(pops.length===1,"saving opens a new tab ("+(pops[0]||"none")+")");
+    const clip=await p.evaluate(()=>navigator.clipboard.readText()).catch(e=>"ERR "+e);
+    ok(/أحمد علي/.test(clip)&&/2,500/.test(clip),"the debt message is on the clipboard ready to paste");
+    ok(/ماسنجر/.test(await p.locator(".toast").innerText().catch(()=>"")),"toast says paste it in Messenger");
+    await p.screenshot({path:"soc-via-sent.png"});
+    const re=await p.locator('#detail [data-act="resendwa"]').first().innerHTML().catch(()=>"");ok(re.includes("M12 3C7"),"resend button shows the Messenger icon");
+    // back to WhatsApp: the resend opens wa.me again
+    await p.click('#detail .soc-row [data-act="editsoc"]');await p.waitForTimeout(600);await p.click('#cViaF [data-via=wa]');await p.click('#cf button[type=submit]');await p.waitForTimeout(1200);
+    ok(await p.locator('#detail .soc-row [data-via]').count()===0,"back to WhatsApp: no channel chip");
     await p.reload();await p.waitForTimeout(5000);await p.locator('[data-go="customers"]:visible').first().click().catch(()=>{});await p.waitForTimeout(800);
     await p.fill("#q","أحمد علي");await p.waitForTimeout(600);await p.click('.cust-row [data-open="c1"]');await p.waitForTimeout(1500);
     ok(await p.locator("#detail .soc-row a[data-soc=fb]").count()===1,"saved: still there after reload");
