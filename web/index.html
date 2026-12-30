@@ -2010,7 +2010,11 @@ function openExternal(url){
 }
 const parseAmt=s=>{const n=Number(normDigits(s).replace(/[,،\s]/g,""));return isFinite(n)?n:NaN};
 const dayName=iso=>{try{return new Date(iso+"T12:00:00").toLocaleDateString("ar-IQ",{weekday:"long",day:"numeric",month:"long",numberingSystem:"latn"})}catch(e){return iso}};
-const shortDate=iso=>{try{return new Date(iso+"T12:00:00").toLocaleDateString("ar-IQ",{day:"numeric",month:"short",year:"numeric",numberingSystem:"latn"})}catch(e){return iso}};
+// Dates are drawn thousands of times per screen (ledger, alerts) and the locale formatting is slow on phones: each day is formatted once.
+const SD_FMT=(()=>{try{return new Intl.DateTimeFormat("ar-IQ",{day:"numeric",month:"short",year:"numeric",numberingSystem:"latn"})}catch(e){return null}})(),SD_MEMO=new Map();
+const shortDate=iso=>{let v=SD_MEMO.get(iso);if(v!==undefined)return v;const old=()=>{try{return new Date(iso+"T12:00:00").toLocaleDateString("ar-IQ",{day:"numeric",month:"short",year:"numeric",numberingSystem:"latn"})}catch(e){return iso}};
+  try{v=SD_FMT?SD_FMT.format(new Date(iso+"T12:00:00")):old()}catch(e){v=old()}
+  if(SD_MEMO.size>5000)SD_MEMO.clear();SD_MEMO.set(iso,v);return v};
 const timeAgo=ms=>{const d=new Date(ms);
   const hm=d.toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit",numberingSystem:"latn"});return shopDay(ms)===todayISO()?"اليوم "+hm:shortDate(msISO(ms))+" "+hm};
 const shopName=()=>S.settings.shopName||(SHOP?(S.shop&&S.shop.name)||"":"ماركت الشهم");
@@ -2359,7 +2363,8 @@ function openInvoices(c){
   for(const t of rows){if(t.type!=="debt")continue;const used=Math.min(paid,t.amount);paid-=used;if(t.amount-used>0)out.push({t,rem:t.amount-used})}
   return out;
 }
-const daysBetween=(a,b)=>Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5);
+const ISO_MS=new Map(),isoMs=d=>{let v=ISO_MS.get(d);if(v===undefined){v=new Date(d+"T12:00:00").getTime();if(ISO_MS.size>5000)ISO_MS.clear();ISO_MS.set(d,v)}return v};
+const daysBetween=(a,b)=>Math.round((isoMs(b)-isoMs(a))/864e5);
 function supplierAlerts(){
   const today=todayISO(),wd=new Date(today+"T12:00:00").getDay(),per=stats();const due=[],visits=[];
   for(const c of S.customers.values()){if(!isSup(c))continue;
@@ -2446,7 +2451,8 @@ function stats(){
   if(stats.pass)stats.memo=per;
   return per;
 }
-function balanceOf(id){let b=0;for(const t of S.txns.values())if(t.customerId===id)b+=t.type==="debt"?t.amount:-t.amount;return b}
+// Inside a render pass stats() is worked out once, so the alerts' per-customer balances cost nothing; otherwise one pass as before.
+function balanceOf(id){if(stats.pass){const p=stats().get(id);if(p)return p.bal}let b=0;for(const t of S.txns.values())if(t.customerId===id)b+=t.type==="debt"?t.amount:-t.amount;return b}
 function txnsOf(id){return [...S.txns.values()].filter(t=>t.customerId===id).sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0)))}
 
 /* ---------- writes ---------- */
