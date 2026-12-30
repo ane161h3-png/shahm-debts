@@ -316,6 +316,22 @@ tr.edge td{background:var(--paper-2);color:var(--muted);font-size:13px}
 .btn.sm{padding:6px 10px;font-size:13px;border-radius:var(--r-ctl)}
 .btn.block{width:100%;padding:12px}
 .rem-pair{display:flex;gap:8px;flex-wrap:wrap}.rem-pair>.btn.block{flex:1 1 220px;width:auto}
+/* «تواصل» strip on the customer page: one round button per account the customer has (call, WhatsApp, Messenger, Instagram, Telegram, Snapchat). */
+.soc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 2px}
+.soc-row>.lbl{font-size:12.5px;color:var(--muted);font-weight:600;margin-inline-end:2px}
+.soc-row>a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px 4px 6px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
+.soc-row>a svg{width:28px;height:28px;padding:6px;box-sizing:border-box;border-radius:50%;background:var(--accent-soft);color:var(--accent);flex:none}
+.soc-row>a[data-soc=wa] svg{background:var(--paid-soft);color:var(--paid)}
+.soc-row>a[data-soc=ig] svg,.soc-row>a[data-soc=sc] svg{background:var(--warn-soft);color:var(--warn)}
+.soc-row>a:active{transform:scale(.96)}
+.soc-row .linkish{font-size:12.5px}
+.soc-f summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
+.soc-f[open] summary{margin-bottom:8px}
+.soc-f .soc-in{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
+.soc-f .soc-in label{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.soc-f .soc-in label svg{width:18px;height:18px}
+.soc-f .soc-in input{direction:ltr;text-align:left}
+@media (max-width:820px){.soc-row{gap:6px}.soc-row>a{padding:3px 10px 3px 4px;font-size:12px;min-height:36px}}
 .btn svg{width:18px;height:18px}
 
 .detail{padding:18px;display:flex;flex-direction:column;gap:16px}
@@ -2008,6 +2024,44 @@ function openExternal(url){
   if(NATIVE){plugin("AppLauncher").openUrl({url}).catch(()=>{location.href=url});return}
   const w=window.open(url,"_blank");if(!w)location.href=url;
 }
+// A customer's social accounts (customer.social {fb,ig,tg,sc}): stored as typed (a username or a profile link), turned into a
+// direct-message link here. Only the platform's own https hosts come out, so a pasted link can't point anywhere else.
+const SOC=[["fb","ماسنجر","فيسبوك",/(^|\.)(facebook\.com|fb\.com|m\.me|messenger\.com)$/i],["ig","انستغرام","انستغرام",/(^|\.)(instagram\.com|ig\.me)$/i],
+  ["tg","تيليجرام","تيليجرام",/(^|\.)(t\.me|telegram\.me|telegram\.dog)$/i],["sc","سناب","سناب شات",/(^|\.)(snapchat\.com)$/i]];
+function socLink(k,v){
+  v=normDigits(String(v||"")).trim().replace(/\s+/g,"");if(!v)return "";const sp=SOC.find(x=>x[0]===k);if(!sp)return "";
+  const okU=/^[A-Za-z0-9._-]{1,60}$/;
+  if(k==="tg"&&/^\+?\d{8,15}$/.test(v.replace(/^00/,"+")))return "https://t.me/+"+waNumber(v);
+  if(/[\/]|\.(com|me|dog)\b/i.test(v)){
+    let u;try{u=new URL(/^https?:\/\//i.test(v)?v:"https://"+v)}catch(e){return ""}
+    if(!sp[3].test(u.hostname))return "";
+    const seg=u.pathname.split("/").filter(Boolean);
+    if(k==="fb"){
+      if(/m\.me$/i.test(u.hostname))return seg[0]&&okU.test(seg[0])?"https://m.me/"+seg[0]:"";
+      if(/^profile\.php$/i.test(seg[0]||"")){const id=u.searchParams.get("id");return id&&/^\d{3,25}$/.test(id)?"https://m.me/"+id:""}
+      if(seg[0]==="people"&&seg[2]&&/^\d{3,25}$/.test(seg[2]))return "https://m.me/"+seg[2];
+      if(seg[0]==="messages"&&seg[1]==="t"&&seg[2]&&okU.test(seg[2]))return "https://m.me/"+seg[2];
+      if(seg[0]&&okU.test(seg[0])&&!/^(share|groups|pages|watch|story\.php|permalink\.php)$/i.test(seg[0]))return "https://m.me/"+seg[0];
+      return /facebook\.com$/i.test(u.hostname)&&seg.length?"https://www.facebook.com"+u.pathname+u.search:"";  // a share link: opens his page
+    }
+    if(k==="ig"){const n=/ig\.me$/i.test(u.hostname)&&seg[0]==="m"?seg[1]:seg[0];return n&&okU.test(n)&&!/^(p|reel|reels|stories|explore)$/i.test(n)?"https://ig.me/m/"+n:""}
+    if(k==="tg"){const n=seg[0];if(n&&/^\+\d{8,15}$/.test(n))return "https://t.me/"+n;return n&&/^[A-Za-z0-9_]{4,40}$/.test(n)?"https://t.me/"+n:""}
+    if(k==="sc"){const n=seg[0]==="add"?seg[1]:seg[0];return n&&okU.test(n)?"https://snapchat.com/add/"+n:""}
+    return "";
+  }
+  v=v.replace(/^@/,"");if(!okU.test(v))return "";
+  if(k==="fb")return "https://m.me/"+v;if(k==="ig")return "https://ig.me/m/"+v;
+  if(k==="tg")return /^[A-Za-z0-9_]{4,40}$/.test(v)?"https://t.me/"+v:"";return "https://snapchat.com/add/"+v;
+}
+const socOf=c=>c&&c.social&&typeof c.social==="object"?SOC.map(([k,l])=>({k,l,u:socLink(k,c.social[k])})).filter(x=>x.u):[];
+function socRow(c,w){
+  const n=waNumber(c.phone),list=socOf(c);
+  if(!list.length)return w&&can("edit")?`<div class="soc-row"><button class="linkish" type="button" data-act="editsoc">+ أضف حساباته (فيسبوك، انستغرام…) حتى تراسله مباشرة</button></div>`:"";
+  return `<div class="soc-row" role="group" aria-label="تواصل مع ${esc(c.name)}"><span class="lbl">تواصل:</span>
+    ${n?`<a href="https://wa.me/${n}" target="_blank" rel="noopener" data-soc="wa">${I.wa}واتساب</a>`:""}
+    ${list.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" data-soc="${x.k}">${I[x.k]}${x.l}</a>`).join("")}
+    ${w&&can("edit")?`<button class="linkish" type="button" data-act="editsoc">تعديل</button>`:""}</div>`;
+}
 const parseAmt=s=>{const n=Number(normDigits(s).replace(/[,،\s]/g,""));return isFinite(n)?n:NaN};
 const dayName=iso=>{try{return new Date(iso+"T12:00:00").toLocaleDateString("ar-IQ",{weekday:"long",day:"numeric",month:"long",numberingSystem:"latn"})}catch(e){return iso}};
 const shortDate=iso=>{try{return new Date(iso+"T12:00:00").toLocaleDateString("ar-IQ",{day:"numeric",month:"short",year:"numeric",numberingSystem:"latn"})}catch(e){return iso}};
@@ -2168,6 +2222,9 @@ const I={
   lockClock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h12"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="M17.5 15.5v2l1.3 1"/></svg>',
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
   tg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l8-6"/></svg>',
+  fb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="m7.5 13.5 3-3.2 2.2 2.2 3.8-2.7-3 3.2-2.2-2.2z"/></svg>',
+  ig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg>',
+  sc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3c3 0 5 2.2 5 5v2.3l1.8-.5.6 1.3-2.2 1.2c.6 1.8 2 3.2 3.8 3.8-.6.9-1.7 1.1-2.8 1.2l-.5 1.6c-1.2-.2-2.4 0-3.4.7-.7.5-1.4.9-2.3.9s-1.6-.4-2.3-.9c-1-.7-2.2-.9-3.4-.7l-.5-1.6c-1.1-.1-2.2-.3-2.8-1.2 1.8-.6 3.2-2 3.8-3.8L4.6 11l.6-1.3 1.8.5V8c0-2.8 2-5 5-5z"/></svg>',
   call:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
   eyeOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.6 8.5 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></svg>',
   moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
@@ -3668,6 +3725,7 @@ function renderDetail(pk){
         <button class="btn sm ghost danger-text" type="button" data-act="delcust">${I.trash}حذف الحساب</button>`:""}
       </div>
     </div>
+    ${socRow(c,w)}
     <div class="balance-card ${balCls}">
       <div><div class="lbl">${balLbl}${hiddenNums().includes("acct")?eyeBtn():""}</div><div class="amt">${shown("acct",`<span class="num">${cu("bal:"+c.id,Math.abs(per.bal),per.bal>=0?"debt":"paid",1)}</span><small>${CUR}</small>`)}</div>
         <div class="limit-row">${sup?"":(()=>{const n=lockDaysOf(c),own=ownLock(c);if(!n&&!own&&!isAdmin())return "";
@@ -4541,6 +4599,9 @@ function customerForm(c,after){
       <div class="field"><label for="cPhone">رقم الهاتف (لرسائل واتساب)</label><div class="note-row"><input id="cPhone" inputmode="tel" maxlength="20" value="${esc(c&&c.phone)}" placeholder="07xx xxx xxxx" style="direction:ltr;text-align:right">${canPickContact()?`<button class="btn" type="button" id="cPick" style="flex:none">${I.users}جهات الاتصال</button>`:""}</div></div>
       ${WA_AUTO?`<div class="field" id="cWaF"><label>رسالة واتساب بعد كل دين أو دفعة</label><div class="chips" role="group" aria-label="طريقة إرسال الرسالة"><button type="button" data-wam="1" aria-pressed="${c?!!c.autoWa:!!S.settings.waAutoNew}">تلقائي</button><button type="button" data-wam="0" aria-pressed="${c?!c.autoWa:!S.settings.waAutoNew}">يدوي</button></div><span class="help">تلقائي: توصله الرسالة من رقم المحل بدون ما تفتح واتساب. يدوي: ينفتح واتساب وانت تدز.</span></div>`:""}
       <div class="field"><label for="cNote">ملاحظة (اختياري)</label><input id="cNote" maxlength="120" value="${esc(c&&c.note)}" placeholder="العنوان أو أي تفصيل"></div>
+      <details class="field soc-f" id="cSocF"${(c&&socOf(c).length)||(after==="soc")?" open":""}><summary>حسابات التواصل (اختياري)</summary>
+        <div class="soc-in">${SOC.map(([k,,full])=>`<label for="cS_${k}">${I[k]}${full}</label><input id="cS_${k}" data-soc="${k}" maxlength="200" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(c&&c.social&&c.social[k])}" placeholder="${k==="tg"?"اسم المستخدم أو الرقم":"اسم المستخدم أو رابط الصفحة"}">`).join("")}</div>
+        <span class="help">الصق رابط صفحته أو اكتب اسم المستخدم. بصفحة الزبون يطلعلك زر يفتح المراسلة وياه مباشرة.</span></details>
       <div class="field"><label for="cKind">نوع الحساب</label><select id="cKind"><option value="customer" ${(c?kindOf(c):S.kind)==="customer"?"selected":""}>زبون (عليه دين لنا)</option><option value="supplier" ${(c?kindOf(c):S.kind)==="supplier"?"selected":""}>مورد (نحن ندين له)</option></select></div>
       <div class="field" id="cVisitF"><label>أيام زيارة المورد (اختياري)</label><div class="chips" role="group" aria-label="أيام الزيارة">${AR_DAYS.map((d,i)=>`<button type="button" data-vd="${i}" aria-pressed="${!!(c&&Array.isArray(c.visit)&&c.visit.includes(i))}">${d}</button>`).join("")}</div><span class="help">باليوم اللي يجي بيه المورد، الرئيسية تذكرك بيه وبالمبلغ اللي علينا له.</span></div>
       <div class="field" id="cLimitF"><label for="cLimit">حد الدين (اختياري)</label><input id="cLimit" inputmode="numeric" value="${c&&c.limit?fmt(c.limit):""}" placeholder="بدون حد" style="direction:ltr;text-align:right"><span class="help">ينبهك البرنامج إذا تجاوز الدين هذا المبلغ${limLock()?"، وينقفل الحساب حتى يسدد كامل":""}.</span></div>
@@ -4579,13 +4640,16 @@ function customerForm(c,after){
       let open=0;
       if(isNew){const v=$("#cOpen").value.trim();if(v){open=parseAmt(v);if(!(open>0)){$("#cErr").textContent="الدين السابق يجب أن يكون رقماً أكبر من صفر.";return}}}
       const lv=$("#cLimit").value.trim();const limit=lv?parseAmt(lv):0;if(lv&&!(limit>0)){$("#cErr").textContent="حد الدين يجب أن يكون رقماً أكبر من صفر.";return}
+      const social={};for(const i of m.querySelectorAll("[data-soc]")){const k=i.dataset.soc,v=i.value.trim();if(!v)continue;
+        if(!socLink(k,v)){$("#cErr").textContent="رابط "+SOC.find(x=>x[0]===k)[2]+" مو صحيح. الصق رابط صفحته أو اكتب اسم المستخدم بس.";m.querySelector("#cSocF").open=true;i.focus();return}social[k]=v.slice(0,200)}
       const kd=$("#cKind").value,visit=kd==="supplier"?[...m.querySelectorAll("[data-vd][aria-pressed=true]")].map(b=>Number(b.dataset.vd)):[];
       const obj={...(c||{}),id:c?c.id:uid(),name,kind:kd,visit,limit:kd==="supplier"?0:Math.round(limit||0),phone:$("#cPhone").value.trim(),note:$("#cNote").value.trim(),autoWa:kd!=="supplier"&&(WA_AUTO?m.querySelector("[data-wam='1']").getAttribute("aria-pressed")==="true":!!(c&&c.autoWa)),createdAt:c?c.createdAt:Date.now(),by:c?c.by:S.me.name};
+      if(Object.keys(social).length)obj.social=social;else delete obj.social;
       S.kind=obj.kind;
       put("customers",obj);log(isNew?"add":"edit","customer",{customerName:name});
       if(open>0){const t1={id:uid(),customerId:obj.id,type:"debt",amount:Math.round(open),note:"دين سابق",date:todayISO(),createdAt:Date.now(),by:S.me.name};put("txns",t1);log("add","debt",{customerName:name,amount:Math.round(open)});if(isNew)waAfter(obj,t1)}
       closeModal();
-      if(after)after(obj.id);else openCustomer(obj.id);
+      if(typeof after==="function")after(obj.id);else openCustomer(obj.id);
       toast(isNew?"تمت إضافة "+name:"تم حفظ التعديل");
     });
   });
@@ -6249,6 +6313,7 @@ function actOn(b){
     case "debt":if(canWrite())txnForm("debt");break;
     case "pay":if(canWrite())txnForm("pay");break;
     case "editcust":if(canEdit())customerForm(c);break;
+    case "editsoc":if(canEdit())customerForm(c,"soc");break;
     case "statement":showStatement();break;
     case "stlink":{const c=S.customers.get(S.selected);if(c)stLink(c,"make")}break;
     case "zero":if(canWrite()&&c)zeroAccount(c);break;
