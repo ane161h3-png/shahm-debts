@@ -5217,8 +5217,8 @@ function quickEntry(type,o={}){
       if(b=g("[data-qkt]")){Q.type=b.dataset.qkt;Q.err="";if(!Q.pick){const p=qkParse(line.value);if(p.type&&p.type!==Q.type)line.value=[p.name,p.amount||"",p.note].filter(Boolean).join(" ")}draw();if(Q.pick)focusAmt();else if(!touch)line.focus()}
       else if(b=g("[data-qkc]"))pick(b.dataset.qkc);
       else if(g("#qkUn")){const a=Q.amt;Q.pick=null;line.value=a||"";Q.amt="";Q.note="";Q.err="";draw();if(!touch)line.focus()}
-      else if(b=g("[data-qkall]")){amount(b.dataset.qkall)}
-      else if(b=g("[data-qkadd]"))amount(String((cur().amt||0)+Number(b.dataset.qkadd)));
+      else if(b=g("[data-qkall]")){amount(b.dataset.qkall);if(!touch)focusAmt()}
+      else if(b=g("[data-qkadd]")){amount(String((cur().amt||0)+Number(b.dataset.qkadd)));if(!touch)focusAmt()}
       else if(b=g("[data-qkk]")){const k=b.dataset.qkk,v=String(Q.amt||"").replace(/\D/g,"");amount(k==="⌫"?v.slice(0,-1):(v+k).replace(/^0+/,"").slice(0,10))}
       else if(b=g("[data-qkd]")){Q.date=addDays(shopDay(),-Number(b.dataset.qkd));dateRow()}
       else if(b=g("[data-qkr]")){const x=S.txns.get(b.dataset.qkr),c=x&&S.customers.get(x.customerId);if(c)showReceipt(x,c)}
@@ -5242,7 +5242,8 @@ function quickEntry(type,o={}){
     m.addEventListener("keydown",e=>{
       if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target;
       if(t===line&&(e.key==="ArrowDown"||e.key==="ArrowUp")){const n=body.querySelectorAll("[data-qkc]").length;if(!n)return;e.preventDefault();Q.hi=e.key==="ArrowDown"?Math.min(n-1,Q.hi+1):Math.max(0,Q.hi-1);draw();return}
-      if(e.key!=="Enter"||!t.matches("#qkLine,#qkAmt,#qkNote"))return;
+      // On a quick amount or a keypad key too: Enter there saves, it doesn't press the button again (1,000 became 2,000).
+      if(e.key!=="Enter"||!t.matches("#qkLine,#qkAmt,#qkNote,[data-qkadd],[data-qkall],[data-qkk]"))return;
       e.preventDefault();if(e.repeat)return;
       if(t===line){const z=cur(),bs=body.querySelectorAll("[data-qkc]");
         if(Q.hi>=0&&bs[Q.hi]){pick(bs[Q.hi].dataset.qkc);return}
