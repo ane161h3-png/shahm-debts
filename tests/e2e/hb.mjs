@@ -50,7 +50,9 @@ if(tag==="phone"){
   // Earlier tests (more.mjs) add many debts today straight to the database, so check at least this test's own records.
   ok(+st[0]>=4&&+st[1]>=51000&&+st[2]>=19000,`today: debts / amount / payments ${st.join(" / ")} (at least 4 / 51000 / 19000)`);
   const late=await p.$$eval("#hb .k-late .hb-ri b",e=>e.map(x=>x.textContent));ok(late.length===3&&late[0]==="مهدي كاظم"&&late.includes("باسم حميد"),"late reel: "+late.join("، "));
-  const lk=await p.$$eval("#hb .k-lock .hb-ri b",e=>e.map(x=>x.textContent)).catch(()=>[]);ok(lk.length===4&&lk.includes("زيد فاضل")&&!lk.includes("كرار عباس")&&!lk.includes("عمار حسن"),"locked reel: "+lk.join("، "));
+  // Only this test's customers: on the 1st of a month, quick.mjs's «أمس» debts belong to last month, so its customers are rightly locked too.
+  const mine=L=>L.filter(x=>cs.some(c=>c.name===x));
+  const lk=mine(await p.$$eval("#hb .k-lock .hb-ri b",e=>e.map(x=>x.textContent)).catch(()=>[]));ok(lk.length===4&&lk.includes("زيد فاضل")&&!lk.includes("كرار عباس")&&!lk.includes("عمار حسن"),"locked reel: "+lk.join("، "));
   ok((await p.textContent('#hb .k-lock .hb-ri[data-open="c8"]')).includes("حساب الشهر"),"locked reel says why (last month)");
 }
 await p.screenshot({path:`hb-${tag}.png`});
@@ -103,7 +105,7 @@ if(tag==="phone"){
   await p.click("#lkOpen");await p.waitForTimeout(1500);await p.keyboard.press("Escape");await p.waitForTimeout(300);
   ok(await p.locator(".banner.bad.promise-row").count()===0,"opened: no lock banner");
   await p.locator('.bottom-nav [data-go="home"]').click();await p.waitForTimeout(1200);
-  const lk2=await p.$$eval("#hb .k-lock .hb-ri b",e=>e.map(x=>x.textContent));ok(lk2.length===3&&!lk2.includes("زيد فاضل"),"locked card drops c8 after opening");
+  const lk2=(await p.$$eval("#hb .k-lock .hb-ri b",e=>e.map(x=>x.textContent))).filter(x=>cs.some(c=>c.name===x));ok(lk2.length===3&&!lk2.includes("زيد فاضل"),"locked card drops c8 after opening");
   // settings
   await p.locator('.bottom-nav [data-go="settings"]').click();await p.waitForTimeout(800);await p.click('[data-setacc="lock"]');await p.waitForTimeout(1200);
   ok(await p.getAttribute('[data-lockmonth="1"]',"aria-pressed")==="true","settings: «يوم 1» on");

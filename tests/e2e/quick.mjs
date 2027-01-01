@@ -62,6 +62,17 @@ const id=await q.getAttribute(".qk-side li:first-child","data-qkl"),sel=`[data-q
 await p.click(sel);await q.waitForFunction(i=>!document.querySelector(`[data-qkl="${i}"]`),id,{timeout:15000}).catch(()=>{});ok(await q.locator(`[data-qkl="${id}"]`).count()===0,"and it leaves the phone's log too");
 ok(await q.evaluate(()=>{const m=document.querySelector(".modal.qk"),a=document.querySelector(".qk-cust .qk-list"),b=document.querySelector(".qk-side ul");return m.scrollHeight<=m.clientHeight+1&&[a,b].every(x=>getComputedStyle(x).overflowY==="auto"&&x.clientHeight>90)}),"two boxes that scroll inside; the screen itself doesn't");
 ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector(".modal.qk").scrollWidth<=innerWidth),"no sideways scroll");
+// Quick amounts: Enter right after one saves it (it used to press the button again and double the amount). Laptop, phone, and by Tab.
+for(const [pg,tap,tag] of [[p,"click","laptop"],[q,"tap","phone"]]){
+  const top=()=>pg.textContent(".qk-side li:first-child .a"),go=async()=>{await pg.fill("#qkLine","قيس الحداد");await pg.waitForTimeout(200);await pg[tap](".qk-c >> nth=0");await pg.waitForTimeout(200)};
+  await pg[tap]('[data-qkt="debt"]');await go();await pg[tap]('[data-qkadd="1000"]');await pg[tap]('[data-qkadd="10000"]');const sum=await pg.inputValue("#qkAmt"),c0=await pg.locator(".qk-side li").count();
+  if(tag==="laptop")ok(await pg.evaluate(()=>document.activeElement.id)==="qkAmt",tag+": the cursor goes to the amount after a quick amount");
+  await pg.keyboard.press("Enter");await pg.waitForTimeout(500);
+  if(/قبل دقائق/.test(await pg.textContent("#qkErr"))){await pg.keyboard.press("Enter");await pg.waitForTimeout(500)} // the phone repeats the laptop's amount: asked once
+  ok(sum==="11,000"&&await pg.locator(".qk-side li").count()===c0+1&&await top()==="11,000",tag+": +1,000 +10,000 then Enter saves 11,000");
+}
+await p.fill("#qkLine","قيس الحداد");await p.waitForTimeout(200);await p.click(".qk-c >> nth=0");await p.click('[data-qkadd="1000"]');await p.focus('[data-qkadd="1000"]');await p.keyboard.press("Enter");await p.waitForTimeout(500);
+ok(await p.textContent(".qk-side li:first-child .a")==="1,000","Enter on the button itself saves 1,000, not 2,000");
 // The shop's day runs 2 AM to 2 AM: 00:30 still belongs to the evening before, 02:30 starts the new day.
 const late=new Date();late.setHours(0,30,0,0);if(late>Date.now())late.setDate(late.getDate()-1);
 const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),eve=new Date(late);eve.setDate(eve.getDate()-1);
