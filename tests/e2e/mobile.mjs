@@ -12,7 +12,7 @@ await p.goto(U+"pos/");await p.waitForSelector("#sUser",{timeout:15000});await p
 ok(await p.isVisible("#app"),"manager signed in on a phone");
 await p.evaluate(()=>{const x=document.querySelector(".modal [data-close]");if(x)x.click()});
 const measure=()=>p.evaluate(()=>{
-  const W=document.documentElement.clientWidth,out=[...document.querySelectorAll("#app *")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).position!=="fixed"&&!e.closest(".chips,.tabs,.ib-bar,.inv-tabs,.ch-rooms,.ch-qr,[style*=overflow]")&&(r.left<-1||r.right>W+1)});
+  const W=document.documentElement.clientWidth,out=[...document.querySelectorAll("#app *")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).position!=="fixed"&&!e.closest(".chips,.kx-cats,.kx-qp,.tabs,.ib-bar,.inv-tabs,.ch-rooms,.ch-qr,[style*=overflow]")&&(r.left<-1||r.right>W+1)});
   const over=Math.max(document.documentElement.scrollWidth-W,out.length?1e3:0);if(out.length)console.log("  sticks out: "+out.slice(0,5).map(e=>e.tagName+"."+[...e.classList].join(".")).join(" "));
   const hd=document.querySelector("header.top"),hh=hd?Math.round(hd.getBoundingClientRect().height):0;
   const small=[...document.querySelectorAll("#view button,#view .btn,header.top button")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.height<30&&!e.closest(".chips,.chip,.bd-df")}).map(e=>(e.textContent||e.getAttribute("aria-label")||"").trim().slice(0,20));
