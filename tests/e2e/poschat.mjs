@@ -3,7 +3,7 @@
 // request to take back an invoice that the manager approves from the chat. Runs after posstaff (it uses its manager).
 const { chromium } = await import(process.env.PW);
 // The chat button: floating on a computer, «التواصل» in the bottom bar on a phone.
-const CHAT="#chFab:visible, #tabs [data-tabchat]:visible";
+const CHAT="#hdChat:visible, #tabs [data-tabchat]:visible";
 const W="http://127.0.0.1:5077",U="http://127.0.0.1:5075/";
 const DOCS="http://127.0.0.1:8080/v1/projects/shahm-demo/databases/(default)/documents";
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};
@@ -21,7 +21,7 @@ const cartNames=p=>p.evaluate(()=>JSON.parse(localStorage.getItem([...Object.key
 const {c:bc,p:boss}=await fresh();
 await login(boss,"boss","4321");
 ok(await boss.isVisible("#app"),"manager signed in");
-ok(await boss.isVisible("#chFab"),"manager has the chat button");
+ok(await boss.isVisible("#hdChat"),"manager has the chat button");
 const bossTok=await boss.evaluate(()=>window.firebase.app("pos").auth().currentUser.getIdToken());
 const mk=await api("staff",bossTok,{name:"عمر",username:"omar",pin:"556677"});
 ok(mk.s===200&&mk.j.staff&&mk.j.staff.perms.chat===true,"new worker gets the chat perm by default");
@@ -43,11 +43,11 @@ ok(team.some(d=>d.fields.text&&d.fields.text.stringValue.includes("وصلت ال
 
 // The manager: the unread count, then a private reply.
 await boss.waitForTimeout(1500);
-ok((await boss.textContent("#chFab .badge"))==="1","manager's chat button counts 1 unread");
+ok((await boss.textContent("#hdChat .badge"))==="1","manager's chat button counts 1 unread");
 await boss.click(CHAT);await boss.waitForTimeout(800);
 ok((await boss.textContent("#chMsgs")).includes("وصلت الشحنة")&&(await boss.textContent("#chMsgs")).includes("عامل"),"manager reads it, with name and role");
 await boss.waitForTimeout(1800);
-ok(await boss.isHidden("#chFab .badge"),"unread count clears once read");
+ok(await boss.isHidden("#hdChat .badge"),"unread count clears once read");
 await boss.click(`#chRooms [data-room="${omarId}"]`);await boss.waitForTimeout(400);
 await boss.fill("#chText","هلا عمر، رتبها بالمخزن");await boss.click("#chSend");await boss.waitForTimeout(1500);
 await w.click(`#chRooms [data-room="${omarId}"]`);await w.waitForTimeout(800);
@@ -109,13 +109,13 @@ await w.screenshot({path:"poschat-approval.png"});
 
 // Chat off for the worker: the button goes away at once.
 await api("staff/update",bossTok,{uid:omarId,perms:{...mk.j.staff.perms,chat:false}});await w.waitForTimeout(3000);
-ok(await w.isHidden("#chFab")&&!(await w.locator("#tabs [data-tabchat]").count()),"chat perm off: no chat button");
+ok(await w.isHidden("#hdChat")&&!(await w.locator("#tabs [data-tabchat]").count()),"chat perm off: no chat button");
 
 // The debt book's owner, signed in to the cashier with the book's login: the chat is there, as the manager.
 const o=(await fresh()).p;
 await o.goto(U+"pos/");await o.waitForSelector("#sBook",{timeout:15000});await o.click("#sBook");await o.waitForSelector("#lUser");
 await o.fill("#lUser","admin");await o.fill("#lPw","123456");await o.click("#lGo");await o.waitForTimeout(6000);
-await o.waitForSelector("#chFab",{timeout:15000}).catch(()=>{});ok(await o.isVisible(CHAT),"book owner gets the chat button");
+await o.waitForSelector("#hdChat",{timeout:15000}).catch(()=>{});ok(await o.isVisible(CHAT),"book owner gets the chat button");
 await o.click(CHAT);await o.waitForTimeout(1500);
 ok((await o.textContent("#chBox")).includes("عمر"),"book owner sees the workers' rooms");
 await o.fill("#chText","هلا من صاحب الدفتر");await o.click("#chSend");await o.waitForTimeout(2000);

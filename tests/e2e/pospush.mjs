@@ -15,4 +15,6 @@ r=await api("push/sub",boss,{e:"https://fcm.googleapis.com/fcm/send/abc",p:"B".r
 r=await api("push/sub",boss,{off:true,e:"https://fcm.googleapis.com/fcm/send/abc"});ok(r.s===200,"phone unregistered ("+r.s+")");
 r=await api("push/msg",boss,{room:"team",id:"x"});ok(r.s===400,"only alerts/notice rooms ("+r.s+")");
 r=await api("push/msg",boss,{room:"alerts",id:"nope"});ok(r.s===404,"a message that isn't there: refused ("+r.s+")");
+r=await api("push/msg",boss,{room:"short",ids:[]});ok(r.s===400,"shortages with no ids: refused ("+r.s+")");
+r=await api("push/msg",boss,{room:"short",ids:["nope"]});ok(r.s===404,"a shortage that isn't there: refused ("+r.s+")");
 process.exit(bad?1:0);

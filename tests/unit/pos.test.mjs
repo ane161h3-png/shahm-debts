@@ -97,6 +97,14 @@ test("phone notifications: text built from the saved message", async () => {
   assert.match(n.title, /تعميم من المدير/); assert.equal(n.body, "الدوام باچر ٨ الصبح"); assert.equal(n.url, "./#chat=notice");
 });
 
+test("new shortages ring the manager as one notification", async () => {
+  const { posShortMsg } = await import("../../worker/src/pos.js");
+  const one = posShortMsg("كرار", [{ id: "a", name: "سكر", text: "2 كيس" }]);
+  assert.match(one.title, /نقص جديد من كرار/); assert.equal(one.body, "سكر (2 كيس)"); assert.equal(one.url, "./#short");
+  const many = posShortMsg("كرار", ["سكر", "زيت", "شاي", "رز", "ملح"].map((name, i) => ({ id: "x" + i, name, qty: i })));
+  assert.match(many.title, /5 نواقص جديدة/); assert.match(many.body, /زيت \(1\)/); assert.match(many.body, /و1 غيرها/);
+});
+
 test("cashier and bridge passwords are sealed at rest, opened back, and old clear ones sealed once", async () => {
   const { sealPw, openPw, sealOld } = await import("../../worker/src/pos.js");
   const env = { BK_SECRET: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" };

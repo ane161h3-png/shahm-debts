@@ -3,7 +3,7 @@
 // the worker applies to the invoice with one tap and sells, a reaction and a reply. Runs after posstaff (its manager).
 const { chromium } = await import(process.env.PW);
 // The chat button: floating on a computer, «التواصل» in the bottom bar on a phone.
-const CHAT="#chFab:visible, #tabs [data-tabchat]:visible";
+const CHAT="#hdChat:visible, #tabs [data-tabchat]:visible";
 const W="http://127.0.0.1:5077",U="http://127.0.0.1:5075/";
 const DOCS="http://127.0.0.1:8080/v1/projects/shahm-demo/databases/(default)/documents";
 let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?"  ok ":"  XX ")+m)};

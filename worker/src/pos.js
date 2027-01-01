@@ -34,7 +34,8 @@
 //   POST /pos/debt/void         {saleId, txnId, no}                   the manager, or perms void
 //   GET  /pos/push                                                    any worker: {key} the server's public push key
 //   POST /pos/push/sub          {e, p, a} | {off, e}                  any worker: this phone wants (or no longer wants) notifications
-//   POST /pos/push/msg          {room, id}                            the message's author: ring the shop's other phones for an
+//   POST /pos/push/msg          {room, id} or {room:"short", ids} (new shortages: the manager's phones only)
+//                                                                    the message's author: ring the shop's other phones for an
 //                                                                     important message (today's prices, a price alert, a circular)
 //   POST /pos/unlock            {customerId, code?}                   the manager; others with the debt book's unlock code
 import { handleDb, schema, retry, validTenant, validId, readsHere, access } from "./db.js";
@@ -156,6 +157,12 @@ async function fsQuery(env, token, t, coll, where) {
 const POS_PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|mozilla\.com|windows\.com|push\.apple\.com)\//;
 const fmtN = n => Math.round(Number(n) || 0).toLocaleString("en-US");
 // The notification for one chat message, built here from the saved message (never from what the phone sent).
+// New shortages a worker wrote, for the manager's phone: who, and the first few items.
+export function posShortMsg(by, l) {
+  const cut = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const list = l.slice(0, 4).map(x => { const q = [x.qty > 0 ? String(x.qty) : "", cut(x.text, 20)].filter(Boolean).join(" "); return cut(x.name, 30) + (q ? ` (${q})` : ""); }).join("، ");
+  return { title: l.length > 1 ? `🔴 ${l.length} نواقص جديدة من ${cut(by, 40)}` : `🔴 نقص جديد من ${cut(by, 40)}`, body: (list + (l.length > 4 ? ` و${l.length - 4} غيرها` : "")).slice(0, 200), tag: "pos-short-" + l[l.length - 1].id, url: "./#short", force: true };
+}
 export function posPushMsg(room, m) {
   const a = (m && m.alert) || {}, by = String((m && m.byName) || "").slice(0, 40), cut = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
   if (room === "notice") return { title: `📢 تعميم من ${by || "المدير"}`, body: cut(m.text, 180) || "تعميم جديد", tag: "pos-notice-" + m.id, url: "./#chat=notice", force: true };
@@ -247,6 +254,8 @@ async function posSchema(env) {
   ]));
   // The linked book of a cashier (null = the cashier's own tenant, as /pos/setup makes it). Added once to older databases.
   try { await env.DB.prepare("ALTER TABLE pos_sys ADD COLUMN book TEXT").run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  // A phone signed in as the manager: the new shortages ring only there. Set at each sign-in (pushSync).
+  try { await env.DB.prepare("ALTER TABLE pos_push ADD COLUMN boss INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
   // Never in the way of a sale: if sealing fails now it is tried again at the next server start.
   try { await sealOld(env); } catch (e) { log("warn", "pos.creds.seal_failed", { err: e }); }
   posReady = true;
@@ -625,22 +634,28 @@ export async function handlePos(request, env, json, cors, ctx) {
       if (!/^[A-Za-z0-9_-]{40,}$/.test(pk) || !/^[A-Za-z0-9_-]{8,}$/.test(au)) throw new PosError("طلب غير صحيح.");
       const n = await retry(() => env.DB.prepare("SELECT COUNT(*) AS n FROM pos_push WHERE t = ?").bind(t).first("n"));
       if (n >= 200) throw new PosError("أجهزة كثيرة مسجلة للإشعارات.", 429);
-      await retry(() => env.DB.prepare("INSERT OR REPLACE INTO pos_push (h, t, uid, e, p, a, at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(h, t, c.uid, e, pk, au, Date.now()).run());
+      await retry(() => env.DB.prepare("INSERT OR REPLACE INTO pos_push (h, t, uid, e, p, a, at, boss) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(h, t, c.uid, e, pk, au, Date.now(), c.boss ? 1 : 0).run());
       return json({ ok: true }, 200, cors);
     }
     if (what === "push/msg" && M === "POST") {
-      const room = body.room === "notice" ? "notice" : body.room === "alerts" ? "alerts" : "", id = String(body.id || "");
-      if (!room || !validId(id)) throw new PosError("طلب غير صحيح.");
+      const short = body.room === "short", room = short ? "short" : body.room === "notice" ? "notice" : body.room === "alerts" ? "alerts" : "";
+      const ids = short ? (Array.isArray(body.ids) ? body.ids.slice(0, 10).map(String) : []) : [String(body.id || "")];
+      if (!room || !ids.length || !ids.every(validId)) throw new PosError("طلب غير صحيح.");
       if (env.POS_LIMIT && !(await env.POS_LIMIT.limit({ key: "pu:" + c.uid })).success) throw new PosError("انتظر دقيقة.", 429);
-      // The message must be this worker's own, fresh, and saved already (the rules decide who may post where).
-      const m = await fsGet(env, c.token, path(t, `chat/${room}/msgs/${id}`));
-      if (!m || m.by !== c.uid || !(Date.now() - Number(m.at) < 15 * 60e3)) throw new PosError("الرسالة مو موجودة.", 404);
+      // Each one must be this worker's own, fresh, and saved already (the rules decide who may write where).
+      const at = id => path(t, short ? `shortages/${id}` : `chat/${room}/msgs/${id}`);
+      const found = (await Promise.all(ids.map(id => fsGet(env, c.token, at(id))))).filter(m => m && (short ? m.byId : m.by) === c.uid && Date.now() - Number(m.at) < 15 * 60e3 && (!short || m.status === "new"));
+      if (!found.length) throw new PosError("الرسالة مو موجودة.", 404);
       if (!env.VAPID_JWK) throw new PosError("الإشعارات بعدها ما مفعّلة على السيرفر.", 503);
-      const once = await retry(() => env.DB.prepare("INSERT OR IGNORE INTO pos_pushed (id, at) VALUES (?, ?)").bind(t + "/" + id, Date.now()).run());
-      if (!once.meta || !once.meta.changes) return json({ sent: 0, dup: true }, 200, cors);
-      const msg = posPushMsg(room, m);
+      const fresh = [];
+      for (const m of found) {
+        const once = await retry(() => env.DB.prepare("INSERT OR IGNORE INTO pos_pushed (id, at) VALUES (?, ?)").bind(t + "/" + m.id, Date.now()).run());
+        if (once.meta && once.meta.changes) fresh.push(m);
+      }
+      if (!fresh.length) return json({ sent: 0, dup: true }, 200, cors);
+      const msg = short ? posShortMsg(c.name, fresh) : posPushMsg(room, fresh[0]);
       if (!msg) return json({ sent: 0 }, 200, cors);
-      const { results } = await retry(() => env.DB.prepare("SELECT * FROM pos_push WHERE t = ? AND uid != ?").bind(t, c.uid).all());
+      const { results } = await retry(() => env.DB.prepare(`SELECT * FROM pos_push WHERE t = ? AND uid != ?${short ? " AND boss = 1" : ""}`).bind(t, c.uid).all());
       const res = await Promise.all(results.map(s => sendPush(env, s, msg).catch(() => 0)));
       const gone = results.filter((s, i) => res[i] === 404 || res[i] === 410).map(s => s.h);
       if (gone.length) await env.DB.batch(gone.map(h => env.DB.prepare("DELETE FROM pos_push WHERE h = ?").bind(h))).catch(() => {});

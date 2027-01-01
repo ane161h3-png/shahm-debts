@@ -471,20 +471,51 @@ s.was{color:var(--muted);font-weight:500;font-size:12px}
 .stat .v{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .tools-home{padding-bottom:6px}.tool-grp{padding:10px 14px 6px}.tool-grp h3{margin:0 0 8px;font:700 13px var(--f-display);color:var(--muted)}
 /* النواقص (shortages list) */
-.modal.sh-modal{max-width:min(860px,96vw)}
-.sh-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh-top .chips{flex:1 1 300px}.sh-btns{display:flex;gap:6px}
-.sh-add{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin:6px 0}
-.sh-add input,.sh-add select{min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font:inherit}
-.sh-add input:focus,.sh-add select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
-.sh-list{list-style:none;margin:0;padding:2px;display:flex;flex-direction:column;gap:6px;max-height:min(52vh,520px);overflow:auto}
-.sh-row{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper)}
-.sh-row .m{flex:1;min-width:0;display:flex;flex-direction:column}.sh-row .m small{color:var(--muted)}.sh-row .m input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font:inherit}
-.sh-row select{max-width:130px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper-2);color:var(--ink);font:inherit;font-size:13px}
-.sh-keep{border:1px solid var(--paid);background:var(--paid-soft);color:var(--paid);border-radius:99px;padding:6px 11px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
-.sh-row.keep{border-color:var(--warn);background:var(--warn-soft)}.sh-row.keep .sh-keep{border-color:var(--debt);background:var(--debt-soft);color:var(--debt)}
-.sh-empty{padding:18px;text-align:center}
+.modal.sh-modal{max-width:min(680px,96vw);height:min(760px,calc(100dvh - 40px));gap:10px;overflow:hidden}
+.sh-h{display:flex;align-items:center;gap:6px}.sh-h h3{flex:1}
+.sh-seg{flex:none}.sh-seg button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px}.sh-seg svg{width:18px;height:18px}
+.sh-pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.sh-in{display:flex;gap:6px}.sh-in .search{flex:1;min-width:0}.sh-in input{font-size:16px}.sh-in .icon-btn{width:46px;height:46px;flex:none}.sh-in[hidden],.sh-rec[hidden],.sh-foot[hidden]{display:none}
+.sh-rec{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--r);background:var(--debt-soft)}.sh-rec span{flex:1}.sh-rec i{width:12px;height:12px;border-radius:50%;background:var(--debt);animation:shRec 1s ease-in-out infinite alternate}
+@keyframes shRec{to{opacity:.25}}
+.sh-t{margin:0;color:var(--muted);font-size:13px;font-weight:600}.sh-t:empty{display:none}
+#shHits{display:flex;flex-direction:column;gap:6px;flex:none;max-height:45%;overflow:auto}
+.sh-sg{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:760px){.sh-sg{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}}
+.sh-sg button{display:flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft);color:var(--ink);font:700 14px var(--f-display);cursor:pointer}
+.sh-sg svg{width:15px;height:15px;color:var(--accent)}.sh-sg small{color:var(--debt);font-weight:600}
+.sh-hits{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;flex:none}
+.sh-hits button{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 12px;border:0;border-top:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 15px var(--f-body);text-align:start;cursor:pointer}
+.sh-hits button.first{border-top:0;background:var(--accent-soft)}.sh-hits button:hover{background:var(--paper-2)}.sh-hits span{flex:1;min-width:0}.sh-hits small{color:var(--accent);font-weight:700}
+.sh-hits svg{width:20px;height:20px;color:var(--accent)}.sh-hits .kt-pic{width:36px;height:36px;object-fit:contain}
+.sh-list{list-style:none;margin:0;padding:0 0 6px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:auto}.sh-list>*{flex:none}
+.sh-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.sh-row .m,.sh-ck .m{flex:1;min-width:0;display:flex;flex-direction:column}.sh-row .m b,.sh-ck .m b{overflow-wrap:anywhere}.sh-row small,.sh-ck small{color:var(--muted);font-size:12.5px;font-weight:500}.warn-t{color:var(--warn);font-weight:700}
+.sh-row .m input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font:inherit}
+.sh-row select{max-width:120px;min-height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--paper-2);color:var(--ink);font:inherit;font-size:13px}
+.sh-q{min-height:38px;display:inline-flex;align-items:center;padding:4px 12px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--muted);font:700 13px var(--f-display);white-space:nowrap}button.sh-q{cursor:pointer}.sh-q.on{border:0;background:var(--accent-soft);color:var(--accent)}
+.sh-ed{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px;border-top:1px solid var(--line)}
+.sh-ed>button[data-shu]{min-height:38px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 14px var(--f-display);cursor:pointer}.sh-ed>button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.sh-ed .btn{margin-inline-start:auto}
+.sh-row.hl{animation:shFl 1.4s ease-out}
+@keyframes shFl{0%{background:var(--accent-soft);border-color:var(--accent)}}
+.sh-play{display:inline-flex;align-items:center;gap:8px;min-height:40px;align-self:flex-start;padding:4px 14px;border:0;border-radius:99px;background:var(--accent);color:var(--paper);font:700 14px var(--f-display);cursor:pointer}.sh-play svg{width:16px;height:16px}
+.sh-chips{flex-wrap:nowrap;overflow-x:auto;flex:none}.sh-chips button{white-space:nowrap;flex:none}
+.sh-prog{height:8px;border-radius:99px;background:var(--paper-2);overflow:hidden;flex:none}.sh-prog i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .25s ease-out}
+.sh-g{padding:8px 4px 2px;font:800 14px var(--f-display);color:var(--muted)}
+.sh-it{display:flex;align-items:center;gap:8px;padding-inline-end:10px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.sh-ck{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 12px;border:0;border-radius:16px;background:none;color:var(--ink);font:inherit;font-size:16.5px;text-align:start;cursor:pointer;touch-action:manipulation}
+.sh-ck>i{flex:none;width:32px;height:32px;display:grid;place-items:center;border:2px solid var(--line);border-radius:10px;color:transparent}.sh-ck>i svg{width:20px;height:20px}
+.sh-ck[aria-pressed="true"]>i{border-color:var(--accent);background:var(--accent);color:var(--paper)}
+.sh-it.done{background:var(--paper-2)}.sh-it.done .m b{text-decoration:line-through;color:var(--muted)}
+.sh-amt{flex:none;max-width:40%;padding:5px 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font:800 15px var(--f-display)}
+.sh-foot{display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--line);flex:none}.sh-foot>span{flex:1;min-width:0;display:flex;flex-direction:column}.sh-foot small{color:var(--muted)}.sh-foot .btn{min-height:50px;font-size:16px}
+body:has(.sh-modal) .toast{bottom:calc(18px + env(safe-area-inset-bottom,0px));width:max-content;max-width:92vw}body:has(.sh-foot:not([hidden])) .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.sh-modal #shL{padding-bottom:70px}
+.sh-empty,.sh-none{padding:22px;text-align:center}.sh-modal .hint{margin:0}
+.kx-qp .kx-short{display:inline-flex;align-items:center;gap:6px;border-style:solid}.kx-short .cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--debt);color:#fff;font-size:12px}.kx-short .cnt[hidden]{display:none}
+@media (max-width:760px){.modal.sh-modal{height:94dvh;max-width:none}.sh-row .m{flex-basis:40%}}
 .ib-bar .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--debt);color:#fff;font-size:11px;margin-inline-start:4px}
-@media (max-width:640px){.sh-add{grid-template-columns:1fr 1fr}.sh-add input:first-child{grid-column:1/-1}.sh-row{flex-wrap:wrap}.sh-row .m{flex-basis:100%}}
 /* أسعار اليوم (price board) */
 .bd-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn)}
 .bd-note .bd-sun{font-size:22px}.bd-note .bd-t{flex:1;min-width:180px;display:flex;flex-direction:column}.bd-note small{color:var(--muted)}
@@ -1525,6 +1556,7 @@ const I={
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>',
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
   close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
@@ -1884,7 +1916,7 @@ function startData(){
   else unsubs.push(db.doc(P("settings/main")).onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};if(S.me&&S.isOwner)S.me.name=S.settings.ownerName||"المدير";refresh()},readFail));
   // Cashier settings (the dollar rate) live next to the debt book's settings, in their own document.
   watchPrices();watchBoard();watchShort();pushSync();pushAsk();
-  if(/^#(board|chat=)/.test(location.hash)){const h=location.hash;history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>pushOpen(h),2500)}
+  if(/^#(board|short|chat=)/.test(location.hash)){const h=location.hash;history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>pushOpen(h),2500)}
   unsubs.push(db.doc(P("settings/pos")).onSnapshot(s=>{S.pos=s.exists?{...s.data()}:{};
     // The manager turned off debt-book logins in the cashier: only the book's owner still gets in that way.
     if(S.me&&!isStaff()&&!S.isOwner&&S.pos.legacyLogin===false){stopData();S.me=null;showWaiting("الدخول للكاشير صار بحسابات الكاشير. اطلب اسم مستخدم ورمز من المدير، واطلع وادخل بيهم.","warn");return}
@@ -2316,7 +2348,7 @@ function invView(){
     ${canSell()?"":`<div class="banner warn ro-note">حسابك «مشاهد»، تكدر تشوف المواد والمبيعات بس ما تكدر تبيع.</div>`}
     <div id="bdNote">${bdNoteHtml()}</div><div id="prNote">${prNoteHtml()}</div>
     <div class="kx-cats" id="kxCats" role="group" aria-label="الأصناف"></div>
-    ${canSell()?`<div class="kx-qp" role="group" aria-label="أسعار سريعة">${QP.slice(0,8).map(v=>`<button type="button" data-qp="${v}"><span class="num">${fmt(v)}</span></button>`).join("")}<button type="button" data-act="keypad">${I.keypad}مبلغ</button></div>`:""}
+    ${canSell()?`<div class="kx-qp" role="group" aria-label="أسعار سريعة">${shCan()?`<button type="button" class="kx-short" data-act="shortlist">${I.list}نواقص<span class="cnt num"${SH.list.length?"":" hidden"}>${SH.list.length||""}</span></button>`:""}${QP.slice(0,8).map(v=>`<button type="button" data-qp="${v}"><span class="num">${fmt(v)}</span></button>`).join("")}<button type="button" data-act="keypad">${I.keypad}مبلغ</button></div>`:""}
     <div class="kx-grid" id="kxGrid"></div></section>
   <aside class="kx-bill pane" id="kxBill" aria-label="الفاتورة">
     <div class="kx-bh"><button class="icon-btn kx-back" type="button" data-act="billx" aria-label="رجوع للمواد">${I.right}</button><div class="ib-tabs" id="ibTabs"></div></div>
@@ -2443,9 +2475,13 @@ function moreMenu(){
 }
 // Emptying the invoice happens at once and can be taken back, instead of asking every time.
 function clearUndo(){
-  if(!S.cart.length||!canSell())return;const x=snapInv();clearCart();toast("تفرّغت الفاتورة",7000);
-  const t=document.querySelector(".toast"),b=document.createElement("button");b.type="button";b.className="toast-btn";b.textContent="تراجع";
-  b.onclick=()=>{for(const l of S.cart){const o=x.cart.find(y=>y.key===l.key);if(o)o.qty=round3(o.qty+l.qty);else x.cart.push(l)}loadInv(x);saveCart();refresh("cart");t.remove()};t.append(b);
+  if(!S.cart.length||!canSell())return;const x=snapInv();clearCart();
+  undoToast("تفرّغت الفاتورة",()=>{for(const l of S.cart){const o=x.cart.find(y=>y.key===l.key);if(o)o.qty=round3(o.qty+l.qty);else x.cart.push(l)}loadInv(x);saveCart();refresh("cart")});
+}
+// A message with «تراجع» on it.
+function undoToast(msg,undo){
+  toast(msg,7000);const t=document.querySelector(".toast"),b=document.createElement("button");b.type="button";b.className="toast-btn";b.textContent="تراجع";
+  b.onclick=()=>{t.remove();undo()};t.append(b);
 }
 // Items back onto the invoice from the last sale made on this device (the same customer buying again).
 function redoLast(){
@@ -2530,12 +2566,13 @@ function editLine(key,raw){
       <div class="row2"><div class="field"><label for="lnQ">الكمية</label><input id="lnQ" class="big" inputmode="decimal" value="${qtyText(l.qty)}"><span class="help">للوزن اكتب كسر مثل 0.5</span></div>
       <div class="field"><label for="lnP">السعر</label><input id="lnP" class="big" inputmode="numeric" value="${fmt(l.price)}"${priceOk?"":" readonly"}>${priceOk?"":`<span class="help">السعر يغيره المدير بس.</span>`}</div></div>
       <p class="err" id="lnErr"></p>
-      <div class="foot"><button class="btn primary" type="submit">تم</button><button class="btn ghost danger-text" type="button" id="lnDel">${I.trash}حذف من الفاتورة</button><button class="btn" type="button" data-close>رجوع</button></div>
+      <div class="foot"><button class="btn primary" type="submit">تم</button>${p&&shCan()?`<button class="btn" type="button" id="lnSh">${I.list}ناقصة</button>`:""}<button class="btn ghost danger-text" type="button" id="lnDel">${I.trash}حذف من الفاتورة</button><button class="btn" type="button" data-close>رجوع</button></div>
     </form>`,m=>{
     const q=m.querySelector("#lnQ"),pr=m.querySelector("#lnP");q.select();
     m.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{unit=packs.find(k=>k.name===b.dataset.unit)||null;
       m.querySelectorAll("[data-unit]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));pr.value=fmt(priceLine({},p,unit,S.whole).price)});
     m.querySelector("#lnDel").onclick=()=>{setQty(key,0);closeModal()};
+    const ls=m.querySelector("#lnSh");if(ls)ls.onclick=()=>{closeModal();shQuick(p)};
     m.querySelector("#lnf").addEventListener("submit",e=>{e.preventDefault();
       const qv=parseAmt(q.value),pv=Math.round(parseAmt(pr.value));
       if(!(qv>0)){m.querySelector("#lnErr").textContent="الكمية لازم تكون أكبر من صفر.";return}
@@ -5264,90 +5301,224 @@ function iapDecide(x,ok,price){
     decidedBy:S.me.name,decidedById:S.me.id,decidedAt:now,expiresAt:now+IAP_TTL}:{status:"rejected",decidedBy:S.me.name,decidedById:S.me.id,decidedAt:now});
 }
 // Shortages (النواقص) and tasks.
-function shortageAdd(o){
-  const id=uid(),x={id,name:String(o.name||"").slice(0,100),...(o.pid?{pid:o.pid}:{}),...(o.text?{text:String(o.text).slice(0,500)}:{}),
-    ...(Number(o.qty)>0?{qty:Number(o.qty)}:{}),byId:S.me.id,byName:S.me.name,at:Date.now(),status:"new",...(o.msgId?{msgId:o.msgId}:{}),...(o.sup?{sup:String(o.sup).slice(0,60)}:{})};
-  return db.collection(P("shortages")).doc(id).set(x).then(()=>x);
+function shDoc(o,at){
+  return {id:uid(),name:String(o.name||"").slice(0,100),...(o.pid?{pid:o.pid}:{}),...(o.text?{text:String(o.text).slice(0,500)}:{}),
+    ...(Number(o.qty)>0?{qty:Number(o.qty)}:{}),byId:S.me.id,byName:S.me.name,at:at||Date.now(),status:"new",...(o.msgId?{msgId:o.msgId}:{}),...(o.sup?{sup:String(o.sup).slice(0,60)}:{})};
 }
-const shortageSet=(id,status)=>db.collection(P("shortages")).doc(id).update({status,statusBy:S.me.name,statusAt:Date.now()});
+// Saved on the phone first, so it also works without internet; an item already on the list is left as it is.
+function shortageAdd(o){const x=shPut(o);shRefresh();return Promise.resolve(x.x||x.dup)}
 /* ---------- shortages list (قائمة النواقص للمسواك) ----------
    Everyone who may report shortages writes them here, each under the supplier/store it is bought from (settings/pos.sups,
-   kept by the manager; none = «بدون مخزن»). At the store: mark what wasn't found («ما انجابت»), then «تم جلب المسواك» marks the
-   rest of that list bought (status stocked) and the unfound ones stay open for the next trip. Printable as an A4 PDF. */
-const SH={list:[],on:false};
+   kept by the manager; none = «بدون مخزن»). Two faces on one live list:
+   · «سجّل نقص»: one box («سكر 2 كيس», several at once with «،», a barcode, or a voice note) and one-tap items that usually run
+     out. An item already listed is not written twice, and a store is remembered from the item's last time.
+   · «المسواك»: at the store, tap an item when it is in the cart (status ordered, so it survives a closed phone), then
+     «خلصت المسواك» marks those bought (stocked); what was not tapped stays for the next trip.
+   A worker's new items ring the manager's phone (shRing → /pos/push/msg room «short»). Printable as an A4 PDF. */
+const SH={list:[],on:false,hist:null,seen:null,ids:[]};
 const shCan=()=>!!S.me&&(isStaff()?can("shortages"):canSell());
 const shBoss=()=>isAdmin();
 const shSups=()=>(Array.isArray(S.pos&&S.pos.sups)?S.pos.sups:[]).filter(x=>x&&x.k&&x.name);
 const shSupName=k=>{const s=shSups().find(x=>x.k===k);return s?s.name:""};
-function watchShort(){
-  SH.list=[];SH.on=true;
-  try{unsubs.push(db.collection(P("shortages")).where("status","in",["new","ordered"]).onSnapshot(s=>{
-    SH.list=s.docs.map(d=>d.data()).sort((a,b)=>a.at-b.at);shRefresh()},e=>{console.warn("shortages",e&&e.code)}))}catch(e){console.warn(e)}
-}
-function shRefresh(){const b=$('#ibBar [data-act="shortlist"] .cnt');if(b){const n=SH.list.length;b.textContent=n?String(n):"";b.hidden=!n}
-  if(SH.draw)SH.draw();try{if(CH.open)chatDrawRooms()}catch(e){}}
 const shOld=x=>shopDay(x.at)<todayISO();
-function shortList(){
+const shKey=x=>x.pid||foldAr(x.name),shVoice=x=>!!x.msgId&&x.name===SH_VOICE,SH_VOICE="بصمة صوتية";
+const shQty=x=>[x.qty?qtyText(x.qty):"",x.text||""].filter(Boolean).join(" · ");
+function watchShort(){
+  SH.list=[];SH.on=true;SH.hist=null;SH.seen=null;
+  try{unsubs.push(db.collection(P("shortages")).where("status","in",["new","ordered"]).onSnapshot(s=>{
+    SH.list=s.docs.map(d=>d.data()).sort((a,b)=>a.at-b.at);
+    // The manager hears about what others add while the cashier is open.
+    if(SH.seen&&S.me&&shBoss()){const l=SH.list.filter(x=>!SH.seen.has(x.id)&&x.byId!==S.me.id&&Date.now()-x.at<3e5);
+      if(l.length){toast(`نقص جديد من ${l[0].byName||"عامل"}: ${l.slice(0,3).map(x=>x.name).join("، ")}${l.length>3?` و${l.length-3} غيرها`:""}`,5000);sound("msg")}}
+    SH.seen=new Set([...(SH.seen||[]),...SH.list.map(x=>x.id)]);
+    shRefresh()},e=>{console.warn("shortages",e&&e.code)}))}catch(e){console.warn(e)}
+}
+function shRefresh(){const n=SH.list.length;
+  document.querySelectorAll('[data-act="shortlist"] .cnt').forEach(b=>{b.textContent=n?String(n):"";b.hidden=!n});
+  if(SH.draw)SH.draw();try{if(CH.open)chatDrawRooms()}catch(e){}}
+// Several items written one after another reach the manager as one notification.
+function shRing(id){
+  if(!isStaff()||isAdmin()||!window.AI_URL)return;
+  SH.ids.push(id);clearTimeout(SH.ringT);SH.ringT=setTimeout(shRingGo,6000);
+}
+function shRingGo(){clearTimeout(SH.ringT);const ids=SH.ids.splice(0);if(!ids.length||!S.me)return;
+  for(let i=0;i<ids.length;i+=10)posApi("push/msg",{room:"short",ids:ids.slice(i,i+10)}).catch(e=>console.warn("push",e&&e.message))}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)shRingGo()});
+/* What was short in the last 60 days: how often, and the store it was bought from. Read once per session. */
+async function shHist(){
+  if(SH.hist)return SH.hist;const h=SH.hist=new Map();
+  try{const s=await db.collection(P("shortages")).where("at",">=",Date.now()-60*864e5).limit(250).get();
+    for(const x of s.docs.map(d=>d.data()).sort((a,b)=>a.at-b.at)){if(!x.name||shVoice(x))continue;
+      const k=shKey(x),o=h.get(k)||{n:0};h.set(k,{name:x.name,pid:x.pid,n:o.n+1,sup:x.sup||o.sup||""})}
+  }catch(e){console.warn(e);SH.hist=null}
+  return h;
+}
+const SH_UNITS=["كارتون","كيس","شدة","حبة","كيلو","صندوق","درزن","باكيت","علبة","كونية","طبقة"],
+  SH_UF=new Map([...SH_UNITS.map(u=>[u,u]),["كراتين","كارتون"],["اكياس","كيس"],["شدات","شدة"],["حبات","حبة"],["صناديق","صندوق"],["علب","علبة"]].map(([a,u])=>[foldAr(a),u]));
+// «سكر 2 كيس», «2 كيس سكر», «زيت 3» or a barcode. Digits that belong to an item's own name («بيبسي 500 مل») stay in it.
+function shParse(v){
+  const t=normDigits(v).replace(/\s+/g," ").trim();if(!t)return null;
+  const exact=n=>productList().find(p=>foldAr(p.name)===foldAr(n)),done=(name,q,u,p)=>{p=p||exact(name);
+    return {name:(p?p.name:name).slice(0,100),...(p?{pid:p.id}:{}),...(q&&u?{text:`${qtyText(q)} ${u}`}:q?{qty:q}:{})}};
+  const c=findCode(t);if(c)return done(c.p.name,0,"",c.p);
+  if(exact(t))return done(t);
+  let m=/^(.+?)\s+(\d+(?:\.\d+)?)\s+(\S+)$/.exec(t);if(m&&SH_UF.has(foldAr(m[3])))return done(m[1],Number(m[2]),SH_UF.get(foldAr(m[3])));
+  m=/^(\d+(?:\.\d+)?)\s+(\S+)\s+(.+)$/.exec(t);if(m&&SH_UF.has(foldAr(m[2])))return done(m[3],Number(m[1]),SH_UF.get(foldAr(m[2])));
+  m=/^(.*\D)\s+(\d{1,2})$/.exec(t);if(m&&Number(m[2])>0&&!filteredProducts(t,"all").length)return done(m[1].trim(),Number(m[2]));
+  return done(t);
+}
+const shSplit=v=>String(v||"").split(/[\n،,]+/).map(x=>x.trim()).filter(Boolean);
+/* Writes one shortage; an item already on the list is not written twice. Answers {x} or {dup}. */
+function shPut(o,at){
+  const dup=o.name===SH_VOICE?null:SH.list.find(x=>!shVoice(x)&&(o.pid&&x.pid===o.pid||foldAr(x.name)===foldAr(o.name)));
+  const q=Number(o.qty)>0||o.text;
+  if(dup&&!(q&&dup.byId===S.me.id&&dup.status==="new"))return {dup};
+  const h=SH.hist&&SH.hist.get(shKey(o)),sup=o.sup||(dup&&dup.sup)||(h&&shSupName(h.sup)?h.sup:"");
+  const x=shDoc({...o,sup},dup?dup.at:at),b=db.batch(),C=db.collection(P("shortages"));
+  // Its writer may not edit a saved shortage's quantity (the rules keep it as reported), so it is written again in place.
+  if(dup)b.delete(C.doc(dup.id));
+  b.set(C.doc(x.id),x);b.commit().catch(writeFail);
+  (SH.seen=SH.seen||new Set()).add(x.id);
+  if(dup)SH.list=SH.list.map(y=>y.id===dup.id?x:y);else{SH.list=[...SH.list,x];shRing(x.id)}
+  return {x,was:dup};
+}
+// From the selling screen or an invoice line: one tap, with undo.
+function shQuick(p){
+  if(!shCan())return;const r=shPut({name:p.name,...(p.id?{pid:p.id}:{})});shRefresh();
+  if(r.dup)toast(`«${p.name}» مسجلة بالنواقص من قبل`);else{sound("add");undoToast(`انكتبت «${p.name}» بالنواقص`,()=>shDel(r.x))}
+}
+function shDel(x){db.collection(P("shortages")).doc(x.id).delete().catch(writeFail);SH.list=SH.list.filter(y=>y.id!==x.id);SH.ids=SH.ids.filter(i=>i!==x.id);shRefresh()}
+function shMark(ids,status){const now=Date.now(),b=db.batch(),set=new Set(ids);
+  for(const id of ids)b.update(db.collection(P("shortages")).doc(id),{status,statusBy:S.me.name,statusAt:now});b.commit().catch(writeFail);
+  SH.list=status==="stocked"?SH.list.filter(x=>!set.has(x.id)):SH.list.map(x=>set.has(x.id)?{...x,status}:x)}
+async function shPlay(x){
+  try{const d=await db.doc(P("chat/team/msgs/"+x.msgId)).get(),f=(d.data()||{}).file;if(!f)throw 0;
+    await chatPlay(f);if(CH.audio)CH.audio.addEventListener("ended",()=>SH.draw&&SH.draw());SH.play=CH.playing===f?x.id:"";if(SH.draw)SH.draw()}
+  catch(e){toast("البصمة ما توصل. تأكد من الإنترنت.")}
+}
+function shAsk(x){closeModal();chatOpen(x.byId);const t=$("#chText");if(t){t.value=`بخصوص «${x.name}»: `;t.focus()}}
+function shShare(sup){
+  const l=shIn(sup).filter(x=>x.status!=="ordered"&&!shVoice(x));if(!l.length){toast("ما اكو نواقص للإرسال");return}
+  const g=shGroups(l);
+  openExternal("https://wa.me/?text="+encodeURIComponent(`*نواقص ${shopName()}* · ${dayName(todayISO())}\n`+g.map(([n,xs])=>`${g.length>1||n!=="بدون مخزن"?`\n*${n}*\n`:"\n"}`+xs.map(x=>`- ${x.name}${shQty(x)?`: ${shQty(x)}`:""}`).join("\n")).join("\n")));
+}
+const shIn=sup=>SH.list.filter(x=>!sup||sup==="all"||(sup==="none"?!shSupName(x.sup):x.sup===sup));
+function shGroups(l){const o=[...shSups().map(s=>s.name),"بدون مخزن"],g=new Map();
+  for(const x of l){const k=shSupName(x.sup)||"بدون مخزن";if(!g.has(k))g.set(k,[]);g.get(k).push(x)}
+  return [...g].sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]))}
+function shortList(tab){
   if(!S.me)return;
-  const st={sup:SH.lastSup||"all",keep:new Set()},mine=x=>x.byId===S.me.id;
-  const inView=()=>SH.list.filter(x=>st.sup==="all"||(st.sup==="none"?!shSupName(x.sup):x.sup===st.sup));
-  openModal(`<div class="bd-head"><h3>النواقص</h3><span class="hint">${esc(dayName(todayISO()))}</span></div>
-    <div class="sh-top"><div class="chips" id="shF"></div>
-      <span class="sh-btns"><button class="btn sm" type="button" id="shPdf">${I.print}طباعة</button>${shBoss()?`<button class="btn sm" type="button" id="shSup">المخازن</button>`:""}</span></div>
-    ${shCan()?`<form class="sh-add" id="shAdd" autocomplete="off"><input id="shN" list="shDl" placeholder="اسم المادة الناقصة…" maxlength="100" aria-label="المادة">
-      <input id="shQ" placeholder="الكمية (مثلاً 2 كارتون)" maxlength="60" aria-label="الكمية أو ملاحظة"><select id="shS" aria-label="المخزن"></select>
-      <button class="btn primary" type="submit">${I.plus}إضافة</button><datalist id="shDl">${[...S.products.values()].filter(p=>p.active!==false).slice(0,1500).map(p=>`<option value="${esc(p.name)}">`).join("")}</datalist></form>`:""}
-    <ul class="sh-list" id="shL"></ul>
-    <div class="bd-bar" id="shBar"></div>`,m=>{
-    const F=m.querySelector("#shF"),L=m.querySelector("#shL"),bar=m.querySelector("#shBar"),sel=m.querySelector("#shS");
+  const st={tab:!shCan()?"shop":tab||SH.tab||(shBoss()&&SH.list.length?"shop":"add"),sup:SH.lastSup||"all",q:"",edit:"",flash:""};
+  const mic=shCan()&&chatOn()&&CH.on&&!!window.MediaRecorder;
+  openModal(`<div class="sh-h"><h3>النواقص</h3>
+      <button class="icon-btn" type="button" id="shWa" aria-label="إرسال القائمة واتساب" title="إرسال واتساب">${I.wa}</button>
+      <button class="icon-btn" type="button" id="shPdf" aria-label="طباعة القائمة" title="طباعة">${I.print}</button>
+      ${shBoss()?`<button class="btn sm" type="button" id="shSup">المخازن</button>`:""}
+      <button class="icon-btn" type="button" data-close aria-label="إغلاق">${I.x}</button></div>
+    ${shCan()?`<div class="seg sh-seg" role="group" aria-label="النواقص"><button type="button" data-sht="add">${I.plus}سجّل نقص</button><button type="button" data-sht="shop">${I.cart}المسواك <span class="num" id="shNum"></span></button></div>`:""}
+    <div class="sh-pane" id="shP"></div><div class="sh-foot" id="shBar"></div>`,m=>{
+    const pane=m.querySelector("#shP"),bar=m.querySelector("#shBar");
     const supOpts=cur=>`<option value="">بدون مخزن</option>`+shSups().map(s=>`<option value="${esc(s.k)}"${s.k===cur?" selected":""}>${esc(s.name)}</option>`).join("");
-    const draw=()=>{
-      if(!m.isConnected){SH.draw=null;return}
-      const sups=shSups(),cnt=k=>SH.list.filter(x=>k==="none"?!shSupName(x.sup):x.sup===k).length;
+    const name=x=>shVoice(x)?`<button class="sh-play" type="button" data-shp>${SH.play===x.id&&CH.playing?I.pause:I.play}<b>بصمة صوتية</b><span class="num">${esc(x.text||"")}</span></button>`:`<b>${esc(x.name)}</b>`;
+    const meta=x=>`${esc(x.byId===S.me.id?"إنت":x.byName||"")} · ${shOld(x)?`<span class="warn-t">من ${esc(whenText(x.at))}</span>`:esc(hm12(x.at))}${st.tab==="add"&&shSupName(x.sup)?` · ${esc(shSupName(x.sup))}`:""}`;
+    const mine=x=>x.byId===S.me.id&&x.status==="new";
+    const chips=()=>{const sups=shSups();if(!sups.length)return "";const cnt=k=>shIn(k).length;
       if(st.sup!=="all"&&st.sup!=="none"&&!sups.some(s=>s.k===st.sup))st.sup="all";
-      F.innerHTML=[["all",`الكل (${SH.list.length})`],...sups.map(s=>[s.k,`${s.name} (${cnt(s.k)})`]),...(cnt("none")||!sups.length?[["none",`بدون مخزن (${cnt("none")})`]]:[])]
-        .map(([k,t])=>`<button type="button" data-shf="${esc(k)}" aria-pressed="${st.sup===k}">${esc(t)}</button>`).join("");
-      if(sel){const v=st.sup!=="all"&&st.sup!=="none"?st.sup:sel.value;sel.innerHTML=supOpts(v)}
-      const l=inView();
-      L.innerHTML=l.length?l.map(x=>{const k=st.keep.has(x.id),sn=shSupName(x.sup);
-        return `<li class="sh-row${k?" keep":""}" data-sh="${esc(x.id)}"><div class="m"><b>${esc(x.name)}</b>
-          <small>${x.qty?`<span class="num">${esc(qtyText(x.qty))}</span> · `:""}${x.text?esc(x.text)+" · ":""}${esc(x.byName||"")}${shOld(x)?` · <span class="chip warn">من ${esc(whenText(x.at))}</span>`:""}</small></div>
-          ${shCan()?`<select data-shs aria-label="المخزن">${supOpts(x.sup)}</select>`:sn?`<span class="chip zero">${esc(sn)}</span>`:""}
-          ${shCan()?`<button class="sh-keep" type="button" data-shk aria-pressed="${k}">${k?"ما انجابت ✕":"انجابت ✓"}</button>`:""}
-          ${shBoss()||mine(x)&&x.status==="new"?`<button class="icon-btn" type="button" data-shd aria-label="حذف">${I.trash}</button>`:""}</li>`}).join("")
-        :`<li class="hint sh-empty">ما اكو نواقص${st.sup!=="all"?" بهذا المخزن":""}. ✓</li>`;
-      const got=l.filter(x=>!st.keep.has(x.id)).length,keep=l.length-got,name=st.sup==="all"?"":st.sup==="none"?"بدون مخزن":shSupName(st.sup);
-      bar.hidden=!shCan()||!l.length;
-      bar.innerHTML=`<span class="bd-bt"><b>${name?`مسواك ${esc(name)}`:"كل النواقص"}: <span class="num">${got}</span> انجابت${keep?` · <span class="num">${keep}</span> تبقى لباچر`:""}</b>
-        <small>أشّر «ما انجابت» على اللي ما لگيتها، والباقي ينشال من القائمة.</small></span><button class="btn primary" type="button" id="shGo"${got?"":" disabled"}>${I.check}تم جلب المسواك</button>`;
-      const g=bar.querySelector("#shGo");if(g)g.onclick=done;
+      return `<div class="chips sh-chips" id="shF">${[["all","الكل"],...sups.map(s=>[s.k,s.name]),...(cnt("none")?[["none","بدون مخزن"]]:[])].map(([k,t])=>`<button type="button" data-shf="${esc(k)}" aria-pressed="${st.sup===k}">${esc(t)} <span class="num">${cnt(k)}</span></button>`).join("")}</div>`};
+    /* --- recording --- */
+    const addRow=x=>`<li class="sh-row${st.flash===x.id?" hl":""}" data-sh="${esc(x.id)}"><div class="m">${name(x)}<small>${meta(x)}</small></div>
+      ${shQty(x)&&!shVoice(x)||mine(x)&&!shVoice(x)||shSups().length?`<button class="sh-q${shQty(x)&&!shVoice(x)?" on":""}" type="button" data-shq aria-expanded="${st.edit===x.id}">${shVoice(x)?"المخزن":esc(shQty(x))||(mine(x)?"الكمية؟":"المخزن")}</button>`:""}
+      ${shBoss()||mine(x)?`<button class="icon-btn" type="button" data-shd aria-label="حذف ${esc(x.name)}">${I.trash}</button>`:""}
+      ${st.edit===x.id?`<div class="sh-ed">${mine(x)&&!shVoice(x)?`<span class="stepper"><button type="button" data-she="-1" aria-label="أقل">${I.minus}</button><b class="num">${st.n}</b><button type="button" data-she="1" aria-label="أكثر">${I.plus}</button></span>
+        ${SH_UNITS.slice(0,6).map(u=>`<button type="button" data-shu="${u}" aria-pressed="${st.u===u}">${u}</button>`).join("")}`:""}
+        ${shSups().length?`<select data-shs aria-label="المخزن">${supOpts(x.sup)}</select>`:""}<button class="btn primary sm" type="button" data-sheok>${I.check}تم</button></div>`:""}</li>`;
+    const sugg=()=>{const on=new Set(SH.list.map(shKey)),l=[],put=(k,o)=>{if(!on.has(k)){on.add(k);l.push(o)}};
+      for(const p of productList())if(tracked(p)&&stockOf(p)<=0)put(p.id,{pid:p.id,name:p.name,t:"خلصت"});
+      for(const p of productList())if(tracked(p)&&stockOf(p)>0&&stockOf(p)<=Math.max(0,Number(p.min)||0))put(p.id,{pid:p.id,name:p.name,t:`باقي ${qtyText(stockOf(p))}`});
+      for(const h of [...(SH.hist||new Map()).values()].filter(h=>h.n>1).sort((a,b)=>b.n-a.n))put(shKey(h),{pid:h.pid,name:h.name,t:""});
+      return l.slice(0,14)};
+    const hits=()=>{
+      const box=m.querySelector("#shHits");if(!box)return;const v=st.q.trim();
+      if(!v){const l=sugg();box.innerHTML=l.length?`<p class="sh-t">غالباً ناقصة، اضغط حتى تنضاف</p><div class="sh-sg">${l.map(o=>`<button type="button" data-sha="${esc(o.pid||"")}" data-shn="${esc(o.name)}">${I.plus}<span>${esc(o.name)}</span>${o.t?`<small>${esc(o.t)}</small>`:""}</button>`).join("")}</div>`:"";return}
+      const many=shSplit(v),o=shParse(many[many.length-1]),q=o.text||(o.qty?qtyText(o.qty):"");
+      const l=many.length>1?[]:filteredProducts(o.name,"all").filter(p=>p.id!==o.pid).slice(0,6);
+      box.innerHTML=`<div class="sh-hits"><button type="button" class="first" data-shgo>${I.plus}<span>${many.length>1?`إضافة <b class="num">${many.length}</b> مواد`:`<b>${esc(o.name)}</b>`}</span>${q&&many.length<2?`<small>${esc(q)}</small>`:""}</button>
+        ${l.map(p=>`<button type="button" data-sha="${esc(p.id)}" data-shn="${esc(p.name)}">${picImg(p,"kt-pic"+sodaTint(p.name))||I.box}<span>${esc(p.name)}</span>${q?`<small>${esc(q)}</small>`:""}</button>`).join("")}</div>`;hydratePics(box)};
+    const addList=()=>{const el=m.querySelector("#shL");if(!el)return;const l=SH.list.slice().reverse();
+      el.innerHTML=l.length?l.map(addRow).join(""):`<li class="hint sh-empty">القائمة فارغة. اكتب أول مادة ناقصة.</li>`;
+      m.querySelector("#shLt").innerHTML=l.length?`بالقائمة هسه <span class="num">${l.length}</span>`:""};
+    const recUi=()=>{const f=m.querySelector("#shAdd"),r=m.querySelector("#shRec");if(!f||!r)return;const on=!!(CH.rec&&CH.rec.o);f.hidden=on;r.hidden=!on;
+      if(on)r.querySelector(".num").textContent=secs((Date.now()-CH.rec.t0)/1000)};
+    const paneAdd=()=>{pane.innerHTML=`<form class="sh-in" id="shAdd" autocomplete="off"><label class="search">${I.search}<input id="shN" enterkeyhint="done" maxlength="300" placeholder="مثلاً: سكر 2 كيس" aria-label="المادة الناقصة والكمية" value="${esc(st.q)}"></label>
+        ${canScan()?`<button class="icon-btn" type="button" id="shScan" aria-label="مسح باركود">${I.scan}</button>`:""}${mic?`<button class="icon-btn" type="button" id="shMic" aria-label="سجّل بصمة صوتية">${I.mic}</button>`:""}<button class="btn primary" type="submit">إضافة</button></form>
+        <div class="sh-rec" id="shRec" hidden><i aria-hidden="true"></i><span>احچي شنو ناقص <b class="num">0:00</b></span><button class="btn primary" type="button" id="shRecOk">${I.send}إرسال</button><button class="btn" type="button" id="shRecNo">إلغاء</button></div>
+        <div id="shHits"></div><p class="sh-t" id="shLt"></p><ul class="sh-list" id="shL"></ul>`;
+      const i=m.querySelector("#shN");
+      i.addEventListener("input",()=>{st.q=i.value;hits()});
+      m.querySelector("#shAdd").addEventListener("submit",e=>{e.preventDefault();addText(i.value)});
+      const sc=m.querySelector("#shScan");if(sc)sc.onclick=()=>scanBarcode(c=>{const f=findCode(c);shortList("add");if(f)add([{name:f.p.name,pid:f.p.id}]);else toast("هذا الباركود مو مسجل. اكتب اسم المادة.",3500)});
+      const mc=m.querySelector("#shMic");if(mc)mc.onclick=()=>recStart({ok:()=>m.isConnected,ui:recUi,max:30000,done:(data,d)=>{
+        const c=chatSendFile("team","voice",data,{dur:Math.round(d)});shPut({name:SH_VOICE,text:secs(d),msgId:c.id});toast("✓ وصلت البصمة للقائمة");shRefresh()}});
+      m.querySelector("#shRecOk").onclick=()=>recStop(false);m.querySelector("#shRecNo").onclick=()=>recStop(true);
+      hits();addList()};
+    function add(l){
+      const ok=[],dup=[];l.forEach((o,i)=>{const r=shPut(o,Date.now()+i);if(r.dup)dup.push(r.dup);else ok.push(r.x)});
+      st.q="";const i=m.isConnected?m.querySelector("#shN"):$("#shN");if(i){i.value="";if(!matchMedia("(pointer:coarse)").matches)i.focus()}
+      if(ok.length)sound("add");const last=ok[ok.length-1]||dup[0];st.flash=last?last.id:"";
+      if(dup.length)toast(dup.length===1?`«${dup[0].name}» مسجلة من قبل (${dup[0].byId===S.me.id?"إنت":dup[0].byName||""})`:`${dup.length} مواد مسجلة من قبل`,3000);
+      st.edit="";shRefresh()}
+    const addText=v=>{const l=shSplit(v).map(shParse).filter(Boolean);if(l.length)add(l);else{const i=m.querySelector("#shN");if(i)i.focus()}};
+    /* --- shopping --- */
+    const paneShop=()=>{const keep=pane.querySelector("#shL"),top=keep?keep.scrollTop:0,l=shIn(st.sup),done=l.filter(x=>x.status==="ordered"),left=l.filter(x=>x.status!=="ordered"),ro=!shCan();
+      const row=x=>{const d=x.status==="ordered",c=shBoss()&&x.byId!==S.me.id&&CH.on&&CH.staff&&CH.staff.has(x.byId);
+        return `<li class="sh-it${d?" done":""}" data-sh="${esc(x.id)}"><button type="button" class="sh-ck" data-shk aria-pressed="${d}"${ro?" disabled":""}><i>${I.check}</i><span class="m">${shVoice(x)?`<b>بصمة صوتية</b>`:`<b>${esc(x.name)}</b>`}<small>${meta(x)}${Date.now()-x.at<6e5&&x.byId!==S.me.id?` <span class="chip paid">جديد</span>`:""}</small></span>${!shVoice(x)&&shQty(x)?`<span class="sh-amt">${esc(shQty(x))}</span>`:""}</button>
+          ${shVoice(x)?name(x):""}${c&&!d?`<button class="icon-btn" type="button" data-shc aria-label="اسأل ${esc(x.byName||"")} عن ${esc(x.name)}" title="اسأل ${esc(x.byName||"")}">${I.chat}</button>`:""}</li>`};
+      const gs=shGroups(left),many=gs.length>1;
+      pane.innerHTML=chips()+(l.length?`<div class="sh-prog" role="img" aria-label="${done.length} من ${l.length}"><i style="width:${Math.round(done.length/l.length*100)}%"></i></div>
+        <ul class="sh-list" id="shL">${gs.map(([n,xs])=>(many?`<li class="sh-g">${esc(n)} <span class="num">${xs.length}</span></li>`:"")+xs.map(row).join("")).join("")}${done.length?`<li class="sh-g">بالعربانة <span class="num">${done.length}</span></li>`+done.map(row).join(""):""}</ul>`
+        :`<div class="empty sh-none"><b>ما اكو نواقص${st.sup!=="all"?" بهذا المخزن":""}</b>أي مادة يسجلها العمال تطلع هنا مباشرة.</div>`);
+      const n=pane.querySelector("#shL");if(n)n.scrollTop=top;
+      bar.hidden=ro||!l.length;
+      bar.innerHTML=done.length?`<span><b>جبت <span class="num">${done.length}</span> من <span class="num">${l.length}</span></b><small>${left.length?"الباقي يبقى للمرة الجاية":"كملت القائمة"}</small></span><button class="btn primary" type="button" id="shGo">${I.check}خلصت المسواك</button>`
+        :`<span><b>اضغط المادة من تجيبها</b><small>اللي ما تلگاه يبقى بالقائمة</small></span><button class="btn" type="button" id="shAll">جبت الكل</button>`;
+      const g=bar.querySelector("#shGo"),a=bar.querySelector("#shAll");if(g)g.onclick=finish;if(a)a.onclick=()=>{shMark(shIn(st.sup).map(x=>x.id),"ordered");shRefresh()}};
+    function finish(){
+      const l=shIn(st.sup).filter(x=>x.status==="ordered");if(!l.length)return;const ids=l.map(x=>x.id),sn=st.sup!=="all"&&shSupName(st.sup);
+      shMark(ids,"stocked");log("edit","shortages",{detail:`جاب المسواك: ${l.length} مادة${sn?" من "+sn:""}`});shRefresh();
+      undoToast(`انشالت ${l.length} مادة${SH.list.length?`، وباقي ${SH.list.length}`:""}`,()=>{shMark(ids,"ordered");SH.list=[...SH.list.filter(x=>!ids.includes(x.id)),...l].sort((a,b)=>a.at-b.at);shRefresh()});
+    }
+    const draw=full=>{
+      if(!m.isConnected){if(SH.draw===draw)SH.draw=null;return}
+      m.querySelectorAll("[data-sht]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sht===st.tab)));
+      const n=m.querySelector("#shNum");if(n)n.textContent=SH.list.length||"";
+      if(st.tab==="shop")paneShop();else if(full===true||!m.querySelector("#shN")){bar.hidden=true;paneAdd()}else{addList();if(!st.q.trim())hits()}
     };
     SH.draw=draw;
-    function done(){
-      const l=inView().filter(x=>!st.keep.has(x.id));if(!l.length)return;
-      const now=Date.now(),b=db.batch();
-      for(const x of l)b.update(db.collection(P("shortages")).doc(x.id),{status:"stocked",statusBy:S.me.name,statusAt:now});
-      b.commit().catch(writeFail);
-      const ids=new Set(l.map(x=>x.id));SH.list=SH.list.filter(x=>!ids.has(x.id));st.keep.clear();
-      log("edit","shortages",{detail:`جاب المسواك: ${l.length} مادة${st.sup!=="all"&&shSupName(st.sup)?" من "+shSupName(st.sup):""}`});
-      toast(`انشالت ${l.length} مادة من النواقص${SH.list.length?`، وباقي ${SH.list.length}`:""} ✓`,4000);draw();shRefresh();
-    }
-    F.addEventListener("click",e=>{const b=e.target.closest("[data-shf]");if(b){st.sup=b.dataset.shf;SH.lastSup=st.sup;st.keep.clear();draw()}});
-    L.addEventListener("click",e=>{const r=e.target.closest("[data-sh]");if(!r)return;const id=r.dataset.sh;
-      if(e.target.closest("[data-shk]")){if(st.keep.has(id))st.keep.delete(id);else st.keep.add(id);draw();return}
-      if(e.target.closest("[data-shd]")){db.collection(P("shortages")).doc(id).delete().catch(writeFail);SH.list=SH.list.filter(x=>x.id!==id);draw();shRefresh()}});
-    L.addEventListener("change",e=>{const s=e.target.closest("[data-shs]");if(!s)return;const id=s.closest("[data-sh]").dataset.sh,x=SH.list.find(y=>y.id===id);if(!x)return;
-      x.sup=s.value;db.collection(P("shortages")).doc(id).update({sup:s.value,statusBy:S.me.name,statusAt:Date.now()}).catch(writeFail);draw()});
-    const f=m.querySelector("#shAdd");
-    if(f)f.addEventListener("submit",e=>{e.preventDefault();const n=m.querySelector("#shN"),q=m.querySelector("#shQ"),name=n.value.trim();if(!name){n.focus();return}
-      const p=[...S.products.values()].find(p=>foldAr(p.name)===foldAr(name)),qn=parseAmt(q.value),qt=q.value.trim();
-      const o={name,pid:p&&p.id,sup:sel.value,...(qt&&qn>0&&String(qn)===normDigits(qt)?{qty:qn}:qt?{text:qt}:{})};
-      shortageAdd(o).then(x=>{if(!SH.list.some(y=>y.id===x.id))SH.list.push(x);draw();shRefresh()}).catch(writeFail);
-      n.value="";q.value="";n.focus()});
-    m.querySelector("#shPdf").onclick=()=>shPdf(st.sup);
+    m.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,r=b.closest("[data-sh]"),x=r&&SH.list.find(y=>y.id===r.dataset.sh);
+      if(d.sht){st.tab=SH.tab=d.sht;st.edit="";if(CH.rec&&CH.rec.o)recStop(true);draw(true);return}
+      if(d.shf){st.sup=SH.lastSup=d.shf;draw();return}
+      if("shgo" in d){addText(st.q);return}
+      if("sha" in d){const o=st.q.trim()?shParse(st.q):{};add([{name:d.shn,...(d.sha?{pid:d.sha}:{}),...(o.qty?{qty:o.qty}:{}),...(o.text?{text:o.text}:{})}]);return}
+      if(!x)return;
+      if("shp" in d)shPlay(x);
+      else if("shc" in d)shAsk(x);
+      else if("shk" in d){shMark([x.id],x.status==="ordered"?"new":"ordered");if(x.status!=="ordered"){sound("add");if(navigator.vibrate)navigator.vibrate(25)}shRefresh()}
+      else if("shd" in d){const was=x;shDel(x);if(was.byId===S.me.id&&!shVoice(was))undoToast(`انحذفت «${was.name}»`,()=>{shPut(was,was.at);shRefresh()})}
+      else if("shq" in d){const q=/^(\d+(?:\.\d+)?)\s+(\S+)$/.exec(x.text||"");st.edit=st.edit===x.id?"":x.id;st.n=x.qty||(q?Number(q[1]):1);st.u=q&&SH_UNITS.includes(q[2])?q[2]:"";addList()}
+      else if(d.she){st.n=Math.max(1,st.n+Number(d.she));addList()}
+      else if(d.shu){st.u=st.u===d.shu?"":d.shu;addList()}
+      else if("sheok" in d){if(!mine(x)||shVoice(x)){st.edit="";addList();return}const q=x.text||"",keep=q&&!/^\d+(\.\d+)?\s+\S+$/.test(q)?q:"";st.edit="";const z=shPut({name:x.name,pid:x.pid,sup:x.sup,...(keep?{qty:st.n,text:[st.u,keep].filter(Boolean).join(" · ")}:st.u?{text:`${qtyText(st.n)} ${st.u}`}:{qty:st.n})});st.flash=z.x?z.x.id:"";shRefresh()}
+    });
+    m.addEventListener("change",e=>{const s=e.target.closest("[data-shs]");if(!s)return;const x=SH.list.find(y=>y.id===s.closest("[data-sh]").dataset.sh);if(!x)return;
+      x.sup=s.value;db.collection(P("shortages")).doc(x.id).update({sup:s.value,statusBy:S.me.name,statusAt:Date.now()}).catch(writeFail)});
+    m.querySelector("#shPdf").onclick=()=>shPdf(st.tab==="shop"?st.sup:"all");
+    m.querySelector("#shWa").onclick=()=>shShare(st.tab==="shop"?st.sup:"all");
     const sb=m.querySelector("#shSup");if(sb)sb.onclick=()=>shSupForm();
-    draw();
+    draw(true);shHist().then(()=>{if(m.isConnected&&st.tab==="add"&&!st.q.trim())hits()});
   },"wide sh-modal");
+  // On a phone the suggestions come first; the keyboard opens when the box is touched.
+  if(matchMedia("(pointer:coarse)").matches&&document.activeElement&&document.activeElement.id==="shN")document.activeElement.blur();
+  modalCleanup=()=>{if(CH.rec&&CH.rec.o)recStop(true);if(SH.play){SH.play="";chatPlayStop()}SH.draw=null};
 }
 function shSupForm(){
   if(!shBoss())return;let list=shSups().map(x=>({...x}));
@@ -5431,7 +5602,7 @@ function pushState(){
   return {on:pushWanted()&&Notification.permission==="granted",can:true,msg:""};
 }
 function pushBox(){const st=pushState();
-  return `<p class="hint">تخلي أسعار اليوم وتغيير الأسعار وتعاميم المدير توصل لهذا الهاتف كإشعار، حتى لو الكاشير مسكّر.</p>
+  return `<p class="hint">تخلي أسعار اليوم وتغيير الأسعار وتعاميم المدير${isAdmin()?" والنواقص اللي يسجلها العمال":""} توصل لهذا الهاتف كإشعار، حتى لو الكاشير مسكّر.</p>
     ${st.msg?`<div class="banner warn">${esc(st.msg)}</div>`:""}
     <div class="tool-row" style="flex-wrap:wrap">${st.can?(st.on?`<span class="chip paid">${I.check||""}مفعّلة على هذا الهاتف</span><button class="btn sm" type="button" data-push="off">إيقاف</button>`:`<button class="btn sm primary" type="button" data-push="on">🔔 تفعيل الإشعارات</button>`):""}</div>`}
 function pushBind(box,after){
@@ -5451,7 +5622,7 @@ function pushAsk(){
 // A tapped notification opens the cashier on what it was about.
 function pushOpen(to){
   const h=String(to||"").replace(/^.*#/,"");if(!h||!S.me)return;
-  if(h==="board")boardOpen();else{const r=(h.match(/^chat=(\w+)/)||[])[1];if(r)chatOpen(r)}
+  if(h==="board")boardOpen();else if(h==="short"){if(shCan())shortList("shop")}else{const r=(h.match(/^chat=(\w+)/)||[])[1];if(r)chatOpen(r)}
 }
 if(PUSH_OK)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.open)pushOpen(e.data.open)});
 function watchBoard(){
@@ -6816,8 +6987,8 @@ function linkPanel(){
 function confirmText(b,t){if(b.dataset.sure)return true;b.dataset.sure="1";b.textContent=t;return false}
 /* ---------- cashier accounts: setup and «إدارة العمال» ---------- */
 // What the manager can turn on or off for each worker (the rest of posStaff.perms is for later features and keeps its default).
-const PERM_UI=[["sell","البيع"],["debt","البيع بالدين وإرسال الدين"],["newCustomer","إضافة زبون جديد"],["balance","يشوف رصيد الزبون"],["items","يدير المواد والأسعار"],["reports","الرئيسية والإحصائيات"],["chat","المحادثة الداخلية"],["cost","يشوف سعر الشراء والربح"]];
-const PERM_DEF={sell:true,debt:true,newCustomer:true,balance:false,items:false,reports:false,chat:true,cost:false};
+const PERM_UI=[["sell","البيع"],["debt","البيع بالدين وإرسال الدين"],["newCustomer","إضافة زبون جديد"],["balance","يشوف رصيد الزبون"],["items","يدير المواد والأسعار"],["reports","الرئيسية والإحصائيات"],["shortages","يسجل النواقص"],["chat","المحادثة الداخلية"],["cost","يشوف سعر الشراء والربح"]];
+const PERM_DEF={sell:true,shortages:true,debt:true,newCustomer:true,balance:false,items:false,reports:false,chat:true,cost:false};
 const newPin=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000+a[0]%900000)};
 const POS_URL="https://shahm-debts.app/pos/";
 function credText(name,user,pin){return `${shopName()} · الكاشير\nالعامل: ${name}\nالرابط: ${POS_URL}\nاسم المستخدم: ${user}\nالرمز: ${pin}`}
@@ -7581,7 +7752,9 @@ async function chatPlay(fid){
   au.onended=au.onerror=()=>{if(CH.audio===au)chatPlayStop()};
   au.play().catch(e=>{console.warn(e);toast("الجهاز ما يشغّل هذا الصوت.");chatPlayStop()});chatDrawMsgs();
 }
-async function recStart(){
+// o (optional) records for another screen: ok() still open, ui() on each tick, done(data, seconds), max ms. Stopped by a tap.
+let shRecUi=null;
+async function recStart(o){
   if(CH.rec||CH.recBusy)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){CH.hold=false;toast("هذا الجهاز ما يدعم تسجيل الصوت.");return}
   CH.recBusy=true;let stream;
@@ -7589,25 +7762,26 @@ async function recStart(){
   catch(e){CH.recBusy=false;CH.hold=false;toast(NATIVE?"اسمح للتطبيق باستخدام المايك من إعدادات الجهاز.":"اسمح للمتصفح باستخدام المايك (من رمز القفل جنب العنوان).",5000);return}
   CH.recBusy=false;
   // Let go while the browser was still asking for the mic: nothing recorded yet.
-  if(!CH.hold||!CH.open){stream.getTracks().forEach(t=>t.stop());toast("اضغط على المايك مطولاً وتكلّم، واتركه حتى ترسل.",3000);return}
+  if(o?!o.ok():!CH.hold||!CH.open){stream.getTracks().forEach(t=>t.stop());toast("اضغط على المايك مطولاً وتكلّم، واتركه حتى ترسل.",3000);return}
   const type=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4","audio/aac","audio/webm"].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||"";
   let r;try{r=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:24000})}catch(e){stream.getTracks().forEach(t=>t.stop());toast("تعذّر تشغيل التسجيل.");return}
-  const x={r,stream,chunks:[],t0:Date.now(),cancel:false,room:CH.room};CH.rec=x;
-  x.limit=setTimeout(()=>recStop(false),60000);x.tick=setInterval(chatRecUi,500);
+  const x={r,stream,chunks:[],t0:Date.now(),cancel:false,room:CH.room,o};CH.rec=x;if(o)shRecUi=o.ui;
+  x.limit=setTimeout(()=>recStop(false),o&&o.max||60000);x.tick=setInterval(chatRecUi,500);
   r.ondataavailable=e=>{if(e.data&&e.data.size)x.chunks.push(e.data)};
   r.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(x.limit);clearInterval(x.tick);if(CH.rec===x)CH.rec=null;chatRecUi();
-    if(x.cancel)return;const dur=(Date.now()-x.t0)/1000;if(dur<0.8){toast("التسجيل قصير. اضغط مطولاً وتكلّم.",2500);return}
+    if(x.cancel)return;const dur=(Date.now()-x.t0)/1000;if(dur<0.8){toast(o?"التسجيل قصير.":"التسجيل قصير. اضغط مطولاً وتكلّم.",2500);return}
     const blob=new Blob(x.chunks,{type:(r.mimeType||type||"audio/webm").replace(/\s/g,"")});
     const fr=new FileReader();fr.onload=()=>{const data=String(fr.result||"").replace(/^data:([^;,]+);(?:codecs=([a-z0-9.]+);)?base64,/i,(_,t,c)=>`data:${t.toLowerCase()}${c?";codecs="+c.toLowerCase():""};base64,`);
       if(!/^data:audio\/(webm|ogg|mp4|mpeg|aac)(;codecs=[a-z0-9.]+)?;base64,/.test(data)){toast("نوع التسجيل بهذا الجهاز ما ينقبل.");return}
       if(data.length>1040000){toast("التسجيل طويل. سجّل أقصر.");return}
-      chatSendFile(x.room,"voice",data,{dur:Math.round(dur)})};
+      if(o)o.done(data,dur);else chatSendFile(x.room,"voice",data,{dur:Math.round(dur)})};
     fr.readAsDataURL(blob)};
   r.start(250);sound("add",true);chatRecUi();
 }
 function recStop(cancel){const x=CH.rec;if(!x)return;x.cancel=!!cancel;try{x.r.stop()}catch(e){}if(cancel)toast("انلغى التسجيل",1500)}
 function chatRecUi(){
-  const rec=$("#chRec"),ta=$("#chText"),mic=$("#chMic"),plus=$("#chPlus");if(!rec)return;const on=!!CH.rec;
+  if(shRecUi)shRecUi();
+  const rec=$("#chRec"),ta=$("#chText"),mic=$("#chMic"),plus=$("#chPlus");if(!rec)return;const on=!!CH.rec&&!CH.rec.o;
   rec.hidden=!on;ta.hidden=on;plus.hidden=on;mic.classList.toggle("rec",on);
   if(on)rec.innerHTML=`● جارِ التسجيل <span class="num">${secs((Date.now()-CH.rec.t0)/1000)}</span><small>اترك الزر حتى ترسل، أو اسحب إصبعك بعيد حتى تلغي</small>`;
 }
